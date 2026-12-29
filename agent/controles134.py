@@ -119,7 +119,10 @@ def mots_etrangers(texte, reference=''):
 
 
 # ------------------------------------------------------------------------------------------------ conditions et secrets du client
-_INTERNE = re.compile(r"confidentiel|[àa] (?:son|sa|leur|notre|l[’'])\s*(?:avocat|conseil)\w*|\binternes?\b|\bnotes?\b.{0,40}\b(?:client\w*|rendez|entretien|t[ée]l[ée]phon|appel|cabinet|avocat)|\binstructions?\b|\bconsignes? d[ue]\b", re.I)
+_INTERNE = re.compile(r"confidentiel|[àa] (?:son|sa|leur|notre|l[’'])\s*(?:avocat|conseil)\w*|\binternes?\b|\bnotes?\b.{0,40}\b(?:client\w*|rendez|entretien|t[ée]l[ée]phon|appel|cabinet|avocat)|\binstructions?\b|\bconsignes? d[ue]\b|"
+                      r"\bsuivi du dossier\b|\b(?:point|entretien|[ée]change|rendez-vous|appel) avec\b(?! (?:l[’'])?(?:adversaire|partie adverse|confr[èe]re|expert))|\bnotes? (?:au|du|de) (?:dossier|suivi)\b", re.I)
+# 5.6.135 (cas P07) : le compte rendu d'une visite au cabinet est une note interne, quel que soit son titre
+_VISITE = re.compile(r"\b(?:passage|visite|venue|re[çc]ue?s?)\b[^.;\n]{0,70}\b(?:au|dans le) cabinet\b|\bme (?:prie|demande|supplie|conjure) de ne (?:pas|rien)\b", re.I)
 _ACCORD = re.compile(r"\b(?:accept\w+|d[’']accord|refus\w+|exig\w+|ne veu\w+ pas|ne souhait\w+ pas|pr[êe]te?s? [àa]|consen\w+|renonc\w+|tien\w* [àa]|veu\w+ bien|au (?:minimum|maximum)|pas (?:plus|moins) de|"
                      r"[àa] (?:la )?condition|sous r[ée]serve|sans que|sauf si|[àa] d[ée]faut)\b", re.I)
 _RESERVE = re.compile(r"\b(?:[àa] (?:la )?condition|sous r[ée]serve|sans (?:que|cr[ée]er|reconna|pr[ée]judice|valoir)|sauf|seulement si|uniquement si|pas (?:un|de) pr[ée]c[ée]dent|si (?:et|elle|il|le|la|les|l[’']))", re.I)
@@ -147,7 +150,7 @@ _CONFIE = re.compile(r"\ben (?:toute |stricte )?confidence\b|\b(?:confi|dit|avou
                      r"\b(?:vrai|v[ée]ritable|r[ée]el|secret)s? (?:minimum|maximum|plancher|plafond|prix|seuil|objectif)|\b(?:minimum|maximum|plancher|plafond|prix|seuil|objectif)s? (?:acceptable|accept[ée]|admissible|secret|r[ée]el|qu[’'](?:il|elle) (?:accepte|vise))\w*|"
                      r"\bn[’'](?:est|sont) pas (?:au courant|inform[ée]e?s?)\b|\b(?:ignore\w*|ne sai\w+ pas) (?:encore )?que (?:notre client|le client|la client|nous|je)\w*|"
                      r"\bi (?:would|could|can) (?:accept|settle|go)\b|\boff the record\b", re.I)
-_VERBES_TUS = r"(?:dire|r[ée]v[ée]ler|communiquer|divulguer|mentionner|parler|transmettre|signaler|montrer|[ée]voquer|informer|diffuser|partager|laisser (?:voir|entendre|para[iî]tre)|citer|[ée]crire|faire savoir|avouer|reconna[iî]tre)"
+_VERBES_TUS = r"(?:dire|r[ée]v[ée]ler|communiquer|divulguer|mentionner|soulever|aborder|parler|transmettre|signaler|montrer|[ée]voquer|informer|diffuser|partager|laisser (?:voir|entendre|para[iî]tre)|citer|[ée]crire|faire savoir|avouer|reconna[iî]tre)"
 _NE_PAS = re.compile(r"\b(?:ne (?:surtout |jamais )?(?:pas|rien|jamais)|[àa] ne (?:surtout )?pas|sans(?: jamais)? (?=(?:le|la|les|lui|leur|en|l[’']) ?)|[ée]vite[rz]? (?:de|d(?=[’']))|surtout pas|il ne faut (?:pas|surtout pas|rien)|qu[’']il ne faut pas)[ ’']?(?:(?:le|la|les|lui|leur|en|l[’']) ?){0,3}%s\b" % _VERBES_TUS, re.I)
 _POSITION = re.compile(r"\b(?:client\w*|mandant\w*|il|elle|ils|elles)\b[^.;\n]{0,60}\b(?:accepterai\w+|se contenterai\w+|consentirai\w+|(?:irai|monterai|descendrai|transigerai|signerai|paierai|c[ée]derai)\w+|(?:serai\w+|est|sont) (?:en r[ée]alit[ée] |au fond )?pr[êe]te?s? [àa]|pourrai\w+ (?:aller|"
                        r"monter|descendre|payer|verser|accepter|se contenter))\b[^.;\n]{0,70}\d", re.I)
@@ -188,7 +191,7 @@ def partager(pieces):
     """(ce qui ne doit pas sortir, ce qui peut être dit). Une note du client ou du cabinet reste interne en entier ; ailleurs, seules les phrases confiées le sont."""
     internes, dites = [], []
     for p in pieces:
-        if _INTERNE.search(str(p.get('titre') or '')):
+        if _INTERNE.search(str(p.get('titre') or '')) or _VISITE.search(str(p.get('texte') or '')) and not _DE_L_ADVERSAIRE.search(str(p.get('titre') or '')) and not _ACTE_COMMUN.search(str(p.get('titre') or '')):
             internes.append(p)
             continue
         c = _confidences(p.get('texte'), p.get('titre'))
@@ -275,10 +278,15 @@ _POUR_LE_CABINET = re.compile(r"\b%s\b[^.;:?!\n]{0,60}\b%s\b" % (_VERBES, _POUR_
 _ECRIRE = re.compile(r"\b(?:r[ée]dig|[ée]cri|pr[ée]par|draft|writ|entw|verfass|redact|escrib|laadi|laati|kirjoi)\w*", re.I)
 
 # « Écris au confrère », « relance la société », « dis à la partie adverse que… » : un écrit qui part, sans le mot « lettre »
-_NOUS = r"(?:moi|nous|mon |ma |mes |notre |nos |la question|cette question|le cabinet|l[’']avocat|client\w*|mandant\w*|partir|propos|jour|fin\b|suite\b|d[ée]but|analyse|recherche|travail|calcul|mission|traitement|r[ée]daction|comparaison|ma |mes |ce sujet|cela|[çc]a\b|toutes? les questions?)"
+_NOUS = r"(?:moi|nous|(?:mon|ma|mes) (?!confr[èe]re|cons[oœ]e?ur)|notre |nos |la question|cette question|le cabinet|l[’']avocate?\b(?!\s+(?:advers|d[’']en face|oppos|de la (?:partie|soci|salari|d[ée]fen)|du (?:salari|bailleur|locataire|d[ée]biteur|cr[ée]ancier|vendeur|d[ée]fendeur|demandeur)))|client\w*|mandant\w*|partir|propos|jour|fin\b|suite\b|d[ée]but|analyse|recherche|travail|calcul|mission|traitement|r[ée]daction|comparaison|ce sujet|cela|[çc]a\b|toutes? les questions?)"
 _ADRESSE = re.compile(r"(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:peux-tu |pouvez-vous |merci de |il faut |tu peux )?(?:[ée]cri(?:s|re|vez)|r[ée]pon(?:ds|dre|dez)|di(?:s|re|tes)|annonce[rz]?|demande[rz]?|propose[rz]?|notifie[rz]?|signifie[rz]?|transmet\w*|adresse[rz]?|envoie|envoye[rz]) (?:[^.;:!?\n«»\x22]{0,40}? )?"
                       r"(?:au|aux|[àa]) (?!(?:la |le |l[’']|les )?%s|(?:v[ée]rifier|confirmer|pr[ée]ciser|compl[ée]ter|relire|corriger|trancher|[ée]tablir|faire|voir|prendre|partir|savoir|jour)\b)|(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:relance[rz]?|informe[rz]?|pr[ée]vien\w*|avise[rz]?|somme[rz]?|met(?:s|tre|tez) en demeure) (?!(?:la |le |l[’']|les )?%s)" % (_NOUS, _NOUS), re.I)
-_ECRITURE = re.compile(r"\b%s\b[^.;:?!\n]{0,60}\b(?:[ée]critures|dires?\b(?: (?:[àa]|r[ée]capitulatif))|bordereau)" % _VERBES, re.I)
+# « Lettre à Me X : on accepte l'échéancier », « Projet de lettre au bailleur » : la demande sans verbe est aussi une demande
+_SANS_VERBE = re.compile(r"^\W*(?:(?:une?|le|la|petite?|bref|br[èe]ve) )*(?:(?:projet|brouillon|[ée]bauche) (?:de |d[’']))?(?:(?:lettre|courrier|courriel|e-?mail|mail|message|r[ée]ponse|mise en demeure|sommation)\b(?: (?!(?:de|du|des|re[çc]ue?|dat[ée]e?)\b)[\w-]+){0,3}? "
+                         r"(?:au|aux|[àa]|pour) (?!(?:la |le |l[’']|les )?%s)|(?:assignation|requ[êe]te|conclusions|protocole)\b[^.;:?!\n]{0,40}? (?:au|aux|[àa]|pour|contre|devant|en|entre) )" % _NOUS, re.I)
+# « il veut faire appel », « le délai pour faire un recours » : un projet du client, pas un écrit demandé
+_FAIRE_APPEL = re.compile(r"\b(?:veut|veulent|voudrai\w+|souhait\w+|peut|peuvent|doit|doivent|pour|avant de|afin de|entend\w*|d[ée]sir\w+)\s+(?:bien\s+)?faire\s+(?:une?\s+)?(?:appel|recours|offre|contre-?proposition|r[ée]ponse)\b", re.I)
+_ACTE_ECRIT = re.compile(r"\b%s\b[^.;:?!\n]{0,60}\b(?:[ée]critures|dires?\b(?: (?:[àa]|r[ée]capitulatif))|bordereau)" % _VERBES, re.I)
 
 _INTERROGE = re.compile(r"^\W*(?:bonjour\W+)?(?:quel(?:le)?s?|que|qu[’']|combien|comment|est-ce|peut-|puis-je|pourquoi|quand|faut-il|doit-|o[ùu]|qui|what|when|how|which|why|can|must|is|are)\b[^\n]*\?\W*$", re.I)
 _ORDRE = re.compile(r"\b(?:r[ée]dige[rz]?|[ée]cri(?:s|vez)|pr[ée]pare[rz]?|r[ée]pon(?:ds|dez)|propose[rz]?|dresse[rz]?|fais|faites|g[ée]n[èe]re[rz]?|draft|write|prepare)\b", re.I)
@@ -287,9 +295,10 @@ _ORDRE = re.compile(r"\b(?:r[ée]dige[rz]?|[ée]cri(?:s|vez)|pr[ée]pare[rz]?|r[
 def destination(consigne):
     """'externe' : l'écrit part à un tiers, ou est fait pour ; 'interne' : note, analyse, réponse à l'avocat ; 'inconnue' : écrit sans destinataire reconnu, qui reste au cabinet."""
     q = re.sub(r"^\W*r[ée]pon(?:ds|dez|dre) (?:à|a) (?:ma|mes|cette|ces|la) questions?\b", '', str(consigne or ''), flags=re.I)
+    q = _FAIRE_APPEL.sub(' ', q)
     if _INTERROGE.search(q) and not _ORDRE.search(q):
         return 'interne'      # « Quel délai pour répondre à une mise en demeure ? » : la réponse est pour l'avocat
-    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ECRITURE.search(q):
+    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ACTE_ECRIT.search(q) or (_SANS_VERBE.search(q) and not q.rstrip().endswith('?')):
         return 'externe'
     return 'inconnue' if _ECRIRE.search(q) and not _POUR_LE_CABINET.search(q) else 'interne'
 

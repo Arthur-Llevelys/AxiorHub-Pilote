@@ -282,6 +282,7 @@ def human(code):
         'mandat_du_client_a_verifier': 'L’écrit engage le client au-delà de ses consignes, ou inverse le débiteur et le créancier : il n’a pas été créé. Le passage et la consigne sont indiqués dans la fiche du travail.',
         'confidence_retiree_a_relire': 'Une confidence du client a été retirée et l’écrit en perd sa substance : il n’a pas été créé. Précisez à l’IA ce qui peut être dit au destinataire.',
         'espace_disque_legi_insuffisant': 'Il n’y a pas assez de place sur le disque pour installer les codes officiels (12 Go libres sont nécessaires pendant l’installation).',
+        'travail_inconnu135': 'Travail inconnu : rechargez la page.',
         'import_legi_deja_en_cours': 'L’installation des codes officiels est déjà en cours.',
         'archive_legi_incomplete': 'La copie des codes reçue est incomplète : les codes déjà installés restent en place. Relancez le téléchargement.',
         'copie_legi_a_installer_d_abord': 'Installez d’abord la copie complète des codes officiels ; les mises à jour viennent ensuite.',

@@ -134,10 +134,13 @@ def _ecritures(d):
 
 
 def candidates(texte, faits, reference='', limite=4):
-    """[ligne] : pour chaque délai énoncé dans une phrase gardée, l'échéance que donne chaque évènement daté du dossier qui peut le faire partir. Toujours « à confirmer »."""
+    """[ligne] : pour chaque délai énoncé dans une phrase gardée, l'échéance que donne chaque évènement daté du dossier qui peut le faire partir. Toujours « à confirmer ». Le délai dont la réponse donne déjà la date, recalculée, n'en reçoit pas une seconde : deux dates pour un même délai égarent le lecteur."""
     evts, out = faits_dates(faits), []
+    connues, ecrites = {d for d, _, _ in evts}, {d for d, _, _ in dates(texte)}
+    ecrites -= connues
+    donnes = {x for x in durees(texte) if any({t, reporte(t)} & ecrites for d in connues for t in termes(d, {x}))}
     for phrase in _phrases(texte):
-        p, ds = _plat(phrase), durees(phrase)
+        p, ds = _plat(phrase), durees(phrase) - donnes
         if not ds or not normative(phrase) or not (_DECOMPTE.search(p) or re.search(r'prescri|delai|forclu', p)):
             continue
         depart = _DECOMPTE.search(p)
@@ -158,6 +161,23 @@ def candidates(texte, faits, reference='', limite=4):
                 if ligne not in out:
                     out.append(ligne)
     return out[:limite]
+
+
+def repos(texte, faits):
+    """[ligne] : une date limite écrite qui tombe un samedi, un dimanche ou un jour férié. Le calendrier est un fait ; le report dépend du texte, que l'avocat vérifie."""
+    from .calculs133 import JOURS
+    connues, out = {d for d, _, _ in faits_dates(faits)}, []
+    for phrase in _phrases(texte):
+        if not _LIMITE.search(_plat(phrase)):
+            continue
+        for d, _, _ in dates(phrase):
+            r = reporte(d)
+            if d in connues or r == d or re.search(r'\breport|proroge|ouvrable|ferie|samedi|dimanche', _plat(phrase)):
+                continue
+            ligne = 'Le %s est un %s : vérifiez si ce délai est prolongé jusqu’au premier jour ouvrable, le %s.' % (dire(d), JOURS[d.weekday()] if d.weekday() > 4 else 'jour férié', dire(r))
+            if ligne not in out:
+                out.append(ligne)
+    return out[:3]
 
 
 def _dire_duree(n, u):

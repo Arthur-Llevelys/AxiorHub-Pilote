@@ -913,6 +913,10 @@ def _redacteur(t, a, v):
         lignes += dites
     else:
         douteux = [x for r in t.resultats for x in r.get('douteux') or []]
+    from . import travaux135
+    travail = travaux135.preparer(t.desk, t.question, lues, t.matter, v.libre * A.PART_DROIT, rapide=not v.plan['controle'])      # 5.6.135 : fiche du travail et ses textes
+    t.droit = travaux135.ajouter(t.droit, travail['droit'])
+    lignes += travaux135.ligne_manque(travail, tr)
     reserve = len(notes) + sum(len(d['texte']) + len(d['titre']) for d in t.droit) + sum(len(c) for c in calculs)
     lues = t.pieces(v, reserve) or lues
 
@@ -923,7 +927,7 @@ def _redacteur(t, a, v):
     comparer = 'citations' not in apres
     r = T.rediger(appeler, t.consigne, lues + _comme_pieces(t.droit) + _piece_calculs(calculs), methode=v.plan['methode'], genre=sorte, controle_ia=v.plan['controle'], controler=juge,
                   reflechir=v.reflechir if v.plan['regard'] else None, textes=t.droit if comparer else None,
-                  lire_textes=lambda refs: A.textes_cites(t.desk, v.modele, t.question, refs, lues, t.matter, len(t.droit)), contredire='contradicteur' not in apres and sorte in ('question', 'acte'))
+                  lire_textes=lambda refs: A.textes_cites(t.desk, v.modele, t.question, refs, lues, t.matter, len(t.droit)), contredire='contradicteur' not in apres and sorte in ('question', 'acte'), fiche=travail)
     if not r['texte']:
         raise Stop('equipe134_ia_muette')
     if not comparer:                                        # tant que le Vérificateur n'est pas passé, rien n'est dit vérifié

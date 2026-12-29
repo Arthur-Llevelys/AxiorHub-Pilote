@@ -119,6 +119,18 @@ def _candidats(db, mots, jour, codes, maximum):
     return out
 
 
+# Hors des codes, seuls ces textes s'appliquent à tous ; les autres (statut d'un corps, d'une profession, d'un établissement) ne servent que si on les nomme.
+GENERAUX = frozenset(('48-1360', '65-557', '67-545', '67-563', '70-9', '71-584', '71-1130', '75-1334', '78-17', '85-677', '86-1067', '86-1290', '89-462', '91-647', '2000-321', '2004-575',
+                      '67-223', '72-678', '87-712', '87-713', '91-1197', '2002-120', '2005-790', '2007-1787', '2020-1717', '2023-552', '2019-1405'))
+
+
+def general(code):
+    """Ce texte peut répondre à une question qui ne le nomme pas : un code, la Constitution, ou une loi que tout le monde applique."""
+    c = str(code or '')
+    m = re.search(r'\b(\d{2,4}-\d{1,5})\b', c)
+    return c.lower().startswith(('code', 'constitution', 'livre des procédures')) or bool(m and m[1] in GENERAUX)
+
+
 def _grand(code):
     """Une question courante a plus souvent sa réponse dans un grand code que dans un décret."""
     return next((v for k, v in GRANDS.items() if code.startswith(k)), .1 if code.lower().startswith(('code', 'livre des')) else 0.)
@@ -170,7 +182,7 @@ def chercher(config, question, jour='', limite=12, codes=None, db=None, sens=Non
             if a['legiarti'] in avances:                   # l'IA l'a nommé et il existe : un appui de plus, plus fort pour ses premiers choix
                 rang = avances[a['legiarti']]
                 note += REPERE[bool(proches)] * (1 - .08 * (rang + 100)) if rang < 0 else NOMME[bool(proches)] * (1 - .1 * rang)
-            out.append({**a, 'score': round(note, 4)})
+            out.append({**a, 'score': round(note, 4), 'avance': a['legiarti'] in avances})
         return sorted(out, key=lambda a: -a['score'])[:limite]
     finally:
         if ferme:

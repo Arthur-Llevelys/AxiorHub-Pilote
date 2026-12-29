@@ -146,9 +146,11 @@ def cadre(desk, matter, question):
     client, procedure = parties(desk, matter)
     inconnu, genre, vers = tr('à préciser'), type_document(question), _DESTINATAIRE.search(question)
     demande_ = ' '.join(question.split())
+    from .travaux135 import reconnaitre
+    travail = reconnaitre(question)
     return [tr('Client et qualité : %s') % (client or inconnu), tr('Procédure : %s') % (procedure or inconnu), tr('Destinataire : %s') % (vers.group(1).strip() if vers else inconnu),
             tr('Demande : %s') % ((genre[0] + ' — ' if genre else '') + demande_[:200] + ('…' if len(demande_) > 200 else '')),
-            tr('Pièces : les plus utiles des pièces lues (%d) ; leur liste sera jointe au résultat.') % _pieces_lues(desk, matter)]
+            tr('Pièces : les plus utiles des pièces lues (%d) ; leur liste sera jointe au résultat.') % _pieces_lues(desk, matter)] + ([tr('Méthode du cabinet suivie : %s.') % tr(travail['titre'])] if travail else [])
 
 
 def conseil_ia(desk, route, question):
@@ -297,16 +299,21 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     connu = ''.join('\n%s : %s' % x for x in (('Client du cabinet', client), ('Procédure', procedure)) if x[1])
     from .mesures133 import genre
     droit, suite_droit, douteux = [], [], []
+    from . import travaux135
     from .fiabilite135 import appelle_du_droit
+    travail = travaux135.preparer(desk, question, lues, matter, libre * PART_DROIT, rapide=not plan['controle'], modele=modele)      # 5.6.135 : fiche du travail, et ses textes lus dans tous les modes
     if plan['controle'] and appelle_du_droit(question):      # 5.6.135 (P0-03) : une révision de contrat aussi suppose des textes
         with M.pendant(plan, reflechir=False):
-            droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre)
+            droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre, travail['droit'])
+    elif travail['droit']:
+        droit, suite_droit, douteux = [*travail['droit']], [tr('Textes et décisions lus :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in travail['droit']) + '.'], [d['reference'] for d in travail['droit'] if not d['sur']]
+    if droit:
         pris = sum(len(d['texte']) + len(d['titre']) for d in droit)
         if pris and sum(len(p['texte']) for p in lues) + pris > libre:      # les textes de loi prennent leur place aux pièces les plus longues, rendues alors par extraits
             lues = numeroter(pieces(sources, texte_entier, libre - pris), sources, numeros) or lues
     r = T.rediger(appeler, question + ('\n\nDonnées du dossier :' + connu if connu else ''), lues + [{k: d[k] for k in ('id', 'titre', 'texte')} for d in droit], methode=plan['methode'], genre=genre(question), controle_ia=plan['controle'],
                   controler=(lambda s, u, f: appeler(s, u, f, second)) if second else None, reflechir=reflechir if plan['regard'] else None,
-                  textes=droit, lire_textes=lambda refs: textes_cites(desk, modele, question, refs, lues, matter, len(droit)), contredire=genre(question) in ('question', 'acte'), grille=grille)
+                  textes=droit, lire_textes=lambda refs: textes_cites(desk, modele, question, refs, lues, matter, len(droit)), contredire=genre(question) in ('question', 'acte'), grille=grille, fiche=travail)
     if not r['texte']:
         return None
     r['sans_texte'] = sans_texte(r, droit, question)
@@ -324,15 +331,15 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     if genre(question) == 'acte':
         from .citations134 import sans_numeros_internes
         r['texte'] = sans_numeros_internes(r['texte'])
-    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, lues),
+    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + travaux135.ligne_manque(travail, tr) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, lues),
             'controle135': {'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues]},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
 
 
-def textes_de_loi(desk, modele, question, lues, matter, libre):
+def textes_de_loi(desk, modele, question, lues, matter, libre, fixes=()):
     """5.6.134 (J134-08) : (textes et décisions lus par le programme, lignes pour l'avocat, références non vérifiées). Jamais un texte coupé pour tenir : il est laissé de côté et dit.
-    Recherche non permise ou en panne : le travail continue sur les pièces, et la ligne le dit."""
+    Recherche non permise ou en panne : le travail continue sur les pièces, et la ligne le dit. ``fixes`` : textes de la fiche de travail, déjà lus ; ils passent d'abord."""
     from .recherche134 import preparer
     try:
         r = preparer(desk, modele, question, [{k: p[k] for k in ('id', 'titre', 'texte')} for p in lues], matter)
@@ -345,8 +352,8 @@ def textes_de_loi(desk, modele, question, lues, matter, libre):
         desk.audit('recherche134_echec', {'motif': type(ex).__name__})
         r = None
     if r is None:
-        return [], [tr(MESSAGES['droit_panne'])], []
-    reste, gardes, trop, trace = int(libre * PART_DROIT), [], [], r['trace']
+        return list(fixes), [tr(MESSAGES['droit_panne'])], []
+    reste, gardes, trop, trace = int(libre * PART_DROIT) - sum(len(d['texte']) for d in fixes), [], [], r['trace']
     for s in r['sources']:
         if len(s['texte']) > reste:
             trop.append(s['reference'] or s['titre'])
@@ -355,6 +362,9 @@ def textes_de_loi(desk, modele, question, lues, matter, libre):
         gardes.append({'id': 'D%d' % (len(gardes) + 1), 'titre': '%s%s' % (s['titre'] or s['reference'], ' (' + s['version'] + ')' if s['version'] else ''), 'texte': s['texte'],
                        'reference': s['reference'], 'url': s['url'], 'sur': bool(s['lu_en_entier'] and (s['version_verifiee'] or s['sorte'] != 'article')), 'message': s['message']})
     from .compagnons134 import completer
+    if fixes:
+        from .travaux135 import reunir
+        gardes = reunir(fixes, gardes)
     gardes = completer(gardes, lambda refs, deja: textes_cites(desk, modele, question, refs, lues, matter, deja), reste)
     lignes = [tr('%s : %s') % (d['reference'] or d['titre'], d['message'] or tr('version non datée par la source, à vérifier.')) for d in gardes if not d['sur']]
     if gardes:
@@ -462,8 +472,11 @@ def en_tete(texte, limites):
     return ('%s\n\n%s' % (avis, texte), [x for x in limites if x != avis]) if avis in (limites or ()) else (texte, list(limites or ()))
 
 
+_SOMME_ECRITE = re.compile(r'\d[\d \u00a0\u202f.]*(?:,\d{1,2})? ?(?:€|euros?\b)')
+
+
 def points_a_verifier(r):
-    from .verifs134 import origine_date
+    from .verifs134 import origine_date, origine_montant
     out = lignes_citations(r) + divergences(r) + [tr(CONTRADICTIONS[x['sorte']]) % (x['passage'][:140], x['autre'][:200] or tr('à relire')) for x in r.get('contradictions') or ()]
     grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
     constats = sorted(r.get('constats') or (), key=lambda x: x[0] not in grave)
@@ -473,6 +486,10 @@ def points_a_verifier(r):
         origine = origine_date(r.get('texte') or '', valeur) if sorte == 'date' and not juste else ''
         if origine:
             out.append(tr('Date calculée : « %s » = %s. Vérifiez le point de départ et la durée.') % (valeur, origine))
+            continue
+        origine = origine_montant(valeur, _SOMME_ECRITE.findall(r.get('texte') or ''), r.get('texte') or '') if sorte == 'montant' and not juste else ''
+        if origine:
+            out.append(tr('Montant calculé : « %s » = %s. Vérifiez l’opération.') % (valeur, origine))
             continue
         out.append(tr('« %s » : le calcul donne %s.') % (valeur, juste) if juste else tr('%s « %s » : introuvable dans les pièces lues.') % (tr({'date': 'Date', 'montant': 'Montant', 'article': 'Article'}[sorte]), valeur))
     out += [tr(CONSTATS[s]) % (a, b)[:CONSTATS[s].count('%s')] for s, a, b in constats if s not in grave]

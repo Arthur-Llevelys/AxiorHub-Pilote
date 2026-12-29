@@ -48,4 +48,35 @@ def p135c_codes(banc, s):
     s.propre('Codes officiels')
 
 
-PARCOURS = (('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)
+def p135t_travaux(banc, s):
+    """Rédiger › Modèles : dix travaux et deux méthodes communes ; la consigne du cabinet s'enregistre et revient après rechargement."""
+    from parcours_delai import facteur
+    p, sortie = s.page, Path(banc.sortie)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    s.aller('/production?vue=modeles')
+    verifier(p.locator('#travaux135 .travaux135-fiche').count() == 12, 'P135t : douze fiches attendues')
+    f = p.locator('#travail-mise_en_demeure')
+    f.locator('summary').click()
+    dit = f.inner_text()
+    verifier('D441-5' in dit and 'Points contrôlés' in dit and 'Plan suivi' in dit, 'P135t : fiche incomplète : %s' % dit[:300])
+    s.capture(sortie / 'P135t-fiche.png')
+    f.locator('textarea').fill('Toujours proposer un échéancier.')
+    with p.expect_response(lambda r: r.url.endswith('m5636/travaux'), timeout=20000 * facteur()) as recu:
+        f.locator('button[type="submit"]').click()
+    verifier(recu.value.status == 200, 'P135t : enregistrement refusé (%s) %s' % (recu.value.status, recu.value.text()[:200]))
+    p.wait_for_timeout(2000 * facteur())
+    s.aller('/production?vue=modeles')
+    verifier(p.locator('#travail-mise_en_demeure textarea').input_value() == 'Toujours proposer un échéancier.', 'P135t : consigne perdue')
+    verifier('Consignes du cabinet' in p.locator('#travail-mise_en_demeure summary').inner_text(), 'P135t : consigne non signalée sur la fiche fermée')
+    p.set_viewport_size({'width': 380, 'height': 820})
+    p.wait_for_timeout(300)
+    p.locator('#travail-mise_en_demeure summary').click()
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P135t : défilement horizontal (380 px)')
+    s.capture(sortie / 'P135t-380.png')
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    _sombre(banc, s, 'P135t-sombre.png')
+    s.propre('Travaux fréquents')
+
+
+PARCOURS = (('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)

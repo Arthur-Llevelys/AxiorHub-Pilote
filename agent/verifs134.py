@@ -268,6 +268,36 @@ def origine_date(texte, brut):
     return ''
 
 
+def _somme_ecrite(brut):
+    m = re.match(r'\s*(\d[\d \u00a0\u202f.]*)(?:,(\d{1,2}))?', str(brut))
+    return int(re.sub(r'\D', '', m[1])) * 100 + int((m[2] or '0').ljust(2, '0')) if m else 0
+
+
+def origine_montant(brut, montants, texte=''):
+    """« 2 000,00 − 1 500,00 » : l'opération, sur des sommes connues, qui donne exactement ce montant ; '' sinon. Une piste montrée à l'avocat, pas une preuve.
+    ``texte`` : seules les sommes écrites près de ce montant comptent, sinon trois nombres pris au hasard finissent par tomber juste."""
+    if texte and brut in texte:
+        i = texte.index(brut)
+        pres = texte[max(0, i - 500):i + 500]
+        montants = [x for x in montants if x in pres]
+    from itertools import combinations
+    cible = _somme_ecrite(brut)
+    connus = sorted({c for c in map(_somme_ecrite, montants) if c} - {cible}, reverse=True)[:24]
+    if not cible:
+        return ''
+    e = lambda c: ('{:,.2f}'.format(c / 100)).replace(',', '\u202f').replace('.', ',') + ' €'
+    for a in connus:
+        if a <= 10_000 and cible % a == 0 and cible // a <= 12:      # un forfait répété ; au-delà, une coïncidence
+            return '%d × %s' % (cible // a, e(a))
+    for n in (2, 3):
+        for groupe in combinations(connus, n):
+            if sum(groupe) == cible:
+                return ' + '.join(map(e, groupe))
+            if groupe[0] - sum(groupe[1:]) == cible:
+                return ' − '.join(map(e, groupe))
+    return ''
+
+
 _PAS_AVANT = re.compile(r"(?:ne\s+(?:pouvait|peut|pourra|pouvaient)[^.;\n]{0,40}?\bavant|au plus t[ôo]t)\s+(?:le\s+)?" + _SEM + _DATE_AN, re.I)
 
 

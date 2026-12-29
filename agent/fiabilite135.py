@@ -10,7 +10,7 @@ Le verrou retire ou bloque ; il n'écrit jamais de droit. Un texte qui passe n'e
 import hashlib
 import re
 
-from .citations134 import _phrases as _positions, citations, lu
+from .citations134 import _phrases as _decoupe, citations, lu
 from .common import fold
 
 ABSENCE = 'Source juridique applicable non vérifiée ; je ne peux pas conclure sur ce point.'
@@ -66,13 +66,24 @@ _CONCLUT = re.compile(r"\b(?:donc|ainsi|en consequence|par consequent|des lors|i
 _CITE_LOI = re.compile(r"\b(?:article|art\.?|articles)\s*(?:[lrda]\.? ?\*?)?\d+(?:[-.]\d+)*[^.;]{0,40}\b(?:code|loi|decret|ordonnance|cpc|cgi|rgpd|reglement|constitution)\b|\b[lrd]\. ?\d{2,}(?:-\d+)*\b|\b(?:cass|ce|cjue|cedh)\b[.,]? [^.;]{0,40}\d{4}")
 
 
+def _positions(texte):
+    """[(début, fin, phrase)] ; une citation de plusieurs phrases reste entière : la couper laisserait un guillemet orphelin et une moitié de clause."""
+    out = []
+    for a, b, phrase in _decoupe(texte):
+        if out and out[-1][2].count('«') > out[-1][2].count('»') and '»' in texte[a:a + 1200] and b - out[-1][0] < 2500 and '\n\n' not in texte[out[-1][1]:a]:
+            out[-1] = (out[-1][0], b, texte[out[-1][0]:b])
+        else:
+            out.append((a, b, phrase))
+    return out
+
+
 def _plat(texte):
     return re.sub(r'\s+', ' ', fold(re.sub(r'\*\*|__|`', '', str(texte or ''))).replace('\u2019', "'").replace('œ', 'oe')).strip()
 
 
 def normative(phrase, pieces_plates=''):
     """Vrai si la phrase énonce une règle, un délai légal ou une conséquence juridique. Une question, un point à vérifier et ce que dit une pièce n'en sont pas."""
-    p = _plat(phrase)
+    p = _plat(re.sub(r'«[^«»]*\?\s*»', ' ', str(phrase)))      # une question citée (« Délai pour agir ? ») n'énonce rien
     if len(p) < 12 or _NEUTRE.search(p) or re.match(r'^\W*#', str(phrase)) or p.startswith('|--'):
         return False
     if _CITE_LOI.search(p):
@@ -173,6 +184,11 @@ def theme(phrase):
 _UNITE = re.compile(r"(?<![\w,.])(\d{1,3}|%s) ?(?:\(\d{1,3}\) ?)?(jour|semaine|mois|an|annee|heure)(?:s|es)?\b" % _NOMBRES_L.replace('-', '[- ]'))
 
 
+def dire_motif(quoi, motif):
+    """« aucun texte de loi lu », ou « décision jamais lue » quand le point porte sur une décision de justice."""
+    return 'décision jamais lue' if motif == 'aucun_texte' and re.search(r'^(?:cass|ce|ca|cjue|cedh|cons|trib|tj|cour|crim|soc|com|civ)\b|\bn[°o] ?\d{2}-\d', _plat(quoi)) else MOTIFS[motif]
+
+
 def point(phrase, motif):
     """Ce qui reste ouvert, pour l'avocat : la référence que personne n'a lue, sinon le sujet de la phrase."""
     refs = [r['brut'] for c in citations(phrase) for r in c['references']] if motif in ('aucun_texte', 'reference_non_lue') else []
@@ -241,7 +257,8 @@ MOTIFS = {'aucun_texte': 'aucun texte de loi lu', 'contraire': 'le texte cité d
 # ------------------------------------------------------------------------------------------------ retrait de phrases
 def _ranger(texte):
     """Listes, tableaux et titres vidés de leur contenu : retirés avec lui. Un titre suivi de rien n'a plus d'objet."""
-    lignes = [x for x in str(texte).split('\n') if not re.fullmatch(r'\s*(?:[-*•]|\d+[.)])\s*(?:\*\*[^*]{0,80}\*\*\s*:?)?\s*', x) or not x.strip()]
+    lignes = [re.sub(r'\s*\*\*(?!\S)|(?<!\S)\*\*\s*|\*\*', '', x) if x.count('**') % 2 else x for x in str(texte).split('\n')]      # un gras dont une moitié est partie
+    lignes = [x for x in lignes if not re.fullmatch(r'\s*(?:[-*•]|\d+[.)])\s*(?:\*\*[^*]{0,80}\*\*\s*:?)?\s*', x) or not x.strip()]
     out = []
     for i, x in enumerate(lignes):
         if re.match(r'\s*#{1,6}\s', x):
@@ -363,8 +380,12 @@ def retirer_confidences(texte, pieces, consigne, constats=()):
     mots = [x for s, x, _ in constats if s in ('secret', 'confidence')]
     dites = [' '.join(_plat(x).split()) for s, x, _ in constats if s == 'confie']
     commun = ' '.join(_plat(p.get('texte')) for p in connues) + ' ' + _plat(consigne)
-    rares = [(p, {m[:7] for m in re.findall(r'[a-z]{5,}', _plat(x)) if m not in commun} - _BANALS) for p in internes for x in C._phrases(p['texte'])]
-    enlever, partis = [], []
+    rares = [(p, {m[:7] for m in re.findall(r'[a-z]{5,}', _plat(x)) if m not in commun} - _BANALS) for p in internes for x in C._phrases(p['texte']) if C._confidences(x) or not _SOUHAIT.search(_plat(x))]
+    courts = [(p, {m[:7] for m in re.findall(r'[a-z]{5,}', _plat(x)) if m not in commun} - _BANALS - {'dites', 'garde', 'gardez', 'parle', 'parlez', 'repetez', 'repete'}) for p in internes for x in C._phrases(p['texte'])
+              if C._confidences(x)]      # « il a été hospitalisé, ne le dites pas » : un seul mot suffit à le trahir
+    # ce que le client veut obtenir est fait pour être dit (« je leur laisse jusqu'à fin janvier ») ; le reste de ses notes ne l'est pas
+    dits = ' '.join(_plat(x) for p in internes for x in C._phrases(p['texte']) if not _SOUHAIT.search(_plat(x)))
+    enlever, partis, proches = [], [], []
     for a, b, phrase in _positions(texte):
         if phrase not in externe:
             continue
@@ -378,14 +399,35 @@ def retirer_confidences(texte, pieces, consigne, constats=()):
             raison = 'confidence du client reprise'
         else:
             p = next((p for p, r in rares if len(r) >= 3 and sum(1 for m in r if m in nue) >= max(3, .7 * len(r))), None)
+            neufs = {m[:7] for m in re.findall(r'[a-z]{5,}', nue) if m[:7] not in commun} - _BANALS      # ce que cette phrase dit et que rien de communicable ne dit
+            tus = {m for m in neufs if re.search(r'\b' + m, dits)}
+            p = p or next((p for p, r in courts if 1 <= len(r) < 3 and all(m in nue for m in r) and len(r) >= .5 * len(neufs)), None)
             if p:
                 raison, source = 'confidence du client reformulée', p
+            elif len(tus) >= 2 and len(tus) >= .5 * len(neufs):
+                raison = 'information présente dans les seules notes confidentielles'
+            elif _AVEU.search(nue):
+                raison = 'faiblesse de notre dossier'
+            elif tus and tus == neufs:
+                proches.append((a, b, phrase))
         if raison:
             enlever.append((a, b))
             partis.append({'passage': ' '.join(phrase.split())[:400], 'raison': raison, 'source': str(source.get('titre') or '')[:120]})
+    if enlever and any(x['raison'].startswith(('confidence', 'information')) for x in partis):      # une confidence découverte : la phrase qui la prolonge part avec elle (« rien n'a sonné »)
+        for a, b, phrase in proches:
+            enlever.append((a, b))
+            partis.append({'passage': ' '.join(phrase.split())[:400], 'raison': 'confidence du client reformulée', 'source': partis[0]['source']})
+        enlever.sort()
     return (_sans(texte, enlever) if enlever else texte), partis
 
 
+_SOUHAIT = re.compile(r"\b(?:je |j.|il |elle |on |nous |le client |la cliente |m\. |mme )(?:leur |lui |en |y |s.)?(?:(?:laisse|veu|voudr|demande|exige|souhait|reclame|tien|attend)\w*|(?:accepte|refuse|consen[ts]|oppose|propose|confirme|renonce)(?:s|nt|ons|z)?\b(?! (?:au pire|en dernier|au plus|au maximum)))|"
+                      r"\b(?:d.accord|disponible|accept\w+|convient|libre)\b[^.;]{0,30}\b(?:entretien|rendez-vous|reunion|appel|visio\w*|rencontre|date|creneau)\b")
+
+
+# Ce que notre dossier ne contient pas ne regarde pas l'autre partie : « la société ne dispose pas, dans le dossier transmis au cabinet, d'éléments écrits »
+_AVEU = re.compile(r"\b(?:dossier|pieces?|elements?|documents?) (?:transmis|remis|confie|communique|en (?:la )?possession)\w*[^.;]{0,30}\b(?:cabinet|conseil)\b|\b(?:notre|mon) dossier ne (?:contient|comporte|permet)\b|"
+                   r"\b(?:client\w*|mandant\w*|je|nous) ne (?:dispos|detien|posse)\w+ (?:pas|aucun|d.aucun)")
 _BANALS = {x[:7] for x in 'client cabinet avocat maitre bonjour merci cordialement courrier lettre dossier partie adverse montant somme euros paiement contrat facture accord reponse demande proposition reglement'.split()}
 
 
@@ -439,7 +481,7 @@ def presenter(v, tr=lambda x: x):
     """(texte montré à l'avocat, [lignes pour lui seul]). Le document destiné au tiers n'est que ``v['texte']``."""
     tete, lignes = '', []
     if v['retires']:
-        points = '\n'.join('- %s : %s.' % (tr(t[0].upper() + t[1:]), tr(MOTIFS[m])) for t, m in v['retires'][:8])
+        points = '\n'.join('- %s : %s.' % (tr(t[0].upper() + t[1:]), tr(dire_motif(t, m))) for t, m in v['retires'][:8])
         tete = '%s\n\n%s\n%s' % (tr(ABSENCE), tr('Points de droit laissés ouverts :'), points)
     for c in v['confidences']:
         lignes.append(tr('Retiré de l’écrit, à ne pas transmettre : « %s » (%s ; source : %s).') % (c['passage'], tr(c['raison']), c['source'] or tr('notes du client')))
@@ -471,6 +513,8 @@ def textes_utiles(config, question, jour='', place=24_000, limite=6, modele=None
     for a in [x for x in nommes if x and not x.get('erreur')] + D.chercher(config, question, jour, limite * 2, sens=D.Sens(config, delai) if delai else None,
                                                                                           proposes=D.proposer(modele, question) if modele is not None else ()):
         cle = (a['legitext'], a['num'])
+        if a.get('avance') is False and not D.general(a['code']):      # un décret propre à une profession, ramené par ressemblance, n'est pas la règle de ce dossier
+            continue
         if cle in vus or len(a['texte']) > place or len(out) >= limite or not a['texte']:
             continue
         vus.add(cle)
@@ -544,7 +588,7 @@ def _relu(texte, consigne, pieces, textes, externe):
     from .controles134 import destination
     demande = 'Rédige un courrier. ' + str(consigne) if externe and destination(consigne) != 'externe' else str(consigne)
     v = passer(texte, demande, textes, [] if externe and pour_le_client(consigne) else list(pieces))
-    v['lignes'] = ['%s : %s.' % (t[0].upper() + t[1:], MOTIFS[m]) for t, m in v['retires'][:8]] + presenter({**v, 'retires': [], 'word': True})[1]
+    v['lignes'] = ['%s : %s.' % (t[0].upper() + t[1:], dire_motif(t, m)) for t, m in v['retires'][:8]] + presenter({**v, 'retires': [], 'word': True})[1]
     return v
 
 
@@ -616,7 +660,7 @@ def interne(desk, texte, donnees, matter=''):
             garde.append(reste)
     if ouverts:
         _noter(desk, 'verrou135', {'etat': 'SOURCE_INSUFFISANTE', 'retires': len(ouverts), 'signales': 0, 'confidences': 0})
-        garde += ['', 'Points de droit laissés ouverts :'] + ['- %s : %s.' % (t[0].upper() + t[1:], MOTIFS[m]) for t, m in ouverts[:8]]
+        garde += ['', 'Points de droit laissés ouverts :'] + ['- %s : %s.' % (t[0].upper() + t[1:], dire_motif(t, m)) for t, m in ouverts[:8]]
     return '\n'.join(garde)
 
 
@@ -669,7 +713,7 @@ def structure(desk, resultat, consigne, sources=(), textes=(), matter='', extern
         vus.append(v)
         if v['texte'] != texte:
             reste = v['texte'].strip()
-            ouverts = ['%s : %s.' % (t[0].upper() + t[1:], MOTIFS[m]) for t, m in v['retires'][:3]]
+            ouverts = ['%s : %s.' % (t[0].upper() + t[1:], dire_motif(t, m)) for t, m in v['retires'][:3]]
             poser(reste if externe else ' '.join([reste] * bool(reste) + ouverts))
     bilan = _bilan(desk, vus, externe)
     bilan.pop('points')
@@ -695,7 +739,7 @@ def proposition(desk, ancien, nouveau, contrat=False, textes=(), matter='', piec
         return ''
     lus = list(textes) + _lues(desk, texte, textes, matter)
     _, retires, _ = verrou_droit(texte, lus, clauses=contrat)
-    return ' ; '.join('%s : %s' % (t[0].upper() + t[1:], MOTIFS[m]) for t, m in retires[:3])
+    return ' ; '.join('%s : %s' % (t[0].upper() + t[1:], dire_motif(t, m)) for t, m in retires[:3])
 
 
 def est_contrat(titre_ou_debut):
@@ -740,7 +784,7 @@ def document(desk, doc, consigne, pieces=(), textes=(), matter='', externe=True)
     doc['verrou135'] = _bilan(desk, vus, externe)
     points = doc['verrou135'].pop('points')
     if points:
-        doc['a_completer'] = list(doc.get('a_completer') or []) + ['Point de droit laissé ouvert — %s : %s.' % (t, MOTIFS[m]) for t, m in points[:12]]
+        doc['a_completer'] = list(doc.get('a_completer') or []) + ['Point de droit laissé ouvert — %s : %s.' % (t, dire_motif(t, m)) for t, m in points[:12]]
     return doc
 
 
@@ -812,11 +856,11 @@ class EnDirect:
             return ''
         self.clos, reste, self.tampon = True, self._passer(self.tampon), ''
         if self.reponse and self.retires:
-            reste += ('\n\n' if self.commence else '') + '%s\n%s' % (ABSENCE, '\n'.join('- %s : %s.' % (t[0].upper() + t[1:], MOTIFS[m]) for t, m in self.retires[:6]))
+            reste += ('\n\n' if self.commence else '') + '%s\n%s' % (ABSENCE, '\n'.join('- %s : %s.' % (t[0].upper() + t[1:], dire_motif(t, m)) for t, m in self.retires[:6]))
         return reste
 
     def lignes(self):
-        return ['%s : %s ; phrase non écrite.' % (t[0].upper() + t[1:], MOTIFS[m]) for t, m in self.retires[:6]] + ['À relire avant usage : « %s » (%s).' % (p, MOTIFS[m]) for p, m in self.signales[:6]]
+        return ['%s : %s ; phrase non écrite.' % (t[0].upper() + t[1:], dire_motif(t, m)) for t, m in self.retires[:6]] + ['À relire avant usage : « %s » (%s).' % (p, MOTIFS[m]) for p, m in self.signales[:6]]
 
 
 # ------------------------------------------------------------------------------------------------ fin d'une réponse
@@ -860,6 +904,37 @@ def comparer(modele, texte, textes, pieces=()):
     def appeler(systeme, demande, schema):
         return modele.complete([{'role': 'system', 'content': systeme}, {'role': 'user', 'content': demande}], temperature=0, max_tokens=4000, json_schema=schema)
     return controler(texte, preuves(textes), appeler, SYSTEME, _objet, fondee, pieces=[{'id': 'P%d' % n, 'titre': str(p.get('titre') or ''), 'texte': str(p.get('texte') or '')} for n, p in enumerate(pieces, 1)])
+
+
+def _connue_sans_code(brute, lus, reponse):
+    """« article 9 de (code non précisé) » : une clause du contrat, ou un article lu dont le texte est nommé juste après."""
+    from .citations134 import clause_d_une_piece
+    m = re.search(r'(?:articles?|art\.)\s*((?:[LRD]\.?\s?)?\d[\d\-]*)', brute, re.I) if brute.endswith('(code non précisé)') else None
+    if not m:
+        return False
+    places = [x.start() for x in re.finditer(r'(?:articles?|art\.)\s*%s(?![\d\-])' % re.escape(m[1]), reponse, re.I)]
+    num = _plat(m[1]).replace(' ', '').replace('.', '')
+    lu_ici = any(re.search(r'\barticle %s\b(?!-)' % re.escape(num), _plat(d['reference']).replace('. ', '').replace('.', '')) for d in lus)
+    return bool(places) and all(clause_d_une_piece(reponse, i) or lu_ici for i in places)
+
+
+def _sans_fausse_alerte(limites, textes, reponse=''):
+    """Un texte lu à la source officielle n'est ni « absent des sources » ni remplacé par un connecteur que personne n'a activé."""
+    lus = preuves(textes)
+    if not lus:
+        return limites
+    from .juridique5649 import unsourced_references
+    sources, out, tete = {'sources': [{'titre': d.get('titre') or '', 'reference': d['reference'], 'extrait': d['texte']} for d in lus]}, [], 'Référence(s) à vérifier, absente(s) des sources juridiques consultées : '
+    for x in limites:
+        if str(x).startswith('Recherche juridique avant rédaction : aucun connecteur utilisable'):
+            continue
+        if str(x).startswith(tete):
+            restent = [r for r in x[len(tete):].split(' ; ') if unsourced_references(r, sources) and not _connue_sans_code(r, lus, reponse)]
+            if not restent:
+                continue
+            x = tete + ' ; '.join(restent)
+        out.append(x)
+    return out
 
 
 def finir(desk, modele, result, question, sources, textes, controle, calculs=(), voix=False, matter=''):
@@ -909,7 +984,10 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
         possibles = [x for x in candidates(v['texte'], [p['texte'] for p in pieces])]
         montre += ('\n\n' + '\n'.join('- ' + x for x in possibles)) if possibles else ''
     result['answer'] = v['texte'] if complet else montre
-    result['limits'] = lignes + list(result.get('limits') or [])
+    from .delais135 import repos
+    suite = _sans_fausse_alerte(list(result.get('limits') or []), textes, v['texte'])
+    feries = [x for x in (repos(v['texte'], [p['texte'] for p in pieces]) if not voix else []) if not any('« %s »' % x[3:].split(' est un ')[0] in y for y in suite)]      # le contrôle du travail complet l'a déjà dit
+    result['limits'] = lignes + feries + suite
     tete = montre[:len(montre) - len(v['texte'])].strip() if v['retires'] and not v['vide'] else (montre if v['retires'] else '')
     result['verrou135'] = {'etat': v['etat'], 'destination': v['destination'], 'word': v['word'], 'tete': tete, 'empreinte': empreinte(result['answer'])}
     _noter(desk, 'verrou135', {'etat': v['etat'], 'retires': len(v['retires']), 'signales': len(v['signales']), 'confidences': len(v['confidences'])})

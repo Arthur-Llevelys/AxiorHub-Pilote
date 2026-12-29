@@ -52,7 +52,7 @@ ROLES_ELEMENT = {
 ROLES_ACTE_GENERIQUES = {'acte_word': 'Acte (Word)', 'acte_pdf': 'Acte (PDF rouvert)'}
 ETATS_ELEMENT = {'pret': 'Prêt', 'a_verifier': 'À vérifier', 'indisponible': 'Non produit', 'manquant': 'Manquant'}
 ETATS_VALIDATION = {'a_valider': 'À valider', 'validee': 'Validé par l’avocat (rien n’est envoyé)', 'a_renouveler': 'Validation à renouveler : un élément a changé',
-                    'en_preparation': 'En préparation', 'questions': 'Questions à trancher'}
+                    'en_preparation': 'En préparation', 'questions': 'Questions à trancher', 'a_completer': 'À compléter par vous'}
 NIVEAUX_LIBELLES = {'indispensable': 'Indispensable pour cette étape', 'facultatif': 'Facultatif'}
 STATUTS = {'introuvable': '404 Not Found', 'mission_absente': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'empreinte_perimee': '409 Conflict', 'resultat_modifie_depuis_presentation': '409 Conflict', 'validation_non_demandee': '409 Conflict',

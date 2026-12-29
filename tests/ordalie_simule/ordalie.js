@@ -121,9 +121,11 @@
         '<p>Souhaitez-vous que j’ajoute une clause de révision du prix ?</p>';
       m.appendChild(c133); region.appendChild(m); return;
     }
-    m.appendChild(p);
-    m.appendChild(el('p', {}, 'Le point de départ est apprécié concrètement : la connaissance effective des faits par le créancier, et non la seule date de l’acte.'));
     var objet = /Rédige une réponse au courriel suivant[\s\S]*?objet : ([^\n]+)/.exec(x.q || '');   // réponse à un courriel : propre à ce courriel
+    if (!objet) {   // 5.6.135 : une réponse à un client qui énonce une règle sans texte lu est refusée (test_v56135_redacteurs) ; celle-ci reste factuelle
+      m.appendChild(p);
+      m.appendChild(el('p', {}, 'Le point de départ est apprécié concrètement : la connaissance effective des faits par le créancier, et non la seule date de l’acte.'));
+    }
     if (objet) m.appendChild(el('p', {}, 'Proposition de réponse au sujet de « ' + objet[1].trim() + ' » : nous revenons vers vous dans les meilleurs délais avec les éléments demandés.'));
     if ((x.pieces || []).length) m.appendChild(el('p', {}, 'Pièces lues : ' + x.pieces.join(', ') + '.'));
     (x.documents || []).forEach(function (titre, i) {

@@ -102,7 +102,10 @@ def a_risque(demande):
     """La demande touche au droit, à un délai, à un calcul, à un acte ou à une stratégie. En cas de doute : oui."""
     from .controles134 import pour_un_tiers
     from .fiabilite135 import _plat, question_de_droit
+    from .travaux135 import reconnaitre
     d = _plat(demande)
+    if (reconnaitre(demande) or {}).get('id') not in (None, 'correspondance', 'synthese'):      # un acte, même demandé sans mot de droit (« prépare le procès-verbal »)
+        return True
     return not _SIMPLE.search(d) and bool(_RISQUE.search(d) or question_de_droit(demande) or pour_un_tiers(demande))
 
 

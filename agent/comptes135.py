@@ -104,6 +104,8 @@ def ecarts(texte, c):
     for x in c['lignes']:       # total des factures, puis après avoirs, puis après chaque règlement
         cours += SIGNES[x['sorte']] * x['centimes']
         admis.add(cours)
+    dettes = [x['centimes'] for x in c['lignes'] if x['sorte'] == 'creance']      # reste dû sur UNE facture, après son acompte ou son avoir
+    admis |= {d - x['centimes'] for d in dettes for x in c['lignes'] if x['sorte'] != 'creance'}
     for m in _SOLDE.finditer(fold(re.sub(r'\*\*|__', '', str(texte or '')))):
         try:
             dit = montant(re.sub(r'[ .\u00a0\u202f](?=\d{3})', '', m[1]))

@@ -329,7 +329,7 @@ def p134e_ecriture(banc, s):
     from parcours_p111f import reponse_chat
     p, sortie, attente = s.page, Path(banc.sortie), 20000 * facteur()
     banc.modele.reponse = reponse_chat
-    brut = json.dumps({'answer': 'Le délai court depuis le 27 juin 2026.\nLa contestation porte sur deux têtes de lit.', 'source_ids': []}, ensure_ascii=False)
+    brut = json.dumps({'answer': 'Le constat date du 27 juin 2026.\nLa contestation porte sur deux têtes de lit.\nLe relevé s’arrête là.', 'source_ids': []}, ensure_ascii=False)
 
     def desk(faire):
         with banc.desk() as d:
@@ -344,12 +344,13 @@ def p134e_ecriture(banc, s):
 
     def ecrire_puis_repondre(zone, capture):
         mid, _, fil = desk(lambda d: en_cours(d, 'running', 'running'))
+        E.retenir(False)      # le banc exécute le travail précédent dans ce même fil
         suivi = E.Suivi(desk(lambda d: d.c['state_dir']), mid)
         try:
-            suivi(brut[:45])
+            suivi(brut[:brut.index('porte sur')])
             suivi.ecrire()
-            p.wait_for_selector(zone + ':has-text("sera contrôlé") pre:has-text("Le délai court")', timeout=attente)      # l'annonce et le texte ensemble, même si la page se redessine
-            suivi(brut[45:])
+            p.wait_for_selector(zone + ':has-text("sera contrôlé") pre:has-text("Le constat date")', timeout=attente)      # l'annonce et le texte ensemble, même si la page se redessine
+            suivi(brut[brut.index('porte sur'):])
             suivi.ecrire()
             p.wait_for_selector(zone + ' pre:has-text("deux têtes de lit")', timeout=attente)
             s.capture(sortie / capture)

@@ -3,6 +3,15 @@
 Une version consacrée à la fiabilité : pas de règle de droit sans texte lu, pas de confidence dans un écrit qui part. Rien n'est jamais envoyé, déposé, signé
 ni payé sans vous, sauf le message d'absence et les publications que vous avez validées.
 
+## Vos travaux fréquents
+
+- **Dix travaux ont chacun leur fiche** : mise en demeure et recouvrement, assignation ou requête, conclusions, relecture de contrat, rédaction de contrat, consultation écrite,
+  protocole transactionnel, création de SAS ou de SARL, approbation des comptes, correspondance. La synthèse et les délais servent à tous.
+- Une fiche donne à l'IA un plan, les points à ne pas oublier, les renseignements à trouver dans vos pièces et les textes à lire. Vous écrivez votre demande comme d'habitude : la fiche s'ajoute seule.
+- **Un renseignement absent n'est pas inventé** : l'écrit porte « [À COMPLÉTER : …] » et la liste de ce qui manque vous est donnée.
+- **Produire › Modèles › Vos travaux fréquents** : vous lisez chaque fiche et vous y ajoutez les consignes de votre cabinet.
+- **Le mode Rapide lit maintenant les textes de loi** et relit l'écrit pour y chercher les confidences. Il est un peu plus long qu'avant.
+
 ## Le droit est lu avant d'être écrit
 
 - **Les codes officiels sur votre poste.** Paramètres › Recherche juridique › Codes officiels : un bouton télécharge les codes, lois et décrets en vigueur, depuis la source officielle (DILA). C'est gratuit.
@@ -11,19 +20,22 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
 - **Le bon article, mais le mauvais point de départ** : si la phrase fait courir un délai d'un autre événement que le texte, elle est à relire.
 - **Une règle recopiée d'une pièce n'est pas une preuve.** Une prescription annoncée par l'autre partie n'est plus reprise comme acquise.
+- **La recherche tient compte de vos pièces.** Pour un logement, elle ne ramène plus les règles du bail commercial. Un décret propre à une profession n'est lu que si vous le nommez.
 - **Les questions de droit sont plus longues** : l'IA lit les textes avant de répondre.
 
 ## Ce que le client vous confie reste au cabinet
 
 - **Un écrit destiné à un tiers perd ses confidences avant d'arriver sous vos yeux.** Chaque passage retiré vous est montré, à vous seul, avec sa source.
 - Les phrases de tous les jours sont reconnues : « ne leur dites pas que… », « au pire je paierais… », « entre nous ».
+- Une confidence reformulée, ou une phrase qui avoue une faiblesse de votre dossier, est retirée elle aussi.
 - **Une instruction du client contredite bloque le document** : plafond dépassé, refus oublié, engagement que personne n'a demandé, créancier et débiteur inversés.
-- **Un écrit incomplet ne devient pas un document prêt à partir.** Tant qu'un point de droit reste ouvert, le fichier Word s'appelle « Projet incomplet » ou n'est pas créé, et la mission ne se valide pas.
+- **Un écrit incomplet ne devient pas un document prêt à partir.** Tant qu'un point de droit reste ouvert, le fichier Word s'appelle « Projet incomplet » ou n'est pas créé, et la mission ne se valide pas. Sa carte porte « À compléter par vous » et dit ce qu'il reste à écrire.
 
 ## Les comptes et les délais sont refaits par le programme
 
 - **Le compte des pièces** : factures, avoirs et règlements sont additionnés une seule fois, avec leur source. En cas de doute (deux montants, deux monnaies, deux entreprises), aucun total n'est donné.
 - **Les échéances** sont recalculées à partir de la règle lue et de la date de vos pièces, avec le report au premier jour ouvrable quand il s'applique. Elles restent « à confirmer ».
+- **Moins de fausses alertes** : un texte lu n'est plus dit « absent des sources », et un montant calculé est montré avec son opération.
 
 ## Quelle IA travaille
 

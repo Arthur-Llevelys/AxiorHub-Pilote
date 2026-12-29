@@ -134,7 +134,7 @@ class Methodes(unittest.TestCase):
     def test_mode_rapide_dit_non_controle(self):
         ia = IA(JUSTE)
         r = T.rediger(ia, DEMANDE, [NOTE, LETTRE], methode='directe', controle_ia=False)
-        self.assertEqual((ia.vus, r['statut']['code']), (['texte'], 'non_controle'))
+        self.assertEqual((ia.vus, r['statut']['code'], r['texte']), (['texte', 'reprise'], 'non_controle', JUSTE))      # 5.6.135 : le second appel cherche les confidences ; rien à retirer ici
 
     def test_reproche_sans_passage_exact_ecarte(self):
         ia = IA(JUSTE, ('faux',), preuve='le contrat prévoit clairement une somme différente ici')

@@ -59,6 +59,7 @@ DEFAULT_LIMITS = {'max_tasks': 64, 'max_depth': 4, 'concurrency': 3, 'budget_cal
                   'destination_subfolder': '20_Actes_et_conclusions/90_AxiorHub_Brouillons', 'max_payload_chars': 60000,
                   'max_read_files': 60, 'max_mail_chars': 200000}   # 5.6.24 (F06) : au-delà de max_read_files pièces lisibles, décision explicite
 TASK_STATES = ('a_preparer', 'en_attente', 'en_cours', 'suspendue', 'en_erreur', 'annulee', 'terminee')
+BLOCAGES135 = {'aucune_reference_verifiee': 'aucune référence juridique vérifiée'}      # 5.6.135 : un motif lisible, jamais un code
 OUTCOMES = ('incomplet', 'a_controler', 'accepte', 'reserves', 'bloque', 'perime')
 MISSION_LABELS = {'active': 'Travail en cours', 'decision': 'Donnée manquante ou choix à faire', 'suspendue': 'Suspendue', 'suspendue_budget': 'Budget atteint : décision',
                   'bloquee': 'Projet avec réserves ou blocage', 'a_valider': 'Projet prêt à relire et valider', 'validee': 'Validée', 'annulee': 'Annulée', 'terminee': 'Terminée',
@@ -362,7 +363,7 @@ def _next_action(m, tasks):
         return 'En cours : ' + ', '.join(t['code'] + ' ' + t['title'] for t in running[:3])
     blocked = [t for t in tasks if t['result_outcome'] == 'bloque' or t['run_state'] == 'en_erreur']
     if blocked:
-        return 'Blocage : ' + ', '.join(t['code'] + ' ' + (t['error'] or t['title'])[:80] for t in blocked[:3])
+        return 'Blocage : ' + ', '.join(BLOCAGES135.get(t['error'] or '') or (t['code'] + ' ' + (t['error'] or t['title'])[:80]) for t in blocked[:3])
     waiting = [t for t in tasks if t['run_state'] in ('a_preparer', 'en_attente')]
     if waiting:
         return 'Prochaine tâche : ' + waiting[0]['code'] + ' ' + waiting[0]['title']
@@ -1187,7 +1188,7 @@ def _exec_recherche(desk, mission, task):
     for ref in (prof or {}).get('requirements', {}).get('references', []):
         items.append({'texte': ref['ref'], 'statut': 'reference_du_profil_a_verifier', 'source_ids': [], 'detail': ref.get('note', '')})
     note = {'completed': 'Connecteurs juridiques consultés.', 'partial': 'Consultation partielle des connecteurs.', 'not_configured': 'Aucun connecteur juridique activé : aucune référence vérifiée.',
-            'unavailable': 'Connecteurs indisponibles : aucune référence vérifiée.'}.get(status, status)
+            'unavailable': 'Connecteurs indisponibles : aucune référence vérifiée.', 'aucune_source': 'Aucune source juridique connectée.'}.get(status, status)
     notes = [note] + (['Erreur : ' + research['error']] if research.get('error') else [])
     if incomplete:
         notes.append('%d référence(s) renvoyée(s) sans contrat de source complet : non citables.' % len(incomplete))
@@ -2194,6 +2195,25 @@ def _presentation(desk, ident):
     return json.loads(row['content']) if row else None
 
 
+def _incomplet135(desk, mission, tasks):
+    """5.6.135 (LOI-4) : le projet déposé dont une règle n'a pas de texte lu. L'avocat voit le Word et ce qui lui manque ; il ne peut pas le valider ici."""
+    row = desk.db.execute("SELECT a.content FROM artifacts5614 a JOIN tasks5614 t ON t.artifact=a.id WHERE a.mission=? AND t.task_type='assemblage' AND a.state='actif' "
+                          "ORDER BY a.created DESC LIMIT 1", (mission['id'],)).fetchone()
+    assembled = json.loads(row['content']) if row else {}
+    if not assembled.get('droit_ouvert135') or not assembled.get('path'):
+        return None
+    package = {'word': {'path': assembled['path'], 'sha256': assembled['sha256']}, 'control': assembled['control']['summary'], 'reserves': assembled['control'].get('reserves', []),
+               'control_sheet': assembled.get('control_sheet') or {}, 'defauts': len(assembled['control'].get('defects', []))}
+    from .resultat56118 import ETATS_ELEMENT
+    carte = _carte_package(desk, mission, tasks, assembled, package)
+    ouverts = list(dict.fromkeys(str(x) for x in assembled['droit_ouvert135']))
+    suite = [x for x in dict.fromkeys(carte['reste_a_verifier']) if not x.startswith('À compléter dans le document : Point de droit laissé ouvert') and x.removeprefix('Contrôle : ') not in ouverts]
+    for e in carte['elements']:
+        if e.get('chemin') == assembled['path']:
+            e.update(etat='a_verifier', etat_libelle=ETATS_ELEMENT['a_verifier'], motif='Une règle de droit reste à écrire.')
+    return {**carte, 'reste_a_verifier': ['À écrire vous-même, texte en main : ' + x for x in ouverts] + suite}
+
+
 def _parties(tasks):
     out = []
     for code, libelle, types in PARTIES:
@@ -2354,6 +2374,9 @@ def carte_resultat(desk, ident, owner='cabinet', admin=False, prefix=''):
     if pres and pres.get('resultat'):
         carte = dict(pres['resultat'])
         carte['questions'] = questions
+    elif (incomplet := None if questions else _incomplet135(desk, m, m['tasks'])):
+        carte = {**incomplet, 'etat': 'a_completer', 'questions': [],
+                 'resume': 'Le projet est écrit, mais une règle de droit n’a pas de texte lu. Complétez le Word vous-même, ou installez les codes officiels (Paramètres › Recherche) puis relancez le travail.'}
     else:
         carte = R.carte(R.TITRE, [], [], questions, _parties(m['tasks']), etat='questions' if questions else 'en_preparation', source='mission5614', objet=m['id'],
                         resume=m['next_action'])
@@ -2375,6 +2398,9 @@ def fichier_resultat(desk, ident, owner, admin, n):
     _mission_row(desk, ident, owner, admin)
     pres = _presentation(desk, ident) or {}
     elements = (pres.get('resultat') or {}).get('elements') or []
+    if not elements:
+        m = get(desk, ident, owner, admin)
+        elements = (_incomplet135(desk, m, m['tasks']) or {}).get('elements') or []
     if not re.fullmatch(r'\d{1,4}', str(n)) or int(n) >= len(elements) or not elements[int(n)].get('chemin'):
         raise Stop('introuvable')
     e = elements[int(n)]
