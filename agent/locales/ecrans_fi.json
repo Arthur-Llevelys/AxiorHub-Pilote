@@ -30918,5 +30918,8 @@
 "passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "tekstikohtaa tekoälylle. Asiaa ei ole vielä valmisteltu kokonaan: seuraava työ jatkaa.",
 "ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT ei toimi tällä koneella: laskentamoottori puuttuu. Näin on aina Intel-Macissa.",
 "Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.": "Sitä käytetään vain Tasapainoinen-tilassa. Muut tilat eivät käytä sitä.",
-"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "Ensimmäinen haku kansiossa valmistelee sen: varaa muutama minuutti sataa asiakirjaa kohden. Kaikki pysyy tällä koneella."
+"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "Ensimmäinen haku kansiossa valmistelee sen: varaa muutama minuutti sataa asiakirjaa kohden. Kaikki pysyy tällä koneella.",
+"Aucune base juridique n’est connectée ou autorisée pour ce travail.": "Tähän työhön ei ole yhdistetty tai sallittu mitään oikeudellista tietokantaa.",
+"Aucun texte de loi n’a été lu pour ce travail. Si une règle de droit y figure, elle vient de la mémoire de l’IA et peut être fausse : vérifiez-la avant tout usage.": "Tätä työtä varten ei luettu yhtään lakitekstiä. Siinä mahdollisesti oleva oikeussääntö on tekoälyn muistista ja voi olla väärä: tarkista se ennen käyttöä.",
+"aucun texte de loi lu": "yhtään lakitekstiä ei luettu"
 }

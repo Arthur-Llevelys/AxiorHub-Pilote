@@ -1101,6 +1101,7 @@ def rediger(desk, modele, question, sources, index, matter, ident):
         r['citations'] = [connues.get(x['phrase']) or _a_comparer(x) for x in citations(r['texte'])] + [x for x in r['citations'] if x.get('piece') and x['phrase'] in r['texte']]
     if r['controle']:
         r['controle_de'] = T.empreinte(r['texte'])          # ``passe`` garde ensemble un texte et son contrôle
+    r['sans_texte'] = A.sans_texte(r, t.droit, t.question)
     r['statut'] = R.statut(r)
     opposees, nuisibles = A.lignes_contradicteur(r)
     if genre(t.question) == 'acte':
@@ -1111,7 +1112,7 @@ def rediger(desk, modele, question, sources, index, matter, ident):
     lues = [{'id': i, 'titre': titre, 'source': s} for i, titre, s in r['lues'] if s in ici]
     suite = list(dict.fromkeys(x for y in t.resultats if y['role'] in ('chercheur', 'redacteur') and y['etat'] == 'fait' for x in y['lignes'] if not x.startswith('Pièces lues : '))) if t.droit or not r['rapide'] else []
     return {'contradicteur134': opposees, 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in t.droit],
-            'limits': absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
+            'limits': A.avis_sans_texte(r) + absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in t.droit],
             'calculs133': list(dict.fromkeys([*r['calculs_equipe'], *r['calculs']])), 'statut134': A.phrase_statut(r['statut'], rapide=r['rapide'])}
 
@@ -1183,13 +1184,14 @@ def executer(desk, args):
         suite.append(r['statut134'])
     if r.get('calculs133'):
         suite.append(tr(A.MESSAGES['calculs']) + '\n' + '\n'.join('- ' + str(x)[:300] for x in r['calculs133'][:10]))
-    if r.get('limits'):
-        suite.append(tr(A.MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in r['limits']))
+    affiche, limites = A.en_tete(texte, r.get('limits'))
+    if limites:
+        suite.append(tr(A.MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in limites))
     inchange = desk.db.execute("SELECT json_extract(contenu,'$.inchange') FROM equipes134_travaux WHERE id=?", (ident,)).fetchone()[0]
     if inchange:
-        texte = tr('Ces changements ne modifient aucune phrase du document déjà rendu.')
+        texte = affiche = tr('Ces changements ne modifient aucune phrase du document déjà rendu.')
     doc = '' if inchange else A._word(desk, {'id': travail['message'], 'dossier': matter}, question, texte, travail['owner'])      # noqa: SLF001
-    _clore(desk, ident, 'fait', A._dire(desk, fil, '\n\n'.join([texte] + ([doc] if doc else []) + suite), r.get('sources') or []))      # noqa: SLF001
+    _clore(desk, ident, 'fait', A._dire(desk, fil, '\n\n'.join([affiche] + ([doc] if doc else []) + suite), r.get('sources') or []))      # noqa: SLF001
     desk.audit('equipe134_rendu', {'dossier': matter, 'travail': ident})
     return {'status': 'done', 'thread_id': fil, 'message': tr('Travail prêt dans la discussion.')}
 

@@ -319,6 +319,33 @@ class Droit(unittest.TestCase):
         for ex in (Stop('connexion_http_indisponible'), RuntimeError('x')):
             self.assertEqual(self.lus(panne=ex)[1], [A.MESSAGES['droit_panne']])
 
+    def test_sans_base_juridique_la_ligne_le_dit(self):
+        self.assertEqual(self.lus({'sources': [], 'trace': self.trace(permise=False)})[1], [A.MESSAGES['droit_absent']])
+        self.assertEqual(self.lus({'sources': [], 'trace': self.trace()})[1], [A.MESSAGES['droit_vide']])
+
+    def test_aucun_texte_lu_jamais_dit_controle(self):
+        """Essai GEPA (29 décembre 2026) : une réponse fausse en droit, écrite de mémoire, portait le statut « contrôlé »."""
+        from agent.controles134 import statut
+        question = 'Peut-on exiger cette somme maintenant, et qu’est-ce qui pourrait nous bloquer ?'
+        r = {'texte': 'Oui.', 'exigences': [{'point': 'x'}], 'controle': {1: ('present', '')}}
+        self.assertEqual(statut(r)['code'], 'controle')
+        self.assertTrue(A.sans_texte(r, [], question))
+        r['sans_texte'] = True
+        self.assertEqual((statut(r)['code'], statut(r)['motifs']), ('incomplet', ['sans_texte']))
+        self.assertIn('aucun texte de loi lu', A.phrase_statut(statut(r)))
+        self.assertFalse(A.sans_texte(r, [{'id': 'D1'}], question))
+        self.assertFalse(A.sans_texte({'citations': [{'etat': 'verifiee'}]}, [], question))
+        self.assertTrue(A.sans_texte({'citations': [{'etat': 'non_lue'}, {'etat': 'verifiee', 'piece': 'P1'}]}, [], question))
+        self.assertFalse(A.sans_texte({}, [], 'Fais la chronologie des pièces du dossier.'))
+
+    def test_avis_avant_la_reponse_et_une_seule_fois(self):
+        avis = A.avis_sans_texte({'sans_texte': True})
+        texte, limites = A.en_tete('Réponse.', avis + ['Date à vérifier.'])
+        self.assertTrue(texte.startswith('Aucun texte de loi n’a été lu'))
+        self.assertTrue(texte.endswith('Réponse.'))
+        self.assertEqual(limites, ['Date à vérifier.'])
+        self.assertEqual(A.en_tete('Réponse.', None), ('Réponse.', []))
+
 
 class FichiersServis(unittest.TestCase):
     def test_script_ou_style_cite_par_une_page_est_servi(self):

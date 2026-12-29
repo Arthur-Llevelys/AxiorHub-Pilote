@@ -11,9 +11,11 @@ d'absence et les publications que vous avez validées.
 - **Vos réserves et vos secrets** : une condition perdue en route, ou une note confidentielle reprise dans une lettre à un tiers, vous est signalée.
 - **Une correction ne casse plus un point juste.** Si deux contrôles se contredisent, le texte reste tel quel et vous êtes prévenu. Un texte modifié est toujours contrôlé à nouveau.
 - **« Contrôlé » n'est plus écrit à la légère** : le document dit qui l'a relu, une autre IA ou la même. S'il manque quelque chose, il dit quoi. Il reste toujours modifiable.
+- **Aucun texte de loi lu ? C'est écrit avant la réponse.** Le travail n'est alors plus dit « relu point par point » : une règle de droit écrite de mémoire peut être fausse. L'avis n'entre pas dans le document Word.
 - **En option, une seconde IA locale relit la première.** C'est plus long, car le serveur change de modèle.
 
 - **Chaque phrase qui cite un texte est comparée à ce texte.** Si la loi dit autre chose, la phrase est corrigée et vous le voyez. Un texte que personne n'a lu est dit « non lu ».
+- **Une demande ne perd plus sa somme.** Une correction qui retirerait un montant d'une ligne de vos demandes n'est pas appliquée : la ligne reste, et l'écart vous est montré.
 - **Une clause est opposée pour ce qu'elle dit.** Une phrase qui recopie un contrat est comparée au contrat, par exemple pour ne pas répondre à un retard de livraison par une pénalité de paiement.
 - **Trois erreurs fréquentes sont repérées par le programme** : un délai minimal non respecté entre une convocation et l'entretien, des pénalités de retard comptées un jour trop tôt, et le barème du licenciement confondu avec l'indemnité de licenciement.
 - **Une somme due et oubliée est réclamée.** AxiorHub lit désormais les articles qui fixent les montants, pas seulement ceux qui posent le principe. Une lettre qui conteste un licenciement sans demander l'indemnité légale est signalée, puis corrigée, avec le montant calculé quand le salaire, la date d'entrée et la date de rupture sont sûrs. Même contrôle pour les congés payés sur préavis, les pénalités de retard et l'indemnité de 40 € par facture. La convention collective peut donner plus : c'est à vous de le vérifier.
@@ -133,7 +135,8 @@ Nouvel écran « Conduite des dossiers », essayé de bout en bout sur l’impay
 - **Une grille des preuves** : pour chaque demande, la condition à prouver, la pièce qui la prouve et ce qui manque.
 - **Ce que votre client demande ou vous confie** est recopié mot pour mot dans l'analyse, et rappelé avant l'envoi. Rien n'en dépend de la mémoire de l'IA.
 - **Débiteur en redressement ou en liquidation judiciaire** : si une pièce le dit, AxiorHub propose d’abord de déclarer la créance et calcule la date limite. Une mise en demeure vous est alors signalée.
-- **Prescription** : une date par facture, comptée depuis son exigibilité. Elle reste à vérifier.
+- **Prescription** : une date par facture, comptée depuis son exigibilité. Pour une facture de transport, c'est un an depuis la livraison. Elle reste à vérifier.
+- **Travaux réceptionnés** : si une pièce donne la date de réception, AxiorHub calcule l'année pour agir au titre de la garantie de parfait achèvement, et rappelle qu'une mise en demeure n'arrête pas ce délai.
 - **Un travail complet lit toutes les pièces du dossier**, trente au plus, les plus utiles d’abord. Au-delà, il nomme celles qu’il n’a pas reprises.
 - **Un montant lu dans une pièce est seulement proposé.** Il entre dans le compte après votre confirmation. Un acompte annoncé dans un devis n’est pas pris pour un paiement.
 - **Une nouvelle pièce** ne rouvre que les étapes qu’elle concerne. Un arrêt est expliqué, puis le travail reprend, même après un redémarrage.
@@ -259,6 +262,18 @@ Muse travaille mieux sur un dossier complet, mais trois dossiers ne suffisent pa
 
 Gemma 4 26B met environ 6 minutes sur le même poste, seconde lecture comprise. Muse occupe presque toute la carte : pas d'autre IA en même temps. AxiorHub limite désormais sa réflexion quand elle remplit un
 formulaire ; sans cela, ses réponses pouvaient être coupées avec le moteur d'Unsloth utilisé seul.
+
+### Sans base juridique, ne vous fiez pas à la règle de droit
+
+Douze questions de droit neuves ont été posées à Gemma 4 26B avec les pièces du dossier, **sans aucun texte de loi**. Deux correcteurs indépendants ont noté les réponses sans savoir d'où elles venaient :
+
+| Gemma 4 26B, sans texte de loi | Résultat |
+|---|---:|
+| Note moyenne | environ 23 sur 100 |
+| Réponses avec au moins une erreur grave | **11 sur 12** |
+
+**Connectez au moins une base juridique** (Paramètres › Sources juridiques) avant de confier une question de droit à l'IA. Ces mêmes
+questions n'ont pas été rejouées avec les textes : le gain exact n'est pas mesuré.
 
 ### Quelle IA pour quel usage
 

@@ -187,9 +187,16 @@ class Travailler(Socle):
         for attendu in ('Équipe « Mon équipe » : Lecteur des pièces, Spécialiste des délais et calculs, Rédacteur, Relecteur de forme.', 'appels à l’IA', 'Le résultat arrivera ici', 'Ce que je retiens avant de commencer'):
             self.assertIn(attendu, debut)
         self.assertEqual(IA.appels, [])
-        self.assertEqual(self.faire()['status'], 'done')
+        from unittest import mock
+        from agent import approfondi133 as A
+        with mock.patch.object(A, '_word', side_effect=A._word) as word:
+            self.assertEqual(self.faire()['status'], 'done')
         rendu = self.fil(fil)[1]
-        self.assertTrue(rendu.startswith('## Mise en demeure'), rendu[:200])
+        avis = A.MESSAGES['sans_texte']                                                            # équipe sans chercheur : aucun texte de loi lu, dit avant le projet
+        self.assertTrue(rendu.startswith(avis + '\n\n## Mise en demeure'), rendu[:300])
+        self.assertEqual(rendu.count(avis), 1)
+        self.assertIn('aucun texte de loi lu', rendu)
+        self.assertNotIn(avis, word.call_args.args[3])                                             # la lettre peut partir à un tiers : l'avis n'y entre pas
         self.assertIn('Projets AxiorHub/', rendu)
         self.assertIn('Pièces lues : P1 = Bail.pdf', rendu)
         self.assertEqual([(p['role'], p['etat']) for p in self.parts()], [('lecteur', 'fait'), ('delais', 'fait'), ('redacteur', 'fait'), ('forme', 'fait')], self.parts())

@@ -30918,5 +30918,8 @@
 "passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "pasajes a la IA. El expediente aún no está totalmente preparado: el siguiente trabajo continuará.",
 "ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT no funciona en este equipo: falta el motor de cálculo. Siempre es así en un Mac Intel.",
 "Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.": "Solo se usa en el modo «Equilibrado». Los demás modos no la utilizan.",
-"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "La primera búsqueda en un expediente lo prepara: calcule unos minutos por cada cien documentos. Todo permanece en este equipo."
+"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "La primera búsqueda en un expediente lo prepara: calcule unos minutos por cada cien documentos. Todo permanece en este equipo.",
+"Aucune base juridique n’est connectée ou autorisée pour ce travail.": "Ninguna base jurídica está conectada o autorizada para este trabajo.",
+"Aucun texte de loi n’a été lu pour ce travail. Si une règle de droit y figure, elle vient de la mémoire de l’IA et peut être fausse : vérifiez-la avant tout usage.": "No se ha leído ningún texto legal para este trabajo. Si contiene una regla de derecho, procede de la memoria de la IA y puede ser falsa: compruébela antes de usarla.",
+"aucun texte de loi lu": "ningún texto legal leído"
 }

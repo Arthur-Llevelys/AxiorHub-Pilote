@@ -41,6 +41,8 @@ MESSAGES = {
     'meme': 'Relu point par point par la même IA, et calculs refaits par AxiorHub.',
     'droit_panne': 'La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.',
     'droit_vide': 'Aucun texte ni décision trouvé dans les bases interrogées.',
+    'droit_absent': 'Aucune base juridique n’est connectée ou autorisée pour ce travail.',
+    'sans_texte': 'Aucun texte de loi n’a été lu pour ce travail. Si une règle de droit y figure, elle vient de la mémoire de l’IA et peut être fausse : vérifiez-la avant tout usage.',
     'incomplet': 'Contrôle incomplet : %s.',
     'non_controle': 'Pas de contrôle point par point : %s.',
 }
@@ -48,7 +50,7 @@ LIGNES_A_VERIFIER = 15
 GENRES_DROIT = ('question', 'acte', 'regle')      # les autres travaux restent dans les pièces
 PART_DROIT = .35                                  # part des caractères disponibles pour les textes de loi et décisions
 MOTIFS = {'texte_vide': 'aucun texte rendu', 'texte_coupe': 'texte coupé', 'liste_absente': 'liste des points attendus absente', 'controle_partiel': 'des points n’ont pas pu être vérifiés',
-          'points_restants': 'des points restent à corriger', 'source_insuffisante': 'une source ne suffit pas à trancher', 'anomalies': 'des éléments restent à vérifier',
+          'points_restants': 'des points restent à corriger', 'source_insuffisante': 'une source ne suffit pas à trancher', 'sans_texte': 'aucun texte de loi lu', 'anomalies': 'des éléments restent à vérifier',
           'elements_ecartes': 'trop de points pour tout contrôler', 'mode_rapide': 'mode Rapide', 'regard_absent': 'la seconde lecture n’a pas abouti',
           'contradictions': 'des contrôles se contredisent', 'controle_perime': 'le texte a changé depuis le contrôle', 'citations': 'des textes cités restent à vérifier'}
 # Codes d'une réflexion sans fin : une seconde tentative plus courte, puis une rédaction sans réflexion. Un texte coupé n'est jamais rendu.
@@ -303,7 +305,8 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
                   textes=droit, lire_textes=lambda refs: textes_cites(desk, modele, question, refs, lues, matter, len(droit)), contredire=genre(question) in ('question', 'acte'), grille=grille)
     if not r['texte']:
         return None
-    if douteux:      # texte coupé ou version non datée : le travail n'est pas dit « contrôlé »
+    r['sans_texte'] = sans_texte(r, droit, question)
+    if douteux or r['sans_texte']:      # texte coupé, version non datée, ou aucun texte lu : le travail n'est pas dit « contrôlé »
         from .controles134 import statut
         r['sources_non_verifiees'] = douteux
         r['statut'] = statut(r)
@@ -317,7 +320,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     if genre(question) == 'acte':
         from .citations134 import sans_numeros_internes
         r['texte'] = sans_numeros_internes(r['texte'])
-    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, lues),
+    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, lues),
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
 
@@ -353,8 +356,8 @@ def textes_de_loi(desk, modele, question, lues, matter, libre):
         lignes.append(tr('Textes et décisions lus :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in gardes) + '.')
         if not trace['contraire'].get('trouvee'):
             lignes.append(tr(trace['contraire']['message']))
-    elif trace['permise']:
-        lignes.append(tr(MESSAGES['droit_vide']))
+    else:
+        lignes.append(tr(MESSAGES['droit_vide' if trace['permise'] else 'droit_absent']))
     lignes += [tr('Non trouvé dans les bases interrogées : %s.') % x for x in [str(n.get('reference') if isinstance(n, dict) else n) for n in trace['non_trouvees']][:4]]
     lignes += [tr('Trop long pour être lu ici : %s.') % x for x in trop[:3]]
     return gardes, lignes, [d['reference'] or d['titre'] for d in gardes if not d['sur']]
@@ -438,6 +441,22 @@ def lignes_contradicteur(r):
             [tr('Cette phrase peut aider l’autre partie : « %s ». %s') % (n['passage'][:160], n['raison']) for n in x.get('nuisibles') or ()])
 
 
+def sans_texte(r, droit, question):
+    """Une question ou un acte où aucun texte de loi ni décision n'a été lu, ni avant la rédaction ni pour comparer une citation."""
+    from .mesures133 import genre
+    return genre(question) in GENRES_DROIT and not droit and not any(not x.get('piece') and x['etat'] != 'non_lue' for x in r.get('citations') or ())
+
+
+def avis_sans_texte(r):
+    return [tr(MESSAGES['sans_texte'])] if r.get('sans_texte') else []
+
+
+def en_tete(texte, limites):
+    """(texte de la discussion, limites) : l'avis passe avant la réponse. Jamais dans le document Word, qui peut partir à un tiers."""
+    avis = tr(MESSAGES['sans_texte'])
+    return ('%s\n\n%s' % (avis, texte), [x for x in limites if x != avis]) if avis in (limites or ()) else (texte, list(limites or ()))
+
+
 def points_a_verifier(r):
     from .verifs134 import origine_date
     out = lignes_citations(r) + divergences(r) + [tr(CONTRADICTIONS[x['sorte']]) % (x['passage'][:140], x['autre'][:200] or tr('à relire')) for x in r.get('contradictions') or ()]
@@ -493,15 +512,16 @@ def executer(desk, args):
     texte, suite = str(r['answer']), []
     if r.get('calculs133'):      # la preuve des dates et des montants : ce que le programme a calculé, pas l'IA
         suite.append(tr(MESSAGES['calculs']) + '\n' + '\n'.join('- ' + str(x)[:300] for x in r['calculs133'][:10]))
-    if r.get('limits'):
-        suite.append(tr(MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in r['limits']))
+    affiche, limites = en_tete(texte, r.get('limits'))
+    if limites:
+        suite.append(tr(MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in limites))
     if r.get('statut134'):
         suite.insert(0, r['statut134'])
     if r.get('travail133'):
         doc = _word(desk, {'id': message, 'dossier': matter}, question, texte, str(args.get('auteur') or args.get('demandeur') or ''))
         if doc:
             suite.insert(0, doc)
-    _dire(desk, fil, '\n\n'.join([texte] + suite), r.get('sources') or [])
+    _dire(desk, fil, '\n\n'.join([affiche] + suite), r.get('sources') or [])
     desk.audit('approfondi133_rendu', {'dossier': matter, 'sources': len(r.get('sources') or []), 'complet': bool(r.get('travail133'))})
     return {'status': 'done', 'thread_id': fil, 'message': tr('Travail prêt dans la discussion.')}
 

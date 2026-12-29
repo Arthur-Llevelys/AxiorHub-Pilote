@@ -30918,5 +30918,8 @@
 "passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "passages to the AI. The case file is not fully prepared yet: the next piece of work will continue.",
 "ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT does not work on this computer: the calculation engine is missing. This is always the case on an Intel Mac.",
 "Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.": "It is used only in the “Balanced” mode. The other modes do not use it.",
-"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "The first search in a case file prepares it: allow a few minutes for a hundred documents. Everything stays on this computer."
+"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "The first search in a case file prepares it: allow a few minutes for a hundred documents. Everything stays on this computer.",
+"Aucune base juridique n’est connectée ou autorisée pour ce travail.": "No legal database is connected or allowed for this work.",
+"Aucun texte de loi n’a été lu pour ce travail. Si une règle de droit y figure, elle vient de la mémoire de l’IA et peut être fausse : vérifiez-la avant tout usage.": "No legal text was read for this work. Any rule of law in it comes from the AI’s memory and may be wrong: check it before any use.",
+"aucun texte de loi lu": "no legal text read"
 }

@@ -310,6 +310,8 @@ def statut(r):
         motifs.append('points_restants')
     if any(e == 'insuffisant' for e, _ in controle.values()) or r.get('sources_non_verifiees'):
         motifs.append('source_insuffisante')
+    if r.get('sans_texte'):
+        motifs.append('sans_texte')             # une règle de droit écrite de mémoire n'est pas contrôlée
     if r.get('a_verifier') or r.get('constats') or r.get('divergences'):
         motifs.append('anomalies')
     if r.get('contradictions'):
