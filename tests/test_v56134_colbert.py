@@ -136,6 +136,9 @@ class Recherche(Socle):
         gardes, _ = R._reunis(self.desk, self.i, MID, 'Le preneur renonce à donner congé', None, None, False, None, 10, None, None, None, relire=plan)
         self.assertGreater(trace['proches'], 0)
         self.assertIn('renonce à donner', gardes[0][0][7])
+        with mock.patch.object(C, 'proches') as p:      # jugement du 29 décembre 2026 : jamais avec la lecture entière
+            R._reunis(self.desk, self.i, MID, 'Le preneur renonce à donner congé', None, None, False, None, 10, None, None, None, relire={**plan, 'entieres': 3})
+        self.assertFalse(p.called)
 
 
 class Ecran(Socle):

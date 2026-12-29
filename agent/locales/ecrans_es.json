@@ -30908,7 +30908,6 @@
 "Téléchargement en cours :": "Descarga en curso:",
 "Vous pouvez quitter cette page.": "Puede salir de esta página.",
 "Installée.": "Instalada.",
-"Le premier travail complet d’un dossier la prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "El primer trabajo completo de un expediente la prepara: calcule unos minutos para cien documentos. Todo permanece en este equipo.",
 "Retirer ColBERT": "Quitar ColBERT",
 "Installer ColBERT": "Instalar ColBERT",
 "Le modèle mLateOn pèse # Mo. Il est gratuit et se télécharge une seule fois depuis huggingface.co. Aucune pièce ne quitte ce poste.": "El modelo mLateOn ocupa # MB. Es gratuito y se descarga una sola vez desde huggingface.co. Ningún documento sale de este equipo.",
@@ -30917,5 +30916,7 @@
 "ColBERT a proposé": "ColBERT ha propuesto",
 "passages à l’IA.": "pasajes a la IA.",
 "passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "pasajes a la IA. El expediente aún no está totalmente preparado: el siguiente trabajo continuará.",
-"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT no funciona en este equipo: falta el motor de cálculo. Siempre es así en un Mac Intel."
+"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT no funciona en este equipo: falta el motor de cálculo. Siempre es así en un Mac Intel.",
+"Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.": "Solo se usa en el modo «Equilibrado». Los demás modos no la utilizan.",
+"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "La primera búsqueda en un expediente lo prepara: calcule unos minutos por cada cien documentos. Todo permanece en este equipo."
 }

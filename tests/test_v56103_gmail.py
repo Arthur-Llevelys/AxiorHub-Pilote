@@ -8,6 +8,7 @@ import imaplib
 import io
 import json
 from pathlib import Path
+import re
 import unittest
 from unittest.mock import patch
 
@@ -296,7 +297,10 @@ class ApplicationInterne(Base):
         self.assertEqual(read_secret(cfg['client_secret_file']), SECRET_CLIENT)
         self.assertNotIn(SECRET_CLIENT, brut['body'])
         self.assertNotIn(SECRET_CLIENT, self.tout_le_stockage())
-        self.assertNotIn(SECRET_CLIENT[-4:], gs.section_html(self.desk, '/p', 'admin@example.test', 'administrateur', self.env))
+        page = gs.section_html(self.desk, '/p', 'admin@example.test', 'administrateur', self.env)
+        page, n = re.subn(r'(name="cle" value=")[0-9a-f]{32}"', r'\1"', page)      # clé tirée au hasard : elle a contenu « 0001 » une fois (5.6.134)
+        self.assertGreater(n, 0)
+        self.assertNotIn(SECRET_CLIENT[-4:], page)
         self.assertTrue(gg.etat_configuration(self.desk, 'gmail')['configure'])
         self.assertTrue(gm.actif(self.desk))
         # secret laissé vide une fois configuré : le secret rangé est conservé

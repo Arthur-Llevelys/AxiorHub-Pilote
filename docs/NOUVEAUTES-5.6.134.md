@@ -91,7 +91,7 @@ Pour un travail complet, l'IA locale relit les passages trouvés et met devant c
 
 **Les longues pièces sont lues en entier.** Pour un travail complet, et dans le mode « Haute fiabilité », l’IA locale lit d’un bout à l’autre jusqu’à trois longues pièces
 parmi les plus probables. Sur 56 autres questions neuves, tous les bons passages sont dans les cinq premiers 52 fois, contre 42 sans cette lecture. Dans les trois premiers, neuf questions
-sont gagnées et trois perdues. Comptez environ quatre minutes de plus par question avec Gemma 4 26B sur une carte de 16 Go.
+sont gagnées et trois perdues. Une seconde série de 54 questions neuves le confirme : 50 fois contre 37. Comptez environ quatre minutes de plus par question avec Gemma 4 26B sur une carte de 16 Go.
 
 ### Le moteur de recherche : AxiorHub Legal Retrieval Engine (ALRE)
 
@@ -110,8 +110,9 @@ sont gagnées et trois perdues. Comptez environ quatre minutes de plus par quest
   de client. Dans nos mesures sur les pièces, ces tours changent peu le résultat : « Automatique » n’en fait donc qu’un. L’effet dans les bases juridiques n’a pas été mesuré.
 
 **Comparaison mot à mot (ColBERT), à installer si vous le souhaitez.** AxiorHub compare votre question à chaque mot des pièces, puis propose à l’IA locale les dix passages les plus
-proches ; elle choisit, et rien n’est retiré. Un clic dans Paramètres › IA › Intelligence juridique › « Recherche dans les pièces (ALRE) » télécharge le modèle (347 Mo, gratuit). Le
-premier travail complet d’un dossier le prépare : quelques minutes pour cent pièces. Tout reste sur votre poste ; un autre clic retire le modèle et tout ce qu’il avait préparé. Non
+proches ; elle choisit, et rien n’est retiré. **ColBERT sert seulement dans le mode « Équilibré »** : sur 54 questions neuves, tous les bons passages y sont dans les cinq premiers
+42 fois, contre 37 sans lui. Les travaux complets ne l’utilisent pas : la lecture entière y fait déjà mieux (50 sur 54), et ColBERT n’y ajoutait rien. Un clic dans Paramètres › IA › Intelligence juridique › « Recherche dans les pièces (ALRE) » télécharge le modèle (347 Mo, gratuit). La
+première recherche dans un dossier le prépare : quelques minutes pour cent pièces. Tout reste sur votre poste ; un autre clic retire le modèle et tout ce qu’il avait préparé. Non
 disponible sur les Mac Intel.
 
 ## Courriels

@@ -30908,7 +30908,6 @@
 "Téléchargement en cours :": "Download läuft:",
 "Vous pouvez quitter cette page.": "Sie können diese Seite verlassen.",
 "Installée.": "Installiert.",
-"Le premier travail complet d’un dossier la prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "Die erste vollständige Arbeit an einer Akte bereitet ihn vor: Rechnen Sie mit einigen Minuten für hundert Unterlagen. Alles bleibt auf diesem Rechner.",
 "Retirer ColBERT": "ColBERT entfernen",
 "Installer ColBERT": "ColBERT installieren",
 "Le modèle mLateOn pèse # Mo. Il est gratuit et se télécharge une seule fois depuis huggingface.co. Aucune pièce ne quitte ce poste.": "Das Modell mLateOn ist # MB groß. Es ist kostenlos und wird nur einmal von huggingface.co heruntergeladen. Keine Unterlage verlässt diesen Rechner.",
@@ -30917,5 +30916,7 @@
 "ColBERT a proposé": "ColBERT hat vorgeschlagen:",
 "passages à l’IA.": "Textstellen für die KI.",
 "passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "Textstellen für die KI. Die Akte ist noch nicht vollständig vorbereitet: Die nächste Arbeit setzt dies fort.",
-"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT funktioniert auf diesem Rechner nicht: Die Rechen-Engine fehlt. Auf einem Intel-Mac ist das immer so."
+"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT funktioniert auf diesem Rechner nicht: Die Rechen-Engine fehlt. Auf einem Intel-Mac ist das immer so.",
+"Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.": "Er wird nur im Modus „Ausgewogen“ verwendet. Die anderen Modi nutzen ihn nicht.",
+"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "Die erste Suche in einer Akte bereitet sie vor: Rechnen Sie mit einigen Minuten für hundert Unterlagen. Alles bleibt auf diesem Rechner."
 }

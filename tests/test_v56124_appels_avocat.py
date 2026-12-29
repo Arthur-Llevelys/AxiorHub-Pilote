@@ -7,6 +7,7 @@ fictives ; aucun appel réel.
 """
 from datetime import datetime, timedelta, timezone
 import json
+import re
 import unittest
 
 from agent import appels_avocat56124 as A
@@ -50,7 +51,7 @@ class Reglages(Base):
         self.assertNotIn(NUMERO, json.dumps(v))
         brut = json.dumps(self.d.settings(A.CLE + AVOCATE))
         self.assertNotIn(NUMERO, brut)
-        self.assertNotIn('4821', brut)
+        self.assertNotIn('4821', re.sub(r'[0-9a-f]{32,}', '', brut))          # hors empreinte et sel, tirés au hasard (5.6.134)
         self.assertEqual(A.numero(self.d, AVOCATE), NUMERO)
         with self.assertRaisesRegex(Stop, 'appels124_numero_invalide'):
             A.enregistrer(self.d, AVOCATE, {'numero': '06 12'})

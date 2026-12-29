@@ -14,7 +14,7 @@ TEXTES = {'auto': 'AxiorHub adapte la recherche à votre demande : immédiate po
           'fiable': 'L’IA locale lit aussi la liste des pièces et cherche en trois tours : avenants, exceptions, contradictions, preuves. Le plus long.'}
 FONCTIONS = (('Recherche par les mots', 'Oui', 'Oui', 'Oui'), ('Recherche par le sens', 'Oui', 'Oui', 'Oui'), ('Fusion des deux', 'Oui', 'Oui', 'Oui'),
              ('Question reformulée', 'Non', 'Oui', 'Oui'), ('Relecture des passages', 'Non', 'Oui', 'Oui'), ('Lecture de la liste des pièces', 'Non', 'Non', 'Oui'),
-             ('Longues pièces lues en entier', 'Non', 'Non', 'Trois au plus'), ('Comparaison mot à mot (ColBERT), si installée', 'Non', 'Oui', 'Oui'),
+             ('Longues pièces lues en entier', 'Non', 'Non', 'Trois au plus'), ('Comparaison mot à mot (ColBERT), si installée', 'Non', 'Oui', 'Non'),
              ('Recherche en plusieurs tours', 'Non', 'Deux au plus', 'Trois au plus'), ('Citations vérifiées dans les pièces', 'Oui', 'Oui', 'Oui'))
 ERREURS = {**X.ERREURS, 'moteur_absent': 'ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.', 'deja_installe': 'ColBERT est déjà installé.',
            'telechargement_en_cours': 'Le téléchargement est en cours. Rechargez cette page dans une minute.', 'espace_insuffisant': 'Il n’y a pas assez de place sur le disque.',
@@ -89,13 +89,13 @@ def _colbert(desk, prefix, csrf, admin):
     etat = C.etat(desk.c['state_dir'])
     b = lambda texte, geste: bouton(prefix, csrf, 'alre134', texte, hidden('onglet', 'configuration') + hidden('geste', geste)) if admin else ''   # noqa: E731
     out = ('</section><section><h2 id="colbert134">Comparaison mot à mot (ColBERT)</h2><p>AxiorHub compare votre question à chaque mot des pièces. '
-           'Il retrouve parfois une phrase que les autres recherches manquent.</p>')
+           'Il retrouve parfois une phrase que les autres recherches manquent.</p><p>Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.</p>')
     if not etat['moteur']:
         return out + '<p>%s</p>' % ERREURS['moteur_absent']
     if etat['en_cours']:
         return out + '<p role="status"><span>Téléchargement en cours :</span> %d %%. <span>Vous pouvez quitter cette page.</span></p>' % (100 * etat['recus'] // etat['octets'])
     if etat['installe']:
-        return out + ('<p role="status"><b>Installée.</b></p><p>Le premier travail complet d’un dossier la prépare : comptez quelques minutes pour cent pièces. '
+        return out + ('<p role="status"><b>Installée.</b></p><p>La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. '
                       'Tout reste sur ce poste.</p>') + b('Retirer ColBERT', 'colbert_retirer')
     if etat['erreur']:
         out += '<p role="alert">%s</p>' % ERREURS.get(etat['erreur'], ERREURS['telechargement_impossible'])

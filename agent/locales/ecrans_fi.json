@@ -30908,7 +30908,6 @@
 "Téléchargement en cours :": "Lataus käynnissä:",
 "Vous pouvez quitter cette page.": "Voit poistua tältä sivulta.",
 "Installée.": "Asennettu.",
-"Le premier travail complet d’un dossier la prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "Asian ensimmäinen kokonainen työ valmistelee sen: varaa muutama minuutti sataa asiakirjaa kohden. Kaikki pysyy tällä koneella.",
 "Retirer ColBERT": "Poista ColBERT",
 "Installer ColBERT": "Asenna ColBERT",
 "Le modèle mLateOn pèse # Mo. Il est gratuit et se télécharge une seule fois depuis huggingface.co. Aucune pièce ne quitte ce poste.": "mLateOn-malli on # Mt. Se on maksuton ja ladataan vain kerran osoitteesta huggingface.co. Mikään asiakirja ei poistu tältä koneelta.",
@@ -30917,5 +30916,7 @@
 "ColBERT a proposé": "ColBERT ehdotti",
 "passages à l’IA.": "tekstikohtaa tekoälylle.",
 "passages à l’IA. Le dossier n’est pas encore entièrement préparé : le travail suivant continuera.": "tekstikohtaa tekoälylle. Asiaa ei ole vielä valmisteltu kokonaan: seuraava työ jatkaa.",
-"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT ei toimi tällä koneella: laskentamoottori puuttuu. Näin on aina Intel-Macissa."
+"ColBERT ne fonctionne pas sur ce poste : le moteur de calcul manque. C’est toujours le cas sur un Mac Intel.": "ColBERT ei toimi tällä koneella: laskentamoottori puuttuu. Näin on aina Intel-Macissa.",
+"Elle sert seulement dans le mode « Équilibré ». Les autres modes ne l’utilisent pas.": "Sitä käytetään vain Tasapainoinen-tilassa. Muut tilat eivät käytä sitä.",
+"La première recherche dans un dossier le prépare : comptez quelques minutes pour cent pièces. Tout reste sur ce poste.": "Ensimmäinen haku kansiossa valmistelee sen: varaa muutama minuutti sataa asiakirjaa kohden. Kaikki pysyy tällä koneella."
 }

@@ -131,6 +131,26 @@ Mesure sur 60 questions neuves, posées une seule fois, dont 56 ont une réponse
 - **Le prix : environ quatre minutes de plus par question.** Elle ne sert donc que pour les travaux complets et le mode « Haute fiabilité ».
 - Sur les quatre questions sans réponse dans le dossier, une a reçu trois passages inutiles.
 
+## Comparer la question à chaque mot : ColBERT (29 décembre 2026)
+
+ColBERT compare la question à chaque mot des pièces et propose dix passages de plus à l’IA qui relit. Jugement sur 60 autres questions neuves, posées une seule fois, dont 54 ont
+une réponse. Quatre manières de chercher, dans la même passe. Gemma 4 26B, carte de 16 Go.
+
+| Tous les passages attendus sont dans les… | Relecture seule | Relecture et ColBERT | Lecture entière | Lecture entière et ColBERT |
+|---|---:|---:|---:|---:|
+| 3 premiers | 37 | 39 | **49** | 46 |
+| 5 premiers | 37 | **42** | **50** | 49 |
+| 10 premiers | 38 | 42 | **50** | 50 |
+
+La règle, écrite avant la mesure, porte sur les cinq premiers passages :
+
+- **Sans lecture entière (mode « Équilibré ») : règle remplie, ColBERT est gardé.** Il fallait trois questions de plus et une perdue au plus : cinq gagnées, aucune perdue. Dans les
+  trois premiers, le gain est plus faible : cinq gagnées, trois perdues.
+- **Avec lecture entière (travaux complets, mode « Haute fiabilité ») : règle non remplie, ColBERT est coupé.** Il fallait deux questions de plus : aucune gagnée, une perdue.
+- Le mode « Équilibré » du logiciel ne lit pas la liste des pièces, alors que cette mesure la lisait dans les quatre cas. Son résultat exact peut donc différer un peu.
+- **La lecture entière est confirmée** sur ces questions qu’elle n’avait jamais vues : treize gagnées et une perdue dans les trois premiers, treize gagnées et aucune perdue dans les
+  cinq premiers. Cette fois, la règle qu’elle avait manquée la veille est remplie.
+
 ## Sur l’ancien corpus (53 questions, déjà utilisées : elles ne prouvent plus rien)
 
 | | 5.6.133 | Relecture seule | Relecture et assemblage |

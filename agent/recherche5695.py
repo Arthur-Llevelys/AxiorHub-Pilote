@@ -425,11 +425,13 @@ def _reunis(desk, index, mid, question, modele, kinds, recent, reclasseur, limit
         classes, bilan = conduire(lecteur, question, gardes, chercher, montrer, tours=plan['tours'], lus=plan.get('lus'))
         if trace is not None:
             trace.update(bilan=bilan, relecture_s=round(time.monotonic() - debut, 1))
-        if kinds is None and classes:   # 5.6.134 (ALRE-5, ALRE-6) : longues pièces lues en entier ; question comparée à chaque mot du dossier, si ColBERT est installé
+        if kinds is None and classes:   # 5.6.134 (ALRE-5, ALRE-6) : longues pièces lues en entier ; sinon, question comparée à chaque mot du dossier, si ColBERT est installé
             from .colbert134 import proches as mot_a_mot
             from .entiere134 import completer
             debut, mots134 = time.monotonic(), {}
-            voisins = mot_a_mot(index, mid, question, pieces_ecartees(desk, mid), [g[0][1] for g in classes], bilan=mots134) if pieces is None else []
+            # avec la lecture entière, ColBERT n'a rien gagné et a perdu une question sur 54 (jugement du 29 décembre 2026) : il ne sert que sans elle
+            seul = pieces is None and not plan.get('entieres')
+            voisins = mot_a_mot(index, mid, question, pieces_ecartees(desk, mid), [g[0][1] for g in classes], bilan=mots134) if seul else []
             if mots134.get('panne'):
                 desk.audit('colbert134_panne', {'motif': mots134['panne']})
             if trace is not None:
