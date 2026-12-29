@@ -8,6 +8,8 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Dix travaux ont chacun leur fiche** : mise en demeure et recouvrement, assignation ou requête, conclusions, relecture de contrat, rédaction de contrat, consultation écrite,
   protocole transactionnel, création de SAS ou de SARL, approbation des comptes, correspondance. La synthèse et les délais servent à tous.
 - Une fiche donne à l'IA un plan, les points à ne pas oublier, les renseignements à trouver dans vos pièces et les textes à lire. Vous écrivez votre demande comme d'habitude : la fiche s'ajoute seule.
+- **Chaque travail a sa trame.** L'IA suit une trame relue par un avocat : mise en demeure, assignation ou requête, conclusions, note de relecture, contrat, consultation, protocole, statuts, approbation des comptes, courriel ou lettre. Ce que votre dossier ne dit pas reste marqué « À COMPLÉTER ».
+- **Votre trame passe avant la nôtre.** Collez-la dans la fiche du travail, sans nom de client : l'IA la suivra à la place.
 - **Un renseignement absent n'est pas inventé** : l'écrit porte « [À COMPLÉTER : …] » et la liste de ce qui manque vous est donnée.
 - **Produire › Modèles › Vos travaux fréquents** : vous lisez chaque fiche et vous y ajoutez les consignes de votre cabinet.
 - **Le mode Rapide lit maintenant les textes de loi** et relit l'écrit pour y chercher les confidences. Il est un peu plus long qu'avant.

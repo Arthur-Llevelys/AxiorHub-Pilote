@@ -31010,5 +31010,12 @@
 "décision jamais lue": "resolución nunca leída",
 "Une règle de droit reste à écrire.": "Queda por escribir una regla de derecho.",
 "Montant calculé : « %s » = %s. Vérifiez l’opération.": "Importe calculado: «%s» = %s. Compruebe la operación.",
-"la présence des associés et le résultat de chaque vote": "la asistencia de los socios y el resultado de cada votación"
+"la présence des associés et le résultat de chaque vote": "la asistencia de los socios y el resultado de cada votación",
+"Trame suivie": "Plantilla seguida",
+"La trame de votre cabinet remplace les trames fournies.": "La plantilla de su despacho sustituye a las proporcionadas.",
+"Trame de votre cabinet, si vous préférez la vôtre (sans nom de client)": "Plantilla de su despacho, si prefiere la suya (sin nombres de clientes)",
+"Enregistrer la trame": "Guardar la plantilla",
+"Trame enregistrée.": "Plantilla guardada.",
+"Trame du cabinet retirée : la trame fournie est suivie.": "Plantilla del despacho retirada: se sigue la proporcionada.",
+"Proposition à valider, non appliquée tant que vous ne l’écrivez pas ci-dessus :": "Propuesta por validar, no se aplica hasta que la escriba arriba:"
 }

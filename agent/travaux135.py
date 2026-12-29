@@ -16,6 +16,7 @@ from .fiabilite135 import _plat
 
 DONNEES = Path(__file__).resolve().parent / 'data' / 'travaux135.json'
 REGLAGE, CONSIGNES_MAX = 'travaux135:consignes', 4000
+REGLAGE_TRAMES, TRAME_MAX = 'travaux135:trames', 12000
 ARTICLES_MAX, PART = 14, .6           # articles lus d'office ; part de la place des textes de loi qu'ils peuvent prendre
 _VERBE = (r"(?:redig\w*|prepar\w*|ecri[srtv]\w*|dress\w*|etabli\w*|cre(?:e|er|es|ez|ation)\b|constitu\w*|fai[st]\b|faire|faites|realis\w*|produi\w*|genere\w*|redaction|propos\w*|modifi\w*|complet\w*|"
           r"met(?:s|tre|tez)\b|il me faut|je veux|je voudrais|j.ai besoin d|besoin d|assign\w*|recouvr\w*|lance[rz]?|relance[rz]?|approuv\w*|depos\w*|convoqu\w*|repon[ds]\w*|envoi\w*|envoy\w*|conclu(?:s|re|ez)\b)")
@@ -34,6 +35,16 @@ def _charger():
 
 
 TRAVAUX, SOCLE = _charger()
+
+
+def _charger_trames():
+    try:
+        return json.loads(DONNEES.with_name('trames135.json').read_text(encoding='utf-8'))['trames']
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+TRAMES = _charger_trames()
 
 
 def fiche(ident):
@@ -176,11 +187,18 @@ def ajouter(droit, fixes):
     return out
 
 
+def _cle(reference):
+    """« Article 7-1 du Loi 89-462 » et « Article 7-1, Loi n° 89-462 du 6 juillet 1989 » : le même article."""
+    r = fold(str(reference))
+    m = re.search(r'\b(article\s+(?:annexe\s+)?\S+?),?\s.*?\b(\d{2,4}-\d{1,5})\b', r) if re.search(r'\b(?:loi|decret|ordonnance)\b', r) else None
+    return re.sub(r'[^a-z0-9|]', '', '%s|%s' % m.groups() if m else re.sub(r'\b(?:du|de la|de)\b', ' ', r))
+
+
 def reunir(fixes, autres):
     """Une seule liste numérotée : les textes de la fiche d'abord, puis ceux de la recherche, sans doublon."""
     vus, out = set(), []
     for d in [*fixes, *autres]:
-        cle = re.sub(r'[^a-z0-9]', '', fold(re.sub(r'\b(?:du|de la|de|loi n[°o]?)\b', ' ', d['reference'] or d['titre'])))
+        cle = _cle(d['reference'] or d['titre'])
         if cle not in vus:
             vus.add(cle)
             out.append({**d, 'id': 'D%d' % (len(out) + 1)})
@@ -241,22 +259,58 @@ def calculs_comptes(question, pieces, lus):
 
 
 # ------------------------------------------------------------------------------------------------ ce que la rédaction reçoit
+def _regle(desk, cle, ident, maximum):
+    d = desk.settings(cle, {})
+    return str((d if isinstance(d, dict) else {}).get(ident) or '').strip()[:maximum]
+
+
 def consignes(desk, ident):
-    d = desk.settings(REGLAGE, {})
-    return str((d if isinstance(d, dict) else {}).get(ident) or '').strip()[:CONSIGNES_MAX]
+    return _regle(desk, REGLAGE, ident, CONSIGNES_MAX)
 
 
-def regler(desk, ident, texte):
+def trame_du_cabinet(desk, ident):
+    return _regle(desk, REGLAGE_TRAMES, ident, TRAME_MAX)
+
+
+def regler(desk, ident, texte, cle=REGLAGE, maximum=CONSIGNES_MAX):
     if not fiche(ident):
         from .common import Stop
         raise Stop('travail_inconnu135')
-    d = desk.settings(REGLAGE, {})
+    d = desk.settings(cle, {})
     d = {k: v for k, v in (d if isinstance(d, dict) else {}).items() if fiche(k)}
-    texte = str(texte or '').replace('\r\n', '\n').strip()[:CONSIGNES_MAX]
+    texte = str(texte or '').replace('\r\n', '\n').strip()[:maximum]
     d.pop(ident, None)
     if texte:
         d[ident] = texte
-    desk.setting(REGLAGE, d)
+    desk.setting(cle, d)
+    return texte
+
+
+def regler_trame(desk, ident, texte):
+    return regler(desk, ident, texte, REGLAGE_TRAMES, TRAME_MAX)
+
+
+def _numeros(lus):
+    return {re.sub(r'[^a-z0-9]', '', fold(m[1])): d for d in lus for m in [re.search(r'article (\S+)', d['reference'], re.I)] if m}
+
+
+def trame(f, question, contexte, propre='', lus=()):
+    """La trame à suivre : celle du cabinet, sinon la variante fournie que la demande appelle ; '' quand aucune ne convient (lettre à un tiers qui n'est ni client ni confrère)."""
+    if propre:
+        return propre
+    q = _ELIDE.sub(' ', _plat(str(question or '')))
+    v = next((v for v in (TRAMES.get(f['id']) or {}).get('variantes') or () if _vaut(v, q)), None)
+    if not v:
+        return ''
+    texte, connus = v['texte'], _numeros(lus)
+    for debut, nums, sinon in v.get('si_lu') or ():      # aucune règle sans son texte, même dans une trame
+        if not any(re.sub(r'[^a-z0-9]', '', fold(n)) in connus for n in nums):
+            texte = '\n'.join(x for x in (sinon if l.startswith(debut) else l for l in texte.split('\n')) if x)
+    if f['id'] == 'creation_societe':      # une seule forme : l'article de l'autre n'est pas montré à l'IA
+        sas, sarl = bool(re.search(r'\b(?:sasu?|actions simplifiee)\b', contexte)), bool(re.search(r'\b(?:sarl|eurl|responsabilite limitee)\b', contexte))
+        if sas != sarl:
+            texte = re.sub(r'(?m)^Variante %s : .*\n?' % ('SARL' if sas else 'SAS'), '', texte)
+            texte = re.sub(r'(?m)^Variante (?:SAS|SARL) : ', '', texte)
     return texte
 
 
@@ -270,12 +324,7 @@ def _francais(desk, matter):
 
 def points(f, contexte, lus):
     """[{'point', 'appui'}] : un point qui repose sur un texte n'est exigé que si l'un de ses textes a été lu."""
-    numeros = {}
-    for d in lus:
-        m = re.search(r'article (\S+)', d['reference'], re.I)
-        if m:
-            numeros[re.sub(r'[^a-z0-9]', '', fold(m[1]))] = d
-    out = []
+    numeros, out = _numeros(lus), []
     for x in f['points']:
         siens = [numeros[k] for k in (re.sub(r'[^a-z0-9]', '', fold(n)) for n in x.get('textes') or ()) if k in numeros]
         if _vaut(x, contexte) and (siens or not x.get('textes')):
@@ -283,9 +332,9 @@ def points(f, contexte, lus):
     return out
 
 
-def avis(f, attendus, propres=''):
+def avis(f, attendus, propres='', modele=''):
     """Texte ajouté à la demande de rédaction."""
-    lignes = ['\n\nMÉTHODE DU CABINET POUR CE TRAVAIL (%s)' % f['titre'], 'Plan :'] + ['%d. %s' % (i, x) for i, x in enumerate(f['plan'], 1)]
+    lignes = ['\n\nMÉTHODE DU CABINET POUR CE TRAVAIL (%s)' % f['titre']] + ([] if modele else ['Plan :'] + ['%d. %s' % (i, x) for i, x in enumerate(f['plan'], 1)])
     lignes += ['Le document doit contenir :'] + ['- %s%s' % (x['point'], ' (%s)' % x['appui'] if x['appui'] else '') for x in attendus]
     lignes.append('Un texte de loi lu qui ne régit pas ce dossier (autre bail, autre profession, autre contrat) est laissé de côté, sans en parler.')
     lignes += ['À ne pas faire :'] + ['- ' + x for x in f['interdits']]
@@ -294,6 +343,10 @@ def avis(f, attendus, propres=''):
                       % ' ; '.join(x['nom'] for x in f['informations']))
     if f['id'] in ACTES:
         lignes.append('C’est un écrit fini : donne les résultats, pas la méthode. Ni « fait de départ », ni « durée », ni vérification d’un délai déjà respecté, ni numéro interne (« Pièce D4 », « P2 »), ni article qui ne s’applique pas : ces notes sont pour l’avocat. Lieu et date de l’écrit, date d’une lettre reçue qui n’en porte pas, date limite que ni les pièces ni un texte ne fixent : écris [À COMPLÉTER : …], jamais une date choisie par toi.')
+    if modele:
+        lignes += ['TRAME À SUIVRE. Garde son ordre et ses formules, accordées aux personnes. Remplace chaque champ entre crochets par ce que disent la demande et les pièces ; ce qu’elles ne disent pas reste [À COMPLÉTER : …], '
+                   'sans rien inventer. Retire les rubriques, variantes et lignes de tableau sans objet, et toute indication qui s’adresse au rédacteur. Ajoute ce que le dossier exige et que la trame n’a pas prévu.',
+                   '<<<', modele, '>>>']
     if propres:
         lignes += ['Consignes du cabinet pour ce travail ; elles l’emportent sur le plan ci-dessus, jamais sur les pièces ni sur les textes de loi :', propres]
     return '\n'.join(lignes)
@@ -327,9 +380,9 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
     if rapide and francais and (f is None or f['id'] in RECHERCHE):
         lus = cherches(desk, question, lus, int(place * PART), modele, pieces)
     if not f:
-        return {'fiche': None, 'droit': lus, 'avis': '', 'points': [], 'calculs': [], 'manque': []}
-    attendus = points(f, contexte, lus)
-    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id'])), 'points': attendus, 'manque': manquants(f, contexte),
+        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'points': [], 'calculs': [], 'manque': []}
+    attendus, modele_suivi = points(f, contexte, lus), trame(f, question, contexte, trame_du_cabinet(desk, f['id']), lus) if francais else ''
+    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi), 'trame': modele_suivi, 'points': attendus, 'manque': manquants(f, contexte),
             'calculs': calculs_comptes(question, pieces, lus) if f['id'] == 'approbation_comptes' else []}
 
 

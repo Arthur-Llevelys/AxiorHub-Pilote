@@ -3,6 +3,7 @@
 Données fictives ; aucune IA ni aucun réseau : la copie des codes est remplacée par quelques articles écrits ici."""
 import datetime as dt
 import re
+import json
 import unittest
 from unittest import mock
 
@@ -193,7 +194,7 @@ class Ecran(unittest.TestCase):
         from agent import ecran_travaux135 as E
         b = Bureau()
         page = E.html(b, 'avocat')
-        self.assertEqual((page.count('class="travaux135-fiche"'), page.count('<textarea')), (12, 12))
+        self.assertEqual((page.count('class="travaux135-fiche"'), page.count('<textarea')), (12, 24))
         self.assertIn('Code de commerce : ', page)
         E.regler(b, 'avocat', {'travail': 'conclusions', 'consignes': '<b>Toujours</b> un sommaire'})
         self.assertIn('&lt;b&gt;Toujours&lt;/b&gt; un sommaire', E.html(b, 'avocat'))
@@ -202,6 +203,73 @@ class Ecran(unittest.TestCase):
         self.assertIn('un sommaire', assistant)
         with self.assertRaises(Exception):
             E.regler(b, 'assistant', {'travail': 'conclusions', 'consignes': 'x'})
+
+
+class Trames(unittest.TestCase):
+    """Les dix modèles relus par l'avocat le 2026-12-29."""
+
+    def test_chaque_travail_a_sa_trame(self):
+        self.assertEqual(set(T.TRAMES), {f['id'] for f in T.TRAVAUX + T.SOCLE})
+        for ident, d in T.TRAMES.items():
+            self.assertTrue(d['proposition'] and d['variantes'], ident)
+            for v in d['variantes']:
+                self.assertTrue(200 < len(v['texte']) < 6000, (ident, v['nom']))
+                self.assertNotRegex(v['texte'], r'(?m)^#\d|Ces modèles sont nouveaux|Utilisation')
+
+    def test_la_variante_suit_la_demande(self):
+        def debut(q, contexte=''):
+            f = T.reconnaitre(q)
+            return T.trame(f, q, contexte or q.lower())[:60]
+        self.assertIn('ASSIGNATION DEVANT', debut('Rédige l’assignation devant le tribunal judiciaire'))
+        self.assertIn('REQUÊTE À', debut('Prépare une requête au juge aux affaires familiales'))
+        c = T.fiche('correspondance')
+        self.assertTrue(T.trame(c, 'Écris une lettre officielle à mon confrère', '').startswith('OFFICIELLE'))
+        self.assertIn('Mon Cher Confrère', T.trame(c, 'Réponds à l’avocat adverse', ''))
+        self.assertNotIn('OFFICIELLE', T.trame(c, 'Réponds à l’avocat adverse', ''))
+        self.assertIn('Madame, Monsieur', T.trame(c, 'Écris un courriel à mon client', ''))
+        self.assertEqual(T.trame(c, 'Écris une lettre au bailleur', ''), '')
+
+    def test_aucune_regle_sans_son_texte_dans_la_trame(self):
+        f, q = T.fiche('assignation'), 'Rédige l’assignation'
+        self.assertNotIn('Faute de comparaître', T.trame(f, q, ''))
+        self.assertIn('avertissement en cas de défaut', T.trame(f, q, ''))
+        self.assertIn('troisième alinéa', T.trame(f, q, '', lus=[{'reference': 'article 56 du Code de procédure civile'}]))
+
+    def test_statuts_une_seule_forme(self):
+        f = T.fiche('creation_societe')
+        sas, sarl = T.trame(f, 'Rédige les statuts', 'statuts de la sas'), T.trame(f, 'Rédige les statuts', 'statuts de la sarl')
+        self.assertIn('par un président', sas)
+        self.assertNotIn('gérée par', sas)
+        self.assertIn('gérée par', sarl)
+        self.assertNotIn('Variante', sas + sarl)
+        self.assertIn('Variante SARL', T.trame(f, 'Rédige les statuts', 'statuts'))
+
+    def test_la_trame_du_cabinet_l_emporte(self):
+        b = Bureau()
+        q = 'Rédige le procès-verbal d’approbation des comptes'
+        r = preparer(q, COMPTES, bureau=b)
+        self.assertIn('PROCÈS-VERBAL DE', r['avis'])
+        self.assertNotIn('Plan :', r['avis'])
+        self.assertNotIn(T.TRAMES['approbation_comptes']['usage'][:60], r['avis'])      # la note d'utilisation reste à l'écran
+        from agent import ecran_travaux135 as E
+        E.regler(b, 'avocat', {'travail': 'approbation_comptes', 'trame': 'Ma trame à moi'})
+        r = preparer(q, COMPTES, bureau=b)
+        self.assertEqual(r['trame'], 'Ma trame à moi')
+        self.assertNotIn('PROCÈS-VERBAL DE', r['avis'])
+        self.assertIn('Ma trame à moi', E.html(b, 'avocat'))
+        E.regler(b, 'avocat', {'travail': 'approbation_comptes', 'trame': ''})
+        self.assertIn('PROCÈS-VERBAL DE', preparer(q, COMPTES, bureau=b)['avis'])
+
+    def test_corrections_de_l_avocat(self):
+        tout = json.dumps(T.TRAVAUX + T.SOCLE, ensure_ascii=False)
+        self.assertNotIn('payée en retard', tout)
+        for mot in ('même encore impayée', 'troisième alinéa de l’article 472', 'réputée non écrite', 'apports en industrie', 'sans double comptage', 'date de sécurité'):
+            self.assertIn(mot, tout)
+        refs = {tuple(a) for f in T.TRAVAUX + T.SOCLE for t in f['textes'] for a in t['articles']}
+        self.assertLessEqual({('Code de procédure civile', '472'), ('Code civil', '1843-2'), ('Code de commerce', 'L232-11'), ('Code civil', '2228'), ('Code civil', '2229')}, refs)
+        delais = T.fiche('delais')
+        self.assertNotIn(('Code civil', '2228'), T.articles(delais, 'jusqu a quand faire appel du jugement'))
+        self.assertIn(('Code civil', '2228'), T.articles(delais, 'quand mon action est elle prescrite'))
 
 
 class Reglage(unittest.TestCase):
@@ -299,6 +367,11 @@ class Reglage(unittest.TestCase):
         self.assertFalse(T._hors_regime({'reference': 'Article 2224, Code civil'}, T.regime(q, self.LOGEMENT)))
         self.assertIn('habitation', T.avec_regime(q, [{'kind': 'document', 'title': 'Lettre', 'excerpt': self.LOGEMENT[0]['texte']}]))
         self.assertEqual(T.avec_regime('Bonjour', [{'kind': 'document', 'title': 'Contrat de travail', 'excerpt': 'salarié'}]), 'Bonjour')
+
+    def test_meme_article_une_seule_fois(self):
+        ref = lambda *r: [{'reference': x, 'titre': x} for x in r]
+        self.assertEqual(len(T.reunir(ref('Article 7-1 du Loi 89-462', 'Article 23 du Loi 89-462'), ref('Article 7-1, Loi n° 89-462 du 6 juillet 1989', 'Article 24, Loi n° 89-462 du 6 juillet 1989'))), 3)
+        self.assertEqual(len(T.reunir(ref('Article L1121-1 du Code du travail'), ref('Article L1121-1, Code du travail', 'Article L1121-2, Code du travail'))), 2)
 
     def test_gras_orphelin(self):
         self.assertEqual(F._ranger('1. Question posée**\n\n**Réponse** : oui.'), '1. Question posée\n\n**Réponse** : oui.')

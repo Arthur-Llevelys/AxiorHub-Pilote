@@ -307,8 +307,8 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
             droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre, travail['droit'])
     elif travail['droit']:
         droit, suite_droit, douteux = [*travail['droit']], [tr('Textes et décisions lus :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in travail['droit']) + '.'], [d['reference'] for d in travail['droit'] if not d['sur']]
-    if droit:
-        pris = sum(len(d['texte']) + len(d['titre']) for d in droit)
+    if droit or travail['trame']:
+        pris = sum(len(d['texte']) + len(d['titre']) for d in droit) + len(travail['trame'])
         if pris and sum(len(p['texte']) for p in lues) + pris > libre:      # les textes de loi prennent leur place aux pièces les plus longues, rendues alors par extraits
             lues = numeroter(pieces(sources, texte_entier, libre - pris), sources, numeros) or lues
     r = T.rediger(appeler, question + ('\n\nDonnées du dossier :' + connu if connu else ''), lues + [{k: d[k] for k in ('id', 'titre', 'texte')} for d in droit], methode=plan['methode'], genre=genre(question), controle_ia=plan['controle'],

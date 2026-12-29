@@ -31010,5 +31010,12 @@
 "décision jamais lue": "decision never read",
 "Une règle de droit reste à écrire.": "One legal rule remains to be written.",
 "Montant calculé : « %s » = %s. Vérifiez l’opération.": "Calculated amount: “%s” = %s. Check the calculation.",
-"la présence des associés et le résultat de chaque vote": "who attended and the result of each vote"
+"la présence des associés et le résultat de chaque vote": "who attended and the result of each vote",
+"Trame suivie": "Template followed",
+"La trame de votre cabinet remplace les trames fournies.": "Your firm’s template replaces the supplied ones.",
+"Trame de votre cabinet, si vous préférez la vôtre (sans nom de client)": "Your firm’s template, if you prefer your own (no client names)",
+"Enregistrer la trame": "Save template",
+"Trame enregistrée.": "Template saved.",
+"Trame du cabinet retirée : la trame fournie est suivie.": "Firm template removed: the supplied template is followed.",
+"Proposition à valider, non appliquée tant que vous ne l’écrivez pas ci-dessus :": "Suggestion to approve, not applied until you write it above:"
 }

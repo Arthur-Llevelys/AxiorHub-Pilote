@@ -31010,5 +31010,12 @@
 "décision jamais lue": "Entscheidung nie gelesen",
 "Une règle de droit reste à écrire.": "Eine Rechtsregel ist noch zu schreiben.",
 "Montant calculé : « %s » = %s. Vérifiez l’opération.": "Berechneter Betrag: „%s“ = %s. Prüfen Sie die Rechnung.",
-"la présence des associés et le résultat de chaque vote": "die Anwesenheit der Gesellschafter und das Ergebnis jeder Abstimmung"
+"la présence des associés et le résultat de chaque vote": "die Anwesenheit der Gesellschafter und das Ergebnis jeder Abstimmung",
+"Trame suivie": "Verwendete Vorlage",
+"La trame de votre cabinet remplace les trames fournies.": "Die Vorlage Ihrer Kanzlei ersetzt die mitgelieferten Vorlagen.",
+"Trame de votre cabinet, si vous préférez la vôtre (sans nom de client)": "Vorlage Ihrer Kanzlei, falls Sie Ihre eigene bevorzugen (ohne Mandantennamen)",
+"Enregistrer la trame": "Vorlage speichern",
+"Trame enregistrée.": "Vorlage gespeichert.",
+"Trame du cabinet retirée : la trame fournie est suivie.": "Kanzleivorlage entfernt: Die mitgelieferte Vorlage wird verwendet.",
+"Proposition à valider, non appliquée tant que vous ne l’écrivez pas ci-dessus :": "Vorschlag zur Freigabe, wird erst angewendet, wenn Sie ihn oben eintragen:"
 }

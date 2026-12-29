@@ -68,3 +68,6 @@
   .h109-detail { max-height: none; }
   .h109:has(> [data-h109-detail]) > .h109-detail { order: -1; }   /* téléphone : la discussion ouverte avant la liste */
 }
+
+/* 5.6.135 : trames des travaux fréquents, lues telles quelles et repliées sur la largeur disponible */
+.travaux135-trame > pre { font: inherit; font-size: .875rem; line-height: 1.5; margin: .25rem 0 .75rem; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -31010,5 +31010,12 @@
 "décision jamais lue": "päätöstä ei ole luettu",
 "Une règle de droit reste à écrire.": "Yksi oikeussääntö on vielä kirjoittamatta.",
 "Montant calculé : « %s » = %s. Vérifiez l’opération.": "Laskettu summa: ”%s” = %s. Tarkista lasku.",
-"la présence des associés et le résultat de chaque vote": "osakkaiden läsnäolo ja kunkin äänestyksen tulos"
+"la présence des associés et le résultat de chaque vote": "osakkaiden läsnäolo ja kunkin äänestyksen tulos",
+"Trame suivie": "Käytettävä mallipohja",
+"La trame de votre cabinet remplace les trames fournies.": "Toimistosi mallipohja korvaa mukana tulevat pohjat.",
+"Trame de votre cabinet, si vous préférez la vôtre (sans nom de client)": "Toimistosi mallipohja, jos haluat käyttää omaasi (ei asiakkaiden nimiä)",
+"Enregistrer la trame": "Tallenna mallipohja",
+"Trame enregistrée.": "Mallipohja tallennettu.",
+"Trame du cabinet retirée : la trame fournie est suivie.": "Toimiston mallipohja poistettu: käytetään mukana tulevaa pohjaa.",
+"Proposition à valider, non appliquée tant que vous ne l’écrivez pas ci-dessus :": "Vahvistettava ehdotus, ei käytössä ennen kuin kirjoitat sen yllä olevaan kenttään:"
 }
