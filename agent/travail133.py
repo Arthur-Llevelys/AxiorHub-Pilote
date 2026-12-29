@@ -287,7 +287,8 @@ def _montants(texte):
     return {(int(re.sub(r'\D', '', m[1])), int((m[2] or '0').ljust(2, '0'))): m[0] for m in MONTANT.finditer(texte)}
 
 
-_TITRE_ARTICLE = re.compile(r'^[ \t#>*_|\-]*art(?:icle|\.)\s+(\d+(?:[.\-]\d+)*)(?:er)?\b', re.I | re.M)
+# un titre : majuscule, puis un séparateur ou la fin de la ligne ; « article 5 » dans une phrase reste une citation à contrôler
+_TITRE_ARTICLE = re.compile(r'^[ \t#>*_|\-]*(?:Article|ARTICLE|Art\.|ART\.)\s+(\d+(?:[.\-]\d+)*)(?:er|ER)?(?=[ \t*_]*(?:$|[—–:.|\-]))', re.M)
 
 
 def articles_internes(texte):
