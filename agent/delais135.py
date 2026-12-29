@@ -18,7 +18,7 @@ EVENEMENTS = (
     ('la livraison', r'livr\w+|delivrance'), ('le licenciement', r'licenci\w+|rupture du contrat'), ('l’accident ou le dommage', r'accident\w*|dommage\w*|sinistre\w*|consolid\w+'),
     ('l’échéance de la somme due', r'exigib\w+|echeance|echue?s?|rembours\w+|payable\w*|impaye\w*'), ('la conclusion du contrat', r'conclu\w*|signe\w*|signature|acceptation'),
     ('la découverte', r'decouver\w+|connaissance|connu\w*|connaitre'), ('le jugement ou la décision', r'jugement\w*|prononce\w*|decision\w*|arret|ordonnance'),
-    ('la réception des travaux', r'travaux'), ('la publication', r'publi\w+'), ('le décès', r'dece\w+|deces'))
+    ('la réception des travaux', r'travaux'), ('la publication', r'publi\w+'), ('le décès', r'deces|decedee?s?'))
 _LIMITE = re.compile(r"\b(?:date limite|dernier jour|expir\w*|prescri\w*|forclos\w*|forclusion|delai|deadline)\b")
 _DECOMPTE = re.compile(r"\b(?:a compter|a partir|depuis|suivant|courir|court|compte[rz]?|part|apres|from|ab dem)\b")
 

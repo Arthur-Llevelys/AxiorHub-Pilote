@@ -121,7 +121,14 @@ def p119e_citations(banc, s):
         deborde = p.evaluate('() => { const c = document.querySelector("#ws-ai-current .r118-carte"); return c ? c.scrollWidth - c.clientWidth : -1; }')
         verifier(0 <= deborde <= 1, 'la carte déborde à 390 px (%s px)' % deborde)
         verifier('À écrire vous-même' in O._texte(p), 'point de droit ouvert absent à 390 px')
-        O._carte(p).locator('.r118-tete').scroll_into_view_if_needed()
+        for essai in range(3):      # la carte se redessine quand l'état de la mission arrive : l'élément visé peut disparaître entre deux gestes
+            try:
+                O._carte(p).locator('.r118-tete').scroll_into_view_if_needed()
+                break
+            except Exception as ex:   # noqa: BLE001
+                if essai == 2 or 'not attached' not in str(ex):
+                    raise
+                p.wait_for_timeout(300)
         O._capture_390(p, sortie / 'P119e-a-relire-390.png')
         s.propre('Carte du résultat à 390 px')
         p.set_viewport_size({'width': 1920, 'height': 1080})

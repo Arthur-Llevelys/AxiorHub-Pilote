@@ -203,6 +203,20 @@ def partager(pieces):
     return internes, dites
 
 
+_ADRESSE_ECRITE = re.compile(r"\b\d{1,4}(?: ?(?:bis|ter|quater))?,? (?:rue|avenue|boulevard|place|chemin|route|quai|impasse|all[ée]es?|cours|square|passage|faubourg|mont[ée]e|zone)\b[^\n;.]{3,90}?\b\d{5} [A-ZÀ-Þ][\w'’\-]+(?:[ \-][A-ZÀ-Þ][\w'’\-]+){0,3}")
+_IDENTITE_DUE = re.compile(r"\b(?:contrats?|bail|avenants?|conventions?|statuts|protocoles?|transactions?|licences?|cession|assignation|requ[êe]te|conclusions|proc[èe]s-verbal)\b", re.I)
+_ADRESSE_TUE = re.compile(r"adresse[^.;\n]{0,60}\b(?:secr[èe]te?|confidentielle|ne (?:doit|soit|la|le|donnez|communiquez)|cach[ée]e|connaisse)|\b(?:ne|n[’'])[^.;\n]{0,40}\b(?:mon|notre|son) adresse", re.I)
+
+
+def identites(internes, consigne):
+    """5.6.135 : dans un acte ou un contrat, l'adresse et la qualité du client doivent figurer, même connues par une note d'entretien ; sauf s'il demande de les taire."""
+    textes = [str(p.get('texte') or '') for p in internes]
+    if not _IDENTITE_DUE.search(str(consigne or '')) or any(_ADRESSE_TUE.search(t) for t in textes):
+        return []
+    adresses = [m[0] for t in textes for m in _ADRESSE_ECRITE.finditer(t)]
+    return [{'titre': '', 'texte': ' ; '.join(adresses + ['président présidente gérant gérante directeur directrice général générale représentant représentante associé associée'])}]
+
+
 def pieces_internes(pieces):
     """Pièces, ou passages de pièces, qui viennent du client ou du cabinet : ils guident le travail et ne sortent pas."""
     return partager(pieces)[0]
@@ -333,6 +347,7 @@ def fuites(texte, pieces, consigne=''):
     internes, connues = partager(pieces)
     if not internes or not pour_un_tiers(consigne):
         return []
+    connues = connues + identites(internes, consigne)
     def plat(t):
         return ' %s ' % _simple(t)
     secret, su, rendu = '\n'.join(p['texte'] for p in internes), plat(' '.join(p['titre'] + ' ' + p['texte'] for p in connues) + ' ' + str(consigne)), plat(_nu(texte))

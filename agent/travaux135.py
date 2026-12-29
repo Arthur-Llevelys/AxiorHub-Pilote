@@ -17,7 +17,7 @@ from .fiabilite135 import _plat
 DONNEES = Path(__file__).resolve().parent / 'data' / 'travaux135.json'
 REGLAGE, CONSIGNES_MAX = 'travaux135:consignes', 4000
 REGLAGE_TRAMES, TRAME_MAX = 'travaux135:trames', 12000
-ARTICLES_MAX, PART = 14, .6           # articles lus d'office ; part de la place des textes de loi qu'ils peuvent prendre
+ARTICLES_MAX, PART = 24, .6           # articles lus d'office ; part de la place des textes de loi qu'ils peuvent prendre
 _VERBE = (r"(?:redig\w*|prepar\w*|ecri[srtv]\w*|dress\w*|etabli\w*|cre(?:e|er|es|ez|ation)\b|constitu\w*|fai[st]\b|faire|faites|realis\w*|produi\w*|genere\w*|redaction|propos\w*|modifi\w*|complet\w*|"
           r"met(?:s|tre|tez)\b|il me faut|je veux|je voudrais|j.ai besoin d|besoin d|assign\w*|recouvr\w*|lance[rz]?|relance[rz]?|approuv\w*|depos\w*|convoqu\w*|repon[ds]\w*|envoi\w*|envoy\w*|conclu(?:s|re|ez)\b)")
 _REPONSE = r"\brepon\w+ (?:a|au|aux) (?:(?:la|l.|le|les|leur|leurs|sa|ses|son|cette|ces|ce|cet) ?)?(?:\w+ ){0,2}?(?:%s)\b"
@@ -29,12 +29,12 @@ _ELIDE = re.compile(r"[’']")
 def _charger():
     try:
         d = json.loads(DONNEES.read_text(encoding='utf-8'))
-        return d['travaux'], d['socle']
+        return d['travaux'], d['socle'], d.get('matieres') or []
     except (OSError, ValueError, KeyError):
-        return [], []
+        return [], [], []
 
 
-TRAVAUX, SOCLE = _charger()
+TRAVAUX, SOCLE, MATIERES = _charger()
 
 
 def _charger_trames():
@@ -123,9 +123,10 @@ def reconnaitre(question):
                     continue
                 trouves.append((2 if f['id'] == 'delais' else 0, m.start(), rang, f))
                 break
-    if not trouves and re.search(r'\b(?:repon\w+|reponse|ecri\w+|dis|dites|annonce\w*|informe\w*|propose\w*|demande[rz]?)\b', nue):      # « Réponds à Me X, l'avocate du salarié : … » : une lettre, sans le mot
+    if not trouves and re.search(r'\b(?:repon\w+|reponse|ecri\w+|dis|dites|annonce\w*|informe\w*|propose\w*|demande[rz]?|expliqu\w+)\b', nue):      # « Réponds à Me X, l'avocate du salarié : … » : une lettre, sans le mot
         from .controles134 import pour_un_tiers
-        return next(f for f in TRAVAUX if f['id'] == 'correspondance') if pour_un_tiers(question) else None
+        au_client = re.search(r'\b(?:au|a mon|a ma|a notre|a la) client', nue) and re.search(r'\bpar (?:courriel|e-?mail|mail|lettre|courrier|ecrit|message)\b', nue)
+        return next(f for f in TRAVAUX if f['id'] == 'correspondance') if au_client or pour_un_tiers(question) else None
     return min(trouves, key=lambda t: t[:3])[3] if trouves else None
 
 
@@ -143,9 +144,17 @@ def articles(f, contexte):
     return list(dict.fromkeys(tuple(a) for t in f['textes'] if _vaut(t, contexte) for a in t['articles']))[:ARTICLES_MAX]
 
 
-def manquants(f, contexte):
-    """Renseignements de la fiche dont aucun mot n'apparaît dans la demande ni dans les pièces."""
-    return [x['nom'] for x in f['informations'] if not re.search(x['motif'], contexte)]
+def matieres(ident, contexte):
+    """[(texte, numéro)] : ce que la matière du dossier fait ouvrir, quel que soit l'écrit (un licenciement appelle la prescription de l'action, un dépôt de marque le délai d'opposition).
+    Mesuré le 2026-12-29 sur vingt dossiers fictifs : les fiches seules n'ouvraient que 45 des 119 textes utiles. À tour de rôle : la matière la plus bavarde ne prend pas toute la place."""
+    listes = [m['articles'] for m in MATIERES if (not m.get('travaux') or ident in m['travaux']) and _vaut(m, contexte) and (not m.get('aussi') or re.search(m['aussi'], contexte))]
+    return list(dict.fromkeys(tuple(x[i]) for i in range(max(map(len, listes), default=0)) for x in listes if i < len(x)))
+
+
+def manquants(f, contexte, question=''):
+    """Renseignements de la fiche dont aucun mot n'apparaît dans la demande ni dans les pièces. ``motif_demande`` : ce que la demande seule suffit à dire (« pour la société X »)."""
+    demande = _ELIDE.sub(' ', _plat(question)).replace('.', ' ').replace('  ', ' ')
+    return [x['nom'] for x in f['informations'] if not re.search(x['motif'], contexte) and not (x.get('sauf') and re.search(x['sauf'], contexte)) and not (x.get('motif_demande') and re.search(x['motif_demande'], demande))]
 
 
 # ------------------------------------------------------------------------------------------------ textes lus d'office
@@ -371,19 +380,35 @@ def cherches(desk, question, fixes, place, modele, pieces=()):
 
 def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=None):
     """{'fiche', 'droit', 'avis', 'points', 'calculs', 'manque'} pour ce travail. Sans fiche reconnue, un mode rapide lit au moins les textes que la demande appelle."""
+    from .fiabilite135 import appelle_du_droit
     francais, f = _francais(desk, matter), reconnaitre(question)
     contexte = _contexte(question, pieces)
     refs = articles(f, contexte) if f and francais else []
+    if francais and (f or appelle_du_droit(question)):
+        refs = list(dict.fromkeys(refs + matieres((f or {}).get('id') or '', contexte)))[:ARTICLES_MAX]
     if rapide and francais:
         refs = list(dict.fromkeys(refs + d_office(question, pieces)))[:ARTICLES_MAX]
+    from . import echeances135
+    if francais:      # l'article qui fait courir un délai du dossier passe avant tout
+        refs = list(dict.fromkeys(echeances135.articles(question, pieces) + refs))[:ARTICLES_MAX]
     lus = lire(desk, refs, question, pieces, int(place * PART), (f or {}).get('date') or 'contrat')
     if rapide and francais and (f is None or f['id'] in RECHERCHE):
         lus = cherches(desk, question, lus, int(place * PART), modele, pieces)
     if not f:
         return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'points': [], 'calculs': [], 'manque': []}
     attendus, modele_suivi = points(f, contexte, lus), trame(f, question, contexte, trame_du_cabinet(desk, f['id']), lus) if francais else ''
-    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi), 'trame': modele_suivi, 'points': attendus, 'manque': manquants(f, contexte),
-            'calculs': calculs_comptes(question, pieces, lus) if f['id'] == 'approbation_comptes' else []}
+    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi), 'trame': modele_suivi, 'points': attendus, 'manque': manquants(f, contexte, question),
+            'calculs': (calculs_comptes(question, pieces, lus) if f['id'] == 'approbation_comptes' else []) + echeances_dites(f, question, pieces, lus)}
+
+
+def echeances_dites(f, question, pieces, lus):
+    """Les échéances du dossier, données à l'IA pour un écrit du cabinet ou de son client ; jamais pour un acte ni pour un tiers : notre délai ne regarde pas l'adversaire."""
+    from . import echeances135
+    from .controles134 import pour_un_tiers
+    from .fiabilite135 import _aujourdhui
+    if f['id'] in ACTES or pour_un_tiers(question):
+        return []
+    return echeances135.lignes(echeances135.calculer(question, pieces, lus, _aujourdhui()))
 
 
 def ligne_manque(p, tr=lambda x: x):

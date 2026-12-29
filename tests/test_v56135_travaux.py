@@ -222,6 +222,10 @@ class Trames(unittest.TestCase):
             return T.trame(f, q, contexte or q.lower())[:60]
         self.assertIn('ASSIGNATION DEVANT', debut('Rédige l’assignation devant le tribunal judiciaire'))
         self.assertIn('REQUÊTE À', debut('Prépare une requête au juge aux affaires familiales'))
+        self.assertIn('REQUÊTE À', debut('Prépare une requête en injonction de payer'))
+        self.assertNotIn('REQUÊTE À', debut('Rédige la mise en demeure avant la requête en injonction de payer'))
+        self.assertEqual(T.reconnaitre('Explique à mon client la signification du jugement par courriel')['id'], 'correspondance')
+        self.assertIsNone(T.reconnaitre('Explique-moi la signification du jugement'))
         c = T.fiche('correspondance')
         self.assertTrue(T.trame(c, 'Écris une lettre officielle à mon confrère', '').startswith('OFFICIELLE'))
         self.assertIn('Mon Cher Confrère', T.trame(c, 'Réponds à l’avocat adverse', ''))

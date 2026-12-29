@@ -287,19 +287,28 @@ def _montants(texte):
     return {(int(re.sub(r'\D', '', m[1])), int((m[2] or '0').ljust(2, '0'))): m[0] for m in MONTANT.finditer(texte)}
 
 
+_TITRE_ARTICLE = re.compile(r'^[ \t#>*_|\-]*art(?:icle|\.)\s+(\d+(?:[.\-]\d+)*)(?:er)?\b', re.I | re.M)
+
+
+def articles_internes(texte):
+    """{'5', '2.1'} : les articles que ce document numérote lui-même (« ## Article 5 — Prix ») ; y renvoyer n'est pas citer une loi."""
+    return set(_TITRE_ARTICLE.findall(str(texte or ''))) | set(re.findall(r'^#{1,6}[ \t]*[*_]*(\d{1,2})[.)][ \t]', str(texte or ''), re.M))
+
+
 def faits_absents(texte, reference):
     """[(sorte, valeur telle qu'écrite)] : dates, montants et articles du projet que ni la consigne ni les pièces ne contiennent. Un montant ou une date
     calculés y figurent aussi : c'est une question posée à l'avocat, pas une condamnation."""
     out = []
     connues = _dates(reference)
     jours = {(j, m) for j, m, _ in connues}
+    jours_seuls = {(int(j), int(m)) for j, m in re.findall(r'(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])', reference)}      # 5.6.135 : « 16/11 », dans un relevé
     for (j, m, a), brut in _dates(texte).items():
-        if not ((j, m, a) in connues or (not a and (j, m) in jours) or (a and (j, m, 0) in connues)):
+        if not ((j, m, a) in connues or (not a and (j, m) in jours) or (a and (j, m, 0) in connues) or (j, m) in jours_seuls):
             out.append(('date', brut))
     ref = _montants(reference)
     out += [('montant', brut) for cle, brut in _montants(texte).items() if cle not in ref]
     arts = {re.sub(r'[\s.]', '', a).upper() for a in ARTICLE.findall(reference)}
-    vus = set()
+    vus = articles_internes(texte)      # 5.6.135 : les articles du contrat ou des statuts rédigés ici
     for a in ARTICLE.findall(texte):
         cle = re.sub(r'[\s.]', '', a).upper()
         if cle not in arts and cle not in vus:

@@ -21,6 +21,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Sans texte lu, plus de règle ni de date limite.** L'IA dit ce que montrent vos pièces et ce qui reste à vérifier. Avant, elle répondait de mémoire avec un avertissement.
 - **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
 - **Le bon article, mais le mauvais point de départ** : si la phrase fait courir un délai d'un autre événement que le texte, elle est à relire.
+- **Les textes sont choisis selon la matière du dossier** (licenciement, bail, marque, divorce, caution…), et plus seulement selon le type d'écrit.
 - **Une règle recopiée d'une pièce n'est pas une preuve.** Une prescription annoncée par l'autre partie n'est plus reprise comme acquise.
 - **La recherche tient compte de vos pièces.** Pour un logement, elle ne ramène plus les règles du bail commercial. Un décret propre à une profession n'est lu que si vous le nommez.
 - **Les questions de droit sont plus longues** : l'IA lit les textes avant de répondre.
@@ -37,6 +38,8 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 
 - **Le compte des pièces** : factures, avoirs et règlements sont additionnés une seule fois, avec leur source. En cas de doute (deux montants, deux monnaies, deux entreprises), aucun total n'est donné.
 - **Les échéances** sont recalculées à partir de la règle lue et de la date de vos pièces, avec le report au premier jour ouvrable quand il s'applique. Elles restent « à confirmer ».
+- **Les échéances que personne n'a demandées** : quand une pièce porte la date d'une signification, d'un licenciement, de conclusions adverses ou de la publication d'une marque, la date limite s'affiche
+  en tête de vos réserves. Elle n'est donnée que si l'article a été lu et que sa durée y est écrite. Elle n'est jamais mise dans un acte ni dans une lettre à l'adversaire.
 - **Moins de fausses alertes** : un texte lu n'est plus dit « absent des sources », et un montant calculé est montré avec son opération.
 
 ## Quelle IA travaille
