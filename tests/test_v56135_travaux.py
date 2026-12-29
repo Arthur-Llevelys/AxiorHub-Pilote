@@ -221,7 +221,7 @@ class Trames(unittest.TestCase):
             f = T.reconnaitre(q)
             return T.trame(f, q, contexte or q.lower())[:60]
         self.assertIn('ASSIGNATION DEVANT', debut('Rédige l’assignation devant le tribunal judiciaire'))
-        self.assertIn('REQUÊTE À', debut('Prépare une requête au juge aux affaires familiales'))
+        self.assertIn('Au juge aux affaires familiales', debut('Prépare une requête au juge aux affaires familiales'))
         self.assertIn('REQUÊTE À', debut('Prépare une requête en injonction de payer'))
         self.assertNotIn('REQUÊTE À', debut('Rédige la mise en demeure avant la requête en injonction de payer'))
         self.assertEqual(T.reconnaitre('Explique à mon client la signification du jugement par courriel')['id'], 'correspondance')
@@ -252,17 +252,18 @@ class Trames(unittest.TestCase):
         b = Bureau()
         q = 'Rédige le procès-verbal d’approbation des comptes'
         r = preparer(q, COMPTES, bureau=b)
-        self.assertIn('PROCÈS-VERBAL DE', r['avis'])
+        self.assertIn('Procès-verbal de l’assemblée annuelle', r['avis'])      # le modèle de la SARL
         self.assertNotIn('Plan :', r['avis'])
         self.assertNotIn(T.TRAMES['approbation_comptes']['usage'][:60], r['avis'])      # la note d'utilisation reste à l'écran
         from agent import ecran_travaux135 as E
         E.regler(b, 'avocat', {'travail': 'approbation_comptes', 'trame': 'Ma trame à moi'})
         r = preparer(q, COMPTES, bureau=b)
         self.assertEqual(r['trame'], 'Ma trame à moi')
-        self.assertNotIn('PROCÈS-VERBAL DE', r['avis'])
+        self.assertNotIn('Procès-verbal de l’assemblée annuelle', r['avis'])
+        self.assertNotIn('Contrôles de l’avocat pour ce modèle', r['avis'])
         self.assertIn('Ma trame à moi', E.html(b, 'avocat'))
         E.regler(b, 'avocat', {'travail': 'approbation_comptes', 'trame': ''})
-        self.assertIn('PROCÈS-VERBAL DE', preparer(q, COMPTES, bureau=b)['avis'])
+        self.assertIn('Procès-verbal de l’assemblée annuelle', preparer(q, COMPTES, bureau=b)['avis'])
 
     def test_corrections_de_l_avocat(self):
         tout = json.dumps(T.TRAVAUX + T.SOCLE, ensure_ascii=False)
@@ -471,8 +472,9 @@ class DateDeLecture(unittest.TestCase):
         with mock.patch('agent.recherche134._copie_locale', return_value=Local()):
             out = T.lire(Bureau(), refs, 'Consultation', pieces, 60_000, 'contrat')
         self.assertEqual([re.search(r'article (\S+)', d['reference'], re.I)[1] for d in out], ['L1471-1', '1103', 'L442-1'])      # l'ordre demandé est gardé
-        jour = dt.date.today().isoformat()
-        self.assertEqual((lus['1103'], lus['L1471-1'], lus['L442-1']), ('2021-05-04', jour, jour))
+        self.assertEqual(lus['1103'], '2021-05-04')
+        self.assertEqual(lus['L1471-1'], lus['L442-1'])
+        self.assertGreater(lus['L1471-1'], '2026-01-01')      # la version actuelle, pas celle de 2021
 
 
 class ReferencesEtArrondis(unittest.TestCase):
@@ -502,6 +504,55 @@ class ReferencesEtArrondis(unittest.TestCase):
                 self.assertEqual((refaire(juste), egalites_fausses(juste)), ((juste, []), []))
         self.assertEqual(refaire('10 × 14 408,33 = 145 083,33 euros')[1], [('145 083,33', '144 083,30')])
         self.assertEqual(refaire('8 500 + 1 200 = 9 800 euros')[1], [('9 800', '9 700')])
+
+
+class ModelesSpecialises(unittest.TestCase):
+    """Les 44 modèles spécialisés remis par l'avocat le 2026-12-30 : le bon modèle, ou le socle dans le doute."""
+    CAS = [("Prépare l'assignation en paiement contre la société B devant le tribunal de commerce",'','P01'),("Rédige une assignation en référé-provision contre la société B","TRIBUNAL DE COMMERCE DE X",'P02'),("Rédige l'assignation en référé provision contre M. X pour le prêt","reconnaissance de dette",'P03'),
+           ("Projet d'assignation en référé devant le président du tribunal de commerce : clause résolutoire, expulsion, loyers",'bail commercial',None),("Prépare la requête aux prud'hommes de Mme X",'','P04'),("Requête au juge aux affaires familiales pour fixer la pension alimentaire de Mme X",'','P05'),
+           ("Rédige l'assignation en divorce de Mme X",'','P06'),("Écris nos conclusions d'intimé avec appel incident",'','E04'),("Rédige les conclusions d'appelant de la société X",'','E03'),("Rédige nos conclusions en défense pour la société X",'Tribunal de commerce de Lyon assignation','E02'),
+           ("Rédige nos conclusions en défense pour M. X, vendeur, contre les acheteurs. On demande le rejet de tout.",'tribunal judiciaire de Lyon','E01'),("Rédige nos conclusions pour Mme X sur la prestation compensatoire",'tribunal judiciaire juge aux affaires familiales',None),
+           ("Rédige un contrat de prestation de services entre A et B",'','C01'),("Prépare un contrat SaaS pour notre client éditeur",'','C02'),("Rédige la cession de droits d'auteur des illustrations",'','C03'),("Rédige une cession de marque",'','C04'),("Rédige une licence de marque exclusive",'','C05'),
+           ("Prépare un CDD de remplacement pour Mme X",'','T03'),("Prépare un CDD pour surcroît d'activité",'','T04'),("Rédige un CDI à temps partiel pour une vendeuse",'','T02'),("Rédige un CDI pour un comptable",'','T01'),("Rédige un CDI au forfait jours",'',None),
+           ("Fais une consultation : notre client veut licencier M. X",'','Q01'),("Consultation pour le salarié qui conteste son licenciement",'','Q02'),("Notre client a été évincé par son fournisseur sans préavis. Fais une consultation",'relation commerciale depuis 2010','Q04'),("Consultation : la société X souhaite cesser ses commandes auprès de son fournisseur",'relation commerciale','Q03'),
+           ("Rédige le protocole entre la société et son ancien salarié",'licenciement notifié','X01'),("Protocole transactionnel sur les factures impayées de la société X",'','X02'),("Protocole entre voisins",'',None),("Rédige les statuts d'une SAS à trois associés",'','S01'),("Rédige les statuts de la SARL",'deux associés','S02'),("Rédige les statuts d'une SASU",'',None),
+           ("PV d'approbation des comptes de la SAS X",'','S03'),("PV d'approbation des comptes",'SARL X deux associés','S04'),("PV d'approbation des comptes",'EURL X SARL associé unique',None),
+           ("Rédige les CGV du site marchand de la société X, vente de meubles à des particuliers",'','V03'),("Rédige les CGV BtoB de vente de matériel",'','V01'),("Rédige les conditions générales de services pour nos clients professionnels, CGV BtoB",'','V02'),("Rédige les CGV BtoC d'un service de réparation à domicile",'','V04'),
+           ("Rédige les CGV BtoC pour des livres numériques téléchargés",'','V05'),("Rédige les CGV BtoC d'un abonnement à une application",'','V06'),("Rédige les CGU de la marketplace pour les acheteurs consommateurs",'','V12'),("Rédige les conditions générales de l'exploitant de la marketplace pour les vendeurs professionnels",'','V11'),
+           ("Rédige les CGV du vendeur sur marketplace, vente de produits BtoC",'','V09'),("Rédige les CGV du vendeur sur marketplace, vente de produits BtoB",'','V07'),("Rédige les CGV BtoC de services de réparation sur une marketplace",'','V10'),("Rédige les CGV BtoB de services sur une marketplace",'','V08'),
+           ("Rédige une annexe de sous-traitance de données pour notre SaaS",'','D01'),("Prépare la politique de confidentialité du site",'','D02'),("Rédige une politique cookies",'','D03'),("Rédige un pacte d'associés",'',None),("Rédige un bail commercial",'',None)]
+
+    def test_le_bon_modele(self):
+        for q, piece, attendu in self.CAS:
+            with self.subTest(q):
+                f = T.reconnaitre(q)
+                self.assertIsNotNone(f)
+                self.assertEqual((T.specialise(f['id'], q, T._contexte(q, [{'titre': '', 'texte': piece}])) or {}).get('id'), attendu)
+
+    def test_chaque_modele_est_atteint_et_propre(self):
+        self.assertEqual({m['id'] for m in T.MODELES}, {a for _, _, a in self.CAS if a})
+        for m in T.MODELES:
+            with self.subTest(m['id']):
+                self.assertTrue(set(m['travaux']) <= {f['id'] for f in T.TRAVAUX} and 1000 < len(m['texte']) < 10_000)
+                self.assertNotRegex(m['texte'], r'Repères internes|MENTION INTERNE|Contrôle interne|(?m:^Utilisation :)|\[Heading')
+                for code, num in m['articles']:
+                    self.assertRegex(code, '^Code ')
+                    self.assertRegex(num, r'^[LRD]?\d[\d-]*$')
+
+    def test_articles_lus_et_modele_annonce(self):
+        q = 'Rédige une cession de marque entre A et B'
+        with mock.patch('agent.recherche134._copie_locale', return_value=FauxLocal()):
+            r = T.preparer(Bureau(), q, [], place=60_000)
+        self.assertEqual(r['modele']['id'], 'C04')
+        self.assertIn('L714-1', ' '.join(d['reference'] for d in r['droit']))
+        self.assertIn('Marque cédée', r['avis'])
+        self.assertTrue(any('Cession d’une marque française' in x for x in T.ligne_manque(r)))
+
+    def test_relecture_ouvre_les_articles_sans_suivre_la_trame(self):
+        f = T.fiche('relecture_contrat')
+        m = T.modele_pour(f, 'Relis ce contrat', '', [{'titre': 'Contrat de licence de marque', 'texte': ''}])
+        self.assertEqual(m['id'], 'C05')
+        self.assertNotEqual(T.trame(f, 'Relis ce contrat', 'relis ce contrat'), m['texte'])
 
 
 if __name__ == '__main__':

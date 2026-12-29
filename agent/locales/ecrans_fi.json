@@ -31058,5 +31058,6 @@
 "Le dispositif ne demande rien au titre de l’article # du Code de procédure civile : à confirmer.": "Vaatimuksissa ei vaadita mitään siviiliprosessilain # artiklan nojalla: vahvistettava.",
 "Le dispositif demande l’article # du Code de procédure civile sans aucun montant : à compléter.": "Vaatimuksissa vedotaan siviiliprosessilain # artiklaan ilman rahamäärää: täydennettävä.",
 "Le dispositif ne demande pas les dépens : à confirmer.": "Vaatimuksissa ei vaadita oikeudenkäyntikuluja: vahvistettava.",
-"Sommes demandées dans la discussion et absentes du dispositif : %s.": "Perusteluissa vaaditut mutta vaatimuksista puuttuvat rahamäärät: %s."
+"Sommes demandées dans la discussion et absentes du dispositif : %s.": "Perusteluissa vaaditut mutta vaatimuksista puuttuvat rahamäärät: %s.",
+"Modèle suivi : %s. Vérifiez qu’il convient à ce dossier.": "Käytetty malli: %s. Tarkista, että se sopii tähän asiaan."
 }

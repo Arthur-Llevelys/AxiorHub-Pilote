@@ -47,6 +47,16 @@ def _charger_trames():
 TRAMES = _charger_trames()
 
 
+def _charger_modeles():
+    try:
+        return json.loads(DONNEES.with_name('modeles135.json').read_text(encoding='utf-8'))['modeles']
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+MODELES = _charger_modeles()
+
+
 def fiche(ident):
     return next((f for f in TRAVAUX + SOCLE if f['id'] == ident), None)
 
@@ -316,10 +326,32 @@ def _numeros(lus):
     return {re.sub(r'[^a-z0-9]', '', fold(m[1])): d for d in lus for m in [re.search(r'article (\S+)', d['reference'], re.I)] if m}
 
 
+def specialise(ident, question, contexte):
+    """Le modèle spécialisé que la demande et les pièces désignent, ou None : dans le doute, le socle vaut mieux qu'un modèle voisin."""
+    q = _ELIDE.sub(' ', _plat(str(question or '')))
+    for m in MODELES:
+        if ident not in m['travaux'] or not _vaut(m, q) or (m.get('aussi') and not re.search(m['aussi'], q)):
+            continue
+        if (m.get('contexte') and not re.search(m['contexte'], contexte)) or (m.get('sauf_contexte') and re.search(m['sauf_contexte'], contexte)):
+            continue
+        return m
+    return None
+
+
+def modele_pour(f, question, contexte, pieces=()):
+    """Modèle suivi pour ce travail ; pour une relecture, celui du contrat relu : ses articles sont ouverts, sa trame n'est pas suivie."""
+    if f['id'] == 'relecture_contrat':
+        return specialise('redaction_contrat', ' '.join([str(question or '')] + [str(p.get('titre') or '') for p in pieces]), contexte)
+    return specialise(f['id'], question, contexte)
+
+
 def trame(f, question, contexte, propre='', lus=()):
     """La trame à suivre : celle du cabinet, sinon la variante fournie que la demande appelle ; '' quand aucune ne convient (lettre à un tiers qui n'est ni client ni confrère)."""
     if propre:
         return propre
+    m = specialise(f['id'], question, contexte)
+    if m:
+        return m['texte']
     q = _ELIDE.sub(' ', _plat(str(question or '')))
     v = next((v for v in (TRAMES.get(f['id']) or {}).get('variantes') or () if _vaut(v, q)), None)
     if not v:
@@ -402,7 +434,7 @@ def oublis(question, texte, nombre_lus, tr=lambda x: x):
     return out
 
 
-def avis(f, attendus, propres='', modele=''):
+def avis(f, attendus, propres='', modele='', controles=()):
     """Texte ajouté à la demande de rédaction."""
     lignes = ['\n\nMÉTHODE DU CABINET POUR CE TRAVAIL (%s)' % f['titre']] + ([] if modele else ['Plan :'] + ['%d. %s' % (i, x) for i, x in enumerate(f['plan'], 1)])
     lignes += ['Le document doit contenir :'] + ['- %s%s' % (x['point'], ' (%s)' % x['appui'] if x['appui'] else '') for x in attendus]
@@ -422,6 +454,8 @@ def avis(f, attendus, propres='', modele=''):
         lignes += ['TRAME À SUIVRE. Garde son ordre et ses formules, accordées aux personnes. Remplace chaque champ entre crochets par ce que disent la demande et les pièces ; ce qu’elles ne disent pas reste [À COMPLÉTER : …], '
                    'sans rien inventer. Retire les rubriques, variantes et lignes de tableau sans objet, et toute indication qui s’adresse au rédacteur. Ajoute ce que le dossier exige et que la trame n’a pas prévu.',
                    '<<<', modele, '>>>']
+    if controles:
+        lignes += ['Contrôles de l’avocat pour ce modèle, à respecter sans les recopier :'] + ['- ' + x for x in controles]
     if propres:
         lignes += ['Consignes du cabinet pour ce travail ; elles l’emportent sur le plan ci-dessus, jamais sur les pièces ni sur les textes de loi :', propres]
     return '\n'.join(lignes)
@@ -454,6 +488,9 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
         refs = list(dict.fromkeys(refs + matieres((f or {}).get('id') or '', contexte)))[:ARTICLES_MAX]
     if rapide and francais:
         refs = list(dict.fromkeys(refs + d_office(question, pieces)))[:ARTICLES_MAX]
+    suivi = modele_pour(f, question, contexte, pieces) if f and francais else None
+    if suivi:      # les articles que l'avocat a placés en repère de son modèle sont lus avant ceux de la matière
+        refs = list(dict.fromkeys([tuple(a) for a in suivi['articles']] + refs))[:ARTICLES_MAX]
     from . import echeances135
     if francais:      # l'article qui fait courir un délai du dossier passe avant tout
         refs = list(dict.fromkeys(echeances135.articles(question, pieces) + refs))[:ARTICLES_MAX]
@@ -461,9 +498,9 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
     if rapide and francais and (f is None or f['id'] in RECHERCHE):
         lus = cherches(desk, question, lus, int(place * PART), modele, pieces)
     if not f:
-        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'points': [], 'calculs': [], 'manque': []}
+        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'modele': None, 'points': [], 'calculs': [], 'manque': []}
     attendus, modele_suivi = points(f, contexte, lus), trame(f, question, contexte, trame_du_cabinet(desk, f['id']), lus) if francais else ''
-    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi), 'trame': modele_suivi, 'points': attendus, 'manque': manquants(f, contexte, question),
+    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi, suivi['controles'] if suivi and modele_suivi == suivi['texte'] else ()), 'trame': modele_suivi, 'modele': suivi, 'points': attendus, 'manque': manquants(f, contexte, question),
             'calculs': (calculs_comptes(question, pieces, lus) if f['id'] == 'approbation_comptes' else []) + echeances_dites(f, question, pieces, lus)}
 
 
@@ -478,4 +515,7 @@ def echeances_dites(f, question, pieces, lus):
 
 
 def ligne_manque(p, tr=lambda x: x):
-    return [tr('Renseignements non trouvés dans les pièces, à fournir pour finir : %s.') % ' ; '.join(tr(x) for x in p['manque'])] if p['manque'] else []
+    lignes = [tr('Renseignements non trouvés dans les pièces, à fournir pour finir : %s.') % ' ; '.join(tr(x) for x in p['manque'])] if p['manque'] else []
+    if p.get('modele') and p.get('trame') == p['modele']['texte']:
+        lignes.append(tr('Modèle suivi : %s. Vérifiez qu’il convient à ce dossier.') % p['modele']['titre'])
+    return lignes

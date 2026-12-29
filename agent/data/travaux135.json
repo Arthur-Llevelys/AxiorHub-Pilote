@@ -77,7 +77,7 @@
     {"si": "duree determinee|\\bcdd\\b", "articles": [["Code du travail", "L1242-12"]]}]},
 
   {"id": "redaction_contrat", "titre": "Rédaction d’un contrat",
-   "reconnaitre": ["contrats?", "\\bbail\\b", "\\bbaux\\b", "avenants?", "conventions?", "conditions generales", "\\bcg[vu]s?\\b", "accords? de confidentialite", "pactes?", "cessions? (?:de|des|du)"], "modele": "Contrat ou conditions générales", "date": "jour",
+   "reconnaitre": ["contrats?", "\\bbail\\b", "\\bbaux\\b", "avenants?", "conventions?", "conditions generales", "\\bcg[vu]s?\\b", "accords? de confidentialite", "pactes?", "cessions? (?:de|des|du)", "licences? (?:de|d.?exploitation|exclusive)", "\\bcd[id]\\b", "politiques? (?:de |sur les |des )?(?:confidentialite|cookies|traceurs)", "annexes? (?:de )?sous.traitance", "\\bdpa\\b"], "modele": "Contrat ou conditions générales", "date": "jour",
    "plan": ["Parties", "Préambule court et définitions utiles", "Objet, obligations de chacun, prix et paiement", "Durée, renouvellement, sortie", "Responsabilité, garanties, assurances", "Propriété intellectuelle, confidentialité, données personnelles", "Clauses finales, droit applicable, litiges, signatures"],
    "points": [
     {"point": "chaque donnée donnée par l’avocat est reprise exactement ; toute donnée absente reste entre crochets, avec ce qu’il faut y mettre"},
