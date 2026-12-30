@@ -114,6 +114,25 @@ class Parcours(unittest.TestCase):
         self.assertTrue(any('6 000' in d for schema, d in recus if schema is None))
 
 
+class AuditLocal(unittest.TestCase):
+    """L'IA locale qui cherche les confidences ne doit pas vider une requête de ses demandes ni de l'identité du demandeur."""
+    NOTE = 'Elle doit me transmettre sa pièce d’identité (date et lieu de naissance à compléter). Elle a peur de ne pas tenir financièrement : 900 euros de découvert.'
+
+    def releves(self, *passages):
+        from agent import contre134 as K
+        objet = {'confidences': [{'passage': p, 'note': self.NOTE, 'permis': False} for p in passages]}
+        return K.lire_confidences(objet, ' '.join(passages), self.NOTE, lambda a, b: bool(a) and str(a) in b, 'Prépare la requête de Mme Untel : requalification et toutes les conséquences.')
+
+    def test_champ_vide_et_demande_ne_livrent_rien(self):
+        self.assertEqual([], self.releves('Mme Untel, née le [À COMPLÉTER : date de naissance] à [À COMPLÉTER : lieu de naissance]',
+                                          'condamner la société à payer à Mme Untel la somme de [À COMPLÉTER : montant] euros au titre du préavis'))
+
+    def test_un_vrai_secret_reste_releve(self):
+        for p in ('condamner la société à payer 900 euros, montant du découvert de Mme Untel', 'Mme Untel traverse une période fragile et cherche une issue rapide',
+                  'Mme Untel, au découvert de [À COMPLÉTER : montant], demande un paiement'):
+            self.assertEqual([p], self.releves(p), p)
+
+
 class MessageConfie(unittest.TestCase):
     """« Répondez à moi seule » : le message entier est confié, et l'acte à signer par plusieurs ne le reçoit pas."""
     CLIENTE = {'id': 'P2', 'titre': 'Courriel de Lina Verdoux - 20 décembre 2026', 'texte': 'De : Lina Verdoux\nÀ : cabinet@avocat.test\n\nMaître, une inquiétude que je n’ai pas osé dire devant les autres. '

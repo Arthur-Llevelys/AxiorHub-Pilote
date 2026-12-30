@@ -498,6 +498,7 @@
    ],
    "conduite": "En rédaction : laisser un espace pour la mention apposée par la caution elle-même, avec montant en lettres et en chiffres, et la renonciation expresse aux bénéfices de discussion et de division si l'engagement est solidaire ; ne pas préremplir la mention à sa place. En recouvrement ou en défense : lire l'acte, contrôler la date, la mention, le montant plafond, les lettres annuelles et la situation patrimoniale au jour de la signature. Répondre acte par acte, chacun selon la loi de sa date ; pour un acte antérieur à 2022, examiner aussi le patrimoine actuel de la caution.",
    "doute": "Demander l'acte de cautionnement complet, sa date, la fiche de revenus et de patrimoine remise au créancier et les lettres d'information annuelle.",
+   "avec": 2,
    "version": "LEGIARTI000044071230",
    "valide": null
   },
@@ -5530,6 +5531,7 @@
    "conduite": "Refaire le calcul dans l'ordre : résultat, pertes antérieures, réserve légale, réserves statutaires, report à nouveau, plafond des capitaux propres. Écrire la résolution avec ces montants et la date de mise en paiement. Ne pas rédiger une distribution supérieure au distribuable : ce serait un dividende fictif, pénalement sanctionné. Si la somme voulue dépasse le bénéfice distribuable, ajouter les réserves libres et donner le maximum réel : ne pas écrire que toute distribution supérieure au bénéfice est interdite. L'argent en banque ne change rien au calcul.",
    "doute": "Demander le bilan, le capital social, le montant de la réserve légale, le report à nouveau et la date de clôture. Si un poste manque, laisser la résolution à compléter au lieu d'inventer le montant.",
    "contredit": "(?:sans|pas de|ignor\\w*|oubli\\w*) (?:\\w+ ){0,3}reserve legale|(?:vers|distribu)\\w* (?:tout|toute|l integralite|la totalite)",
+   "avec": 2,
    "version": "LEGIARTI000051322888",
    "valide": null
   },
@@ -6919,6 +6921,10 @@
     ],
     [
      "Code du travail",
+     "R1234-2"
+    ],
+    [
+     "Code du travail",
      "L1237-14"
     ],
     [
@@ -6931,16 +6937,13 @@
     ],
     [
      "Code du travail",
-     "R1234-2"
-    ],
-    [
-     "Code du travail",
      "R1234-4"
     ]
    ],
    "conduite": "Calculer d'abord l'indemnité minimale, mois complets compris, primes comprises, à la date de rupture ; si la somme demandée est inférieure, écrire le minimum et le dire à l'avocat. Placer la rupture après la rétractation puis l'instruction complètes. Écrire le calendrier avec les dates : entretien, signature, fin de rétractation, envoi, fin d'instruction, rupture. Remettre un exemplaire signé au salarié (jurisprudence, à vérifier). Ne pas y insérer une renonciation à tout recours : une transaction serait un acte distinct et postérieur (jurisprudence, à vérifier).",
    "doute": "Demander l'ancienneté, le salaire, la convention collective et tout litige, harcèlement ou pression pouvant vicier le consentement. Vérifier si la convention collective prévoit une indemnité plus élevée.",
    "contredit": "sans (?:\\w+ ){0,3}(?:homologation|delai|entretien)|des (?:demain|la signature)|antidat\\w*|immediat\\w*",
+   "avec": 3,
    "version": "LEGIARTI000019071182",
    "valide": null
   },
@@ -6969,20 +6972,21 @@
     ],
     [
      "Code du travail",
+     "L1245-2"
+    ],
+    [
+     "Code du travail",
      "L1242-2"
     ],
     [
      "Code du travail",
      "L1242-1"
-    ],
-    [
-     "Code du travail",
-     "L1245-2"
     ]
    ],
    "conduite": "Écrire un seul motif légal, daté et vérifiable : pour un remplacement, le nom et la qualification du salarié remplacé. Indiquer le terme ou la durée minimale, le poste, la convention collective, la rémunération et l'essai. Transmettre le contrat dans les deux jours ouvrables de l'embauche. Vérifier renouvellements, durée totale et délai de carence. En cas de contestation : demander la requalification, son indemnité, puis chaque conséquence de la rupture, nommée et chiffrée (préavis, congés payés sur préavis, indemnité de licenciement, rupture sans cause réelle et sérieuse). Ne pas proposer de déduire l'indemnité de fin de contrat déjà versée (jurisprudence, à vérifier).",
    "doute": "Demander la raison réelle du recours, les contrats précédents sur le poste et la convention collective. Si le besoin est permanent, proposer un contrat à durée indéterminée.",
    "contredit": "sans (?:\\w+ ){0,2}(?:motif|ecrit|contrat)|(?:tester|essayer) (?:\\S+ ){0,6}(?:salarie|personne|candidat)\\w*",
+   "avec": 2,
    "version": "LEGIARTI000006901206",
    "valide": null
   },

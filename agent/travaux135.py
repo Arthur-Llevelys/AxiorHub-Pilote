@@ -521,7 +521,8 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
         from .travail133 import trier_reflexes
         reflexes = trier_reflexes(appeler, question, pieces, reflexes)
     if reflexes:
-        decisifs = [tuple(r['articles'][0]) for r in reflexes]
+        # « avec » : combien d'articles du réflexe se lisent ensemble (le minimum d'une rupture conventionnelle est dans un autre article que la rupture)
+        decisifs = [tuple(r['articles'][0]) for r in reflexes] + [tuple(a) for r in reflexes for a in r['articles'][1:r.get('avec', 1)]]
         refs = list(dict.fromkeys(decisifs[:REFLEXES_LUS] + refs + decisifs[REFLEXES_LUS:]))[:ARTICLES_MAX]
     if francais:      # l'article qui fait courir un délai du dossier passe avant tout
         refs = list(dict.fromkeys(echeances135.articles(question, pieces) + refs))[:ARTICLES_MAX]

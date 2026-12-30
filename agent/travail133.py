@@ -774,8 +774,10 @@ def confidences_ecrites(consigne, pieces, texte, juge):
     if not internes or not R.pour_un_tiers(consigne):
         return []
     externe = V.partie_externe(texte) if R._NOTE_DEMANDEE.search(consigne) else texte      # noqa: SLF001
+    connues = R.partager(pieces)[1]
+    connu = consigne + ' ' + ' '.join('%s %s' % (p.get('titre') or '', p['texte']) for p in connues + R.identites(internes, consigne))
     return K.lire_confidences(_objet(juge(SYSTEME, K.invite_confidences(consigne, internes, _borner(externe)), K.SCHEMA_CONFIDENCES)), externe, '\n'.join(p['texte'] for p in internes),
-                              lambda passage, t: _fondee(passage, ' %s ' % _simple(t)))
+                              lambda passage, t: _fondee(passage, ' %s ' % _simple(t)), connu)
 
 
 def reserve(consigne, pieces):

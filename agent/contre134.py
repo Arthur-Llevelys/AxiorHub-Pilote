@@ -139,11 +139,27 @@ def invite_confidences(consigne, internes, projet):
             % (consigne, '\n\n'.join('%s\n%s' % (p['titre'], p['texte']) for p in internes), projet))
 
 
-def lire_confidences(objet, projet, notes, fondee):
+_A_COMPLETER = re.compile(r'\[[^\]]*\]')
+_DEMANDE_AU_JUGE = re.compile(r'^\W*(?:condamner|ordonner|dire et juger|juger|constater|prononcer|fixer|d[ée]bouter|requalifier|rejeter|annuler)\b', re.I)
+
+_MOTS_DE_DEMANDE = {x[:7] for x in 'bruts nette salaire salaires indemnite indemnites conges payes preavis licenciement rupture requalification dommages interets depens titre payer verser versee article mensuel loyers charges creance facture factures penalites societe madame monsieur'.split()}
+
+def _rien_livre(passage, note, connu):
+    """Un champ laissé à compléter ou un chef de demande n'apprend rien par lui-même : il faut un mot ou une somme de la note que rien de communicable ne dit."""
+    from .fiabilite135 import _BANALS, _plat, valeurs
+    if not _A_COMPLETER.search(passage) and not _DEMANDE_AU_JUGE.search(passage):
+        return False
+    dit = _A_COMPLETER.sub(' ', passage)
+    def mots(t):
+        return {m[:7] for m in re.findall(r'[a-z]{5,}', _plat(t))}
+    return not ((mots(dit) & mots(note)) - mots(connu) - _BANALS - _MOTS_DE_DEMANDE or (valeurs(dit) & valeurs(note)) - valeurs(connu))
+
+
+def lire_confidences(objet, projet, notes, fondee, connu=''):
     out = []
     for x in objet.get('confidences') or []:
         if isinstance(x, dict) and x.get('permis') is False:
             passage = ' '.join(str(x.get('passage') or '').split())
-            if len(passage) >= 12 and fondee(passage, projet) and fondee(x.get('note'), notes) and passage not in out:
+            if len(passage) >= 12 and fondee(passage, projet) and fondee(x.get('note'), notes) and passage not in out and not _rien_livre(passage, str(x.get('note') or ''), connu):
                 out.append(passage[:300])
     return out
