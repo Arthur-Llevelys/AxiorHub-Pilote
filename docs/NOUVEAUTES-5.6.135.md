@@ -14,6 +14,26 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Produire › Modèles › Vos travaux fréquents** : vous lisez chaque fiche et vous y ajoutez les consignes de votre cabinet.
 - **Le mode Rapide lit maintenant les textes de loi** et relit l'écrit pour y chercher les confidences. Il est un peu plus long qu'avant.
 
+## Les pièges sont cherchés avant de rédiger
+
+- **ALJE, le moteur de réflexes juridiques.** Avant d'écrire, l'IA vérifie les pièges connus de votre dossier : prescription, tribunal compétent, mentions obligatoires, accord du conjoint, plafonds.
+  Chaque réflexe a ses conditions, ses exceptions et ses articles.
+- **Un réflexe ne sert qu'une fois validé par un avocat.** Les autres sont livrés en attente, sans effet.
+- **Un piège n'est retenu que si l'article a été lu et que le fait figure dans vos pièces.** Sinon il reste « à vérifier ».
+- **Le logiciel peut vous contredire.** Si les mots de votre demande heurtent une règle grave, le document Word attend votre décision : « je confirme » ou « je maintiens » le libère.
+- Après la rédaction, l'IA contrôle que chaque règle retenue est bien appliquée. Elle corrige une fois ; ce qui reste vous est signalé, avec sa gravité.
+- **Quand la loi change, le réflexe s'arrête** : si l'article lu n'est plus la version relue par l'avocat, le logiciel le dit et ne conclut pas.
+- **Seize articles du RGPD sont livrés avec le logiciel**, au texte officiel : ils se lisent sans Internet.
+- **Une revue des risques accompagne chaque travail** : identité et pouvoirs, intérêt du client, faits manquants, délais, montants, tribunal, procédure collective, confidentialité des lettres entre avocats.
+
+## Les confidences n'arrivent plus au rédacteur
+
+- **Deux espaces séparés.** L'analyse lit tout le dossier. Quand l'écrit part à un tiers, l'IA qui rédige ne reçoit que ce qui peut sortir. Vos notes d'entretien et de stratégie lui sont fermées.
+  L'IA locale trie les phrases de ces notes ; un plafond ou une phrase confiée reste fermé quoi qu'elle réponde.
+- **Ce qui se devine est retiré aussi** : « trois cinquièmes de votre créance », « une réduction de 40 % » ou une différence qui livre le plafond du client.
+- **« Vérifier avant remise » compare le message et ses pièces aux notes du dossier** et vous montre le passage en cause.
+- Si vous demandez dans le même travail une lettre et une note séparée pour vous, l'IA doit tout lire : la relecture des confidences se fait alors après.
+
 ## Le droit est lu avant d'être écrit
 
 - **Les codes officiels sur votre poste.** Paramètres › Recherche juridique › Codes officiels : un bouton télécharge les codes, lois et décrets en vigueur, depuis la source officielle (DILA). C'est gratuit.

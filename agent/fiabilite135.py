@@ -378,6 +378,7 @@ def retirer_confidences(texte, pieces, consigne, constats=()):
     """(texte sûr, [{'passage', 'raison', 'source'}]) pour un écrit destiné à un tiers. ``constats`` : ceux de ``controles134.relire`` et du second regard. Une somme que la consigne
     demande d'écrire n'est pas un secret : l'avocat vient de la dire."""
     from . import controles134 as C
+    from .cloison135 import deduit
     if C.destination(consigne) != 'externe':
         return texte, []
     internes, connues = C.partager(pieces)
@@ -402,8 +403,11 @@ def retirer_confidences(texte, pieces, consigne, constats=()):
             continue
         nue, raison, source = _plat(phrase), '', internes[0] if internes else {}
         trouve = next((v for v in valeurs(phrase) if v in secrets), None)
+        devine = '' if trouve else deduit(phrase, secrets, su)
         if trouve:
             raison, source = 'somme ou taux confié par le client', secrets[trouve]
+        elif devine:      # « trois cinquièmes de votre créance » livre le plafond de 6 000 euros aussi sûrement que le chiffre
+            raison, source = 'permet de deviner une somme confiée par le client', secrets[devine]
         elif any(re.search(r'(?<!\w)%s(?!\w)' % re.escape(_plat(x)), nue) for x in mots):
             raison = 'information présente dans les seules notes confidentielles'
         elif any(x and (x in nue or nue in x) for x in dites):
@@ -971,7 +975,7 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     texte, complet = accorder_consoeur(question, str(result.get('answer') or '')), bool(controle)
     textes = list(controle.get('textes') or ()) + list(textes)
     verdicts, constats = list(controle.get('verdicts') or ()), list(controle.get('constats') or ())
-    pieces = list(controle.get('pieces') or ()) or [{'titre': str(s.get('path') or s.get('subject') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in sources if s.get('kind') not in SORTES_DROIT]
+    pieces = list(controle.get('classees') or controle.get('pieces') or ()) or [{'titre': str(s.get('path') or s.get('subject') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in sources if s.get('kind') not in SORTES_DROIT]
     pieces.append({'titre': '', 'texte': str(question)})
     if not complet:      # 5.6.135 (CAL-1) : une opération écrite par l'IA est refaite par le programme ; un nombre des pièces n'est jamais changé
         from .calculs133 import refaire
@@ -1003,6 +1007,10 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     elif not complet and not voix:
         verdicts = []
     v = passer(texte, question, textes, pieces, verdicts, calculs, constats)
+    from . import alje135
+    alertes = alje135.alertes(controle.get('alje') or [], question) if controle else []      # 5.6.135 (ALJE) : ce que la demande ou le projet heurte, du plus grave au moins grave
+    if any(a['bloque'] for a in alertes):
+        v['etat'], v['word'] = 'BLOQUE_GRAVE', False
     montre, lignes = presenter(v, tr)
     if not complet and not voix and v['destination'] != 'externe' and preuves(textes):
         from .delais135 import candidates
@@ -1015,8 +1023,11 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     from . import echeances135
     dues = echeances135.lignes(echeances135.calculer(question, pieces[:-1], textes, _aujourdhui()), tr) if not voix else []      # l'intimé qui veut relire « fin janvier » : l'échéance passe avant tout le reste
     manque_acte = oublis(question, v['texte'], len(preuves(textes)), tr) if not voix else []
-    result['limits'] = dues + manque_acte + lignes + feries + suite
+    result['limits'] = alje135.lignes(alertes, tr) + dues + manque_acte + lignes + feries + suite
     tete = montre[:len(montre) - len(v['texte'])].strip() if v['retires'] and not v['vide'] else (montre if v['retires'] else '')
+    if alertes:
+        result['alje135'] = alertes
+        _noter(desk, 'alje135', {'alertes': len(alertes), 'suspendu': any(a['bloque'] for a in alertes), 'maintenu': bool(alje135.MAINTENU.search(alje135.norme(question)))})
     result['verrou135'] = {'etat': v['etat'], 'destination': v['destination'], 'word': v['word'], 'tete': tete, 'empreinte': empreinte(result['answer'])}
     _noter(desk, 'verrou135', {'etat': v['etat'], 'retires': len(v['retires']), 'signales': len(v['signales']), 'confidences': len(v['confidences'])})
     if not voix:

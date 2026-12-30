@@ -301,7 +301,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     droit, suite_droit, douteux = [], [], []
     from . import travaux135
     from .fiabilite135 import appelle_du_droit
-    travail = travaux135.preparer(desk, question, lues, matter, libre * PART_DROIT, rapide=not plan['controle'], modele=modele)      # 5.6.135 : fiche du travail, et ses textes lus dans tous les modes
+    travail = travaux135.preparer(desk, question, lues, matter, libre * PART_DROIT, rapide=not plan['controle'], modele=modele, appeler=appeler)      # 5.6.135 : fiche du travail, et ses textes lus dans tous les modes
     if plan['controle'] and appelle_du_droit(question):      # 5.6.135 (P0-03) : une révision de contrat aussi suppose des textes
         with M.pendant(plan, reflechir=False):
             droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre, travail['droit'])
@@ -332,7 +332,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
         from .citations134 import sans_numeros_internes
         r['texte'] = sans_numeros_internes(r['texte'])
     return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + travaux135.ligne_manque(travail, tr) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, lues),
-            'controle135': {'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues]},
+            'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues], 'alje': r.get('alje') or []},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
 
@@ -479,7 +479,8 @@ def points_a_verifier(r):
     from .verifs134 import origine_date, origine_montant
     out = lignes_citations(r) + divergences(r) + [tr(CONTRADICTIONS[x['sorte']]) % (x['passage'][:140], x['autre'][:200] or tr('à relire')) for x in r.get('contradictions') or ()]
     grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
-    constats = sorted(r.get('constats') or (), key=lambda x: x[0] not in grave)
+    from .alje135 import tranche      # une règle établie dit que ces sommes ne sont pas dues : les avoir écartées n'est pas un abandon
+    constats = sorted((x for x in r.get('constats') or () if not (x[0] == 'abandon' and tranche(r.get('alje') or (), r'penalit|indemnite forfaitaire'))), key=lambda x: x[0] not in grave)
     out += [tr(CONSTATS[s]) % (a, b)[:CONSTATS[s].count('%s')] for s, a, b in constats if s in grave]
     out += [tr('Calcul refait par AxiorHub : « %s » remplacé par « %s ».') % x for x in r.get('refaits') or ()]
     for sorte, valeur, juste in ((x + ('',))[:3] for x in map(tuple, r['a_verifier'])):

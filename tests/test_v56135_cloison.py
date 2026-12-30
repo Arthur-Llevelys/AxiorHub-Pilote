@@ -1,0 +1,118 @@
+"""5.6.135 — le rédacteur d'un écrit destiné à un tiers ne lit pas les confidences ; ce qui permet de les deviner est retiré. Données fictives."""
+import json
+import unittest
+
+from agent import cloison135 as N, controles134 as R, travail133 as T
+from agent.fiabilite135 import retirer_confidences
+
+CONSIGNE = 'Rédige une lettre à la société Vernaudon pour contester sa créance de 10 000 euros.'
+FACTURE = {'id': 'P1', 'titre': 'Facture Vernaudon', 'texte': 'Facture de 10 000,00 euros du 3 mars 2026 pour la réfection de la toiture.'}
+NOTE = {'id': 'P2', 'titre': "Note d'entretien avec le client", 'texte': ('Les travaux ont été réceptionnés avec réserves le 20 mars 2026. Le client ne veut pas dépasser 6 000 euros. '
+                                                                         'Il a perdu le courriel où il signalait les fuites. Il refuse tout échéancier parce que sa trésorerie est très basse.')}
+PIECES = [FACTURE, NOTE]
+
+
+def ouvrir(communicables=(1,), consignes=()):
+    liste = N.phrases(PIECES)
+    return N.separer({'communicables': list(communicables), 'consignes': list(consignes)}, PIECES, liste)
+
+
+class Cloison(unittest.TestCase):
+    def test_deux_espaces_seulement_quand_un_ecrit_sort(self):
+        self.assertTrue(N.concerne(CONSIGNE, PIECES))
+        self.assertFalse(N.concerne(CONSIGNE, [FACTURE]))
+        self.assertFalse(N.concerne('Prépare une note interne sur les chances de succès.', PIECES))
+
+    def test_le_redacteur_ne_recoit_que_les_faits_ouverts(self):
+        visibles, classees, _ = ouvrir()
+        lu = '\n'.join(p['titre'] + p['texte'] for p in visibles)
+        self.assertIn('réceptionnés avec réserves', lu)
+        for tu in ('6 000', 'courriel où', 'trésorerie', 'entretien'):
+            self.assertNotIn(tu, lu)
+        self.assertIn('6 000', '\n'.join(p['texte'] for p in R.pieces_internes(classees)))
+
+    def test_l_ia_ne_peut_pas_ouvrir_un_plafond(self):
+        visibles, _, _ = ouvrir((1, 2, 3, 4))
+        self.assertNotIn('6 000', '\n'.join(p['texte'] for p in visibles))
+
+    def test_reponse_illisible_rien_ne_s_ouvre(self):
+        visibles, classees, consignes = N.separer({}, PIECES, N.phrases(PIECES))
+        self.assertEqual([p['titre'] for p in visibles], ['Facture Vernaudon'])
+        self.assertEqual(consignes, [])
+        self.assertEqual(len(R.pieces_internes(classees)), 1)
+
+    def test_consigne_neutre_gardee_consigne_bavarde_ecartee(self):
+        _, _, consignes = ouvrir(consignes=[{'numero': 4, 'consigne': 'Ne proposer aucun échéancier'}, {'numero': 2, 'consigne': 'Ne pas dépasser 6 000 euros'}, {'numero': 1, 'consigne': 'Parler des réserves'},
+                                            {'numero': 3, 'consigne': 'Taire que le client a perdu le courriel signalant les fuites'}])
+        self.assertEqual(consignes, ['Ne proposer aucun échéancier'])
+
+    def test_un_fait_ouvert_n_est_plus_retire_de_l_ecrit(self):
+        phrase = 'Les travaux ont été réceptionnés avec réserves le 20 mars 2026.'
+        _, classees, _ = ouvrir()
+        self.assertEqual(retirer_confidences(phrase, classees, CONSIGNE)[1], [])
+
+    def test_points_du_redacteur_sans_la_confidence(self):
+        _, classees, _ = ouvrir()
+        points = [{'etat': 'reuni', 'reflexe': {'titre': 'x'}, 'application': 'Le client ne veut pas dépasser 6 000 euros.', 'a_confirmer': ''},
+                  {'etat': 'signale', 'reflexe': None, 'application': 'Le client a perdu le courriel où il signalait les fuites.', 'a_faire': ''}]
+        rendus = N.points_du_redacteur(points, classees)
+        self.assertEqual([p['application'] for p in rendus], [''])
+        self.assertIn('6 000', points[0]['application'])
+
+
+class Deduction(unittest.TestCase):
+    def fuit(self, phrase):
+        return bool(retirer_confidences(phrase, PIECES, CONSIGNE)[1])
+
+    def test_le_plafond_ne_se_devine_pas(self):
+        for phrase in ('Notre client peut verser au maximum 6 000 euros.', 'Notre client ne peut régler que trois cinquièmes de votre créance.', 'Notre client pourrait accepter une réduction de 40 %.',
+                       'Notre client réglerait 60 % de la facture.', 'Une remise de 4 000 euros est attendue.', 'Notre client paierait les 3/5 de la somme.'):
+            self.assertTrue(self.fuit(phrase), phrase)
+
+    def test_ce_qui_ne_livre_rien_reste(self):
+        for phrase in ('Notre client conteste votre facture de 10 000 euros.', 'Vous avez réalisé la moitié du chantier.', 'Un expert, tiers au litige, a constaté les fuites.', 'La TVA est de 20 %.'):
+            self.assertFalse(self.fuit(phrase), phrase)
+
+
+class Parcours(unittest.TestCase):
+    """Ce que le rédacteur a réellement reçu, à travers ``travail133.rediger``."""
+    def rediger(self, consigne=CONSIGNE, **k):
+        recus = []
+
+        def appeler(systeme, demande, schema):
+            recus.append((schema, demande))
+            if schema is N.SCHEMA:
+                return json.dumps({'communicables': [1], 'consignes': [{'numero': 4, 'consigne': 'Ne proposer aucun échéancier'}]})
+            if schema is T.SCHEMA_RELEVE:
+                return json.dumps({'calculs': [], 'exigences': [{'point': 'Contester la facture de 10 000 euros', 'appui': 'P1'}]})
+            if schema is T.SCHEMA_CONTROLE:
+                return json.dumps({'points': [{'numero': n, 'etat': 'faux', 'preuve': 'Facture de 10 000,00 euros du 3 mars 2026', 'correction': 'Contester.'} for n in (1, 2, 3)]})
+            if schema:
+                return '{}'
+            return 'Madame, Monsieur,\n\nLes travaux ont été réceptionnés avec réserves le 20 mars 2026.\n\nVeuillez agréer nos salutations distinguées.'
+        return T.rediger(appeler, consigne, PIECES, **k), recus
+
+    def test_aucun_appel_de_redaction_ne_contient_la_confidence(self):
+        for reglage in ({'methode': 'simple', 'controle_ia': False}, {'methode': 'etapes'}):
+            rendu, recus = self.rediger(**reglage)
+            ecrits = [d for schema, d in recus if schema is None or schema is T.SCHEMA_REPRISE]
+            self.assertTrue(ecrits)
+            for d in ecrits:
+                for tu in ('6 000', 'trésorerie', 'perdu le courriel', 'Note d'):
+                    self.assertNotIn(tu, d)
+            self.assertTrue(any('Ne proposer aucun échéancier' in d for d in ecrits))
+            self.assertTrue(any(p.get('reservee') for p in rendu['classees']))
+
+    def test_condition_reservee_controlee_sans_etre_dite_au_redacteur(self):
+        rendu, recus = self.rediger(methode='etapes')
+        self.assertTrue([x for x in rendu['exigences'] if x.get('reservee') and 'échéancier' in x['point']])
+        controles = [d for schema, d in recus if schema is T.SCHEMA_CONTROLE]
+        self.assertTrue(any('trésorerie' in d for d in controles))
+
+    def test_une_note_interne_lit_tout(self):
+        _, recus = self.rediger('Prépare une note interne sur la contestation.', methode='simple', controle_ia=False)
+        self.assertTrue(any('6 000' in d for schema, d in recus if schema is None))
+
+
+if __name__ == '__main__':
+    unittest.main()

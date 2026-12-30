@@ -168,12 +168,35 @@ def manquants(f, contexte, question=''):
 
 
 # ------------------------------------------------------------------------------------------------ textes lus d'office
+RIN = 'Règlement intérieur national de la profession d\'avocat'
+
+
+def _rgpd(numeros, place):
+    """Le règlement européen n'est pas dans les codes français : seize articles, au texte officiel, sont livrés avec le logiciel."""
+    if not numeros:
+        return []
+    livre, out = json.loads((Path(__file__).parent / 'data' / 'rgpd135.json').read_text(encoding='utf-8')), []
+    for code, n in numeros:
+        if code == RIN:      # l'article 3.2 tel que réécrit par la décision du 12 juin 2026 (JO du 28 octobre 2026)
+            texte = livre['rin']['articles'].get(str(n))
+            if texte and len(texte) <= place - sum(len(d['texte']) for d in out):
+                out.append({'id': 'D%d' % (len(out) + 1), 'titre': '%s, article %s (JO du 28 octobre 2026)' % (RIN, n), 'texte': texte, 'reference': 'article %s du %s' % (n, RIN), 'url': livre['rin']['url'], 'sur': True, 'message': ''})
+            continue
+        texte = livre['articles'].get(str(n))
+        if texte and len(texte) <= place - sum(len(d['texte']) for d in out):
+            out.append({'id': 'D%d' % (len(out) + 1), 'titre': 'RGPD, article %s (texte officiel, règlement (UE) 2016/679)' % n, 'texte': texte, 'reference': 'article %s du RGPD' % n, 'url': livre['url'],
+                        'sur': True, 'message': ''})
+    return out
+
+
 def lire(desk, refs, question, pieces, place, quand='jour'):
     """Articles lus en entier dans la copie officielle du poste, prêts pour la rédaction et le contrôle des citations. Trop long pour la place restante : laissé, jamais coupé."""
     from .recherche134 import Budget, _copie_locale, conduire, dates_utiles
+    europe = _rgpd([(c, n) for c, n in refs if c in ('RGPD', RIN)], place)
+    refs, place = [x for x in refs if x[0] not in ('RGPD', RIN)], place - sum(len(d['texte']) for d in europe)
     local = _copie_locale(desk) if refs else None
     if local is None:
-        return []
+        return europe
     jour = dt.date.today().isoformat()
     dates = dates_utiles(question, pieces) if quand == 'contrat' else {}
     # le contrat garde la loi civile du jour où il a été signé ; les autres codes (travail, commerce, procédure) sont lus dans leur version actuelle :
@@ -190,7 +213,7 @@ def lire(desk, refs, question, pieces, place, quand='jour'):
         m = re.search(r'article (\S+)', source['reference'], re.I)
         return rangs.get(fold(m[1]), len(refs)) if m else len(refs)
     r = {'sources': sorted(trouvees, key=rang)}
-    out, reste = [], place
+    out, reste = list(europe), place
     demandes = {fold(n) for _, n in refs}
     for s in r['sources']:
         numero = re.search(r'article (\S+)', s['reference'], re.I)
@@ -461,6 +484,7 @@ def avis(f, attendus, propres='', modele='', controles=()):
     return '\n'.join(lignes)
 
 
+REFLEXES_LUS = 12     # articles décisifs lus avant ceux du modèle et de la matière
 RECHERCHE = frozenset(('consultation', 'assignation', 'conclusions', 'relecture_contrat', 'delais'))      # la question de droit change à chaque dossier : la fiche ne suffit pas
 
 
@@ -478,7 +502,7 @@ def cherches(desk, question, fixes, place, modele, pieces=()):
     return reunir(fixes, [d for d in trouves if not _hors_regime(d, nom)])
 
 
-def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=None):
+def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=None, appeler=None):
     """{'fiche', 'droit', 'avis', 'points', 'calculs', 'manque'} pour ce travail. Sans fiche reconnue, un mode rapide lit au moins les textes que la demande appelle."""
     from .fiabilite135 import appelle_du_droit
     francais, f = _francais(desk, matter), reconnaitre(question)
@@ -491,16 +515,23 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
     suivi = modele_pour(f, question, contexte, pieces) if f and francais else None
     if suivi:      # les articles que l'avocat a placés en repère de son modèle sont lus avant ceux de la matière
         refs = list(dict.fromkeys([tuple(a) for a in suivi['articles']] + refs))[:ARTICLES_MAX]
-    from . import echeances135
+    from . import alje135, echeances135
+    reflexes = alje135.declenches(question, pieces, (f or {}).get('id') or '', limite=alje135.LARGE if appeler else alje135.MAX) if francais and (f or appelle_du_droit(question)) else []      # 5.6.135 (ALJE) : ce qu'il faut vérifier avant d'écrire, et ses textes
+    if len(reflexes) > alje135.MAX:
+        from .travail133 import trier_reflexes
+        reflexes = trier_reflexes(appeler, question, pieces, reflexes)
+    if reflexes:
+        decisifs = [tuple(r['articles'][0]) for r in reflexes]
+        refs = list(dict.fromkeys(decisifs[:REFLEXES_LUS] + refs + decisifs[REFLEXES_LUS:]))[:ARTICLES_MAX]
     if francais:      # l'article qui fait courir un délai du dossier passe avant tout
         refs = list(dict.fromkeys(echeances135.articles(question, pieces) + refs))[:ARTICLES_MAX]
     lus = lire(desk, refs, question, pieces, int(place * PART), (f or {}).get('date') or 'contrat')
     if rapide and francais and (f is None or f['id'] in RECHERCHE):
         lus = cherches(desk, question, lus, int(place * PART), modele, pieces)
     if not f:
-        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'modele': None, 'points': [], 'calculs': [], 'manque': []}
+        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'modele': None, 'points': [], 'calculs': [], 'manque': [], 'reflexes': reflexes}
     attendus, modele_suivi = points(f, contexte, lus), trame(f, question, contexte, trame_du_cabinet(desk, f['id']), lus) if francais else ''
-    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi, suivi['controles'] if suivi and modele_suivi == suivi['texte'] else ()), 'trame': modele_suivi, 'modele': suivi, 'points': attendus, 'manque': manquants(f, contexte, question),
+    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi, suivi['controles'] if suivi and modele_suivi == suivi['texte'] else ()), 'trame': modele_suivi, 'modele': suivi, 'points': attendus, 'manque': manquants(f, contexte, question), 'reflexes': reflexes,
             'calculs': (calculs_comptes(question, pieces, lus) if f['id'] == 'approbation_comptes' else []) + echeances_dites(f, question, pieces, lus)}
 
 

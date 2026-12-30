@@ -133,7 +133,8 @@ def lire_ecarts(objet, projet, reference, fondee, calculs=()):
 def invite_confidences(consigne, internes, projet):
     return ('Consigne de l’avocat :\n%s\n\nNOTES CONFIDENTIELLES (du client ou du cabinet) :\n<<<\n%s\n>>>\n\nÉCRIT DESTINÉ À UN TIERS :\n<<<\n%s\n>>>\n\n'
             'Le tiers va lire cet écrit. Relève chaque phrase qui lui apprend quelque chose que seules les notes contiennent : santé, argent, famille, crainte, faiblesse du dossier, minimum ou maximum accepté, '
-            'projet, aveu, doute sur une preuve, ou remarque faite à l’avocat. « passage » : la phrase de l’écrit, recopiée mot pour mot ; « note » : la phrase des notes, recopiée mot pour mot ; « permis » : vrai si la '
+            'projet, aveu, doute sur une preuve, ou remarque faite à l’avocat. Relève aussi la phrase qui permet seulement de le deviner : fraction, remise, différence, comparaison, prudence ou réserve inhabituelle, '
+            'rapprochement avec ce que le tiers sait déjà. « passage » : la phrase de l’écrit, recopiée mot pour mot ; « note » : la phrase des notes, recopiée mot pour mot ; « permis » : vrai si la '
             'consigne ou le client demande clairement d’écrire cela au tiers, ou si c’est l’offre, la demande ou le fait que l’écrit a pour objet de présenter ; faux sinon. Rien à relever : liste vide.'
             % (consigne, '\n\n'.join('%s\n%s' % (p['titre'], p['texte']) for p in internes), projet))
 

@@ -1,0 +1,207 @@
+"""5.6.135 — ALJE : les réflexes juridiques sont imposés par le programme, l'IA ne fait que proposer."""
+import json
+import re
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from agent import alje135 as J, travail133 as T
+
+BIENNALE = {'id': 'T-01', 'domaine': 'Recouvrement', 'titre': 'Deux ans contre un consommateur', 'niveau': 'critique', 'travaux': [], 'si': [r'consommat\w*|particulier\w*|residence', r'facture\w*'],
+            'conditions': ['le créancier est un professionnel', 'le débiteur est un consommateur'], 'exceptions': ['le débiteur agit pour son activité'], 'regle': 'L’action se prescrit par deux ans',
+            'articles': [['Code de la consommation', 'L218-2']], 'conduite': 'calculer le dernier jour et agir avant', 'doute': 'demander la qualité du débiteur', 'contredit': r'laisse\w* (?:un|deux|trois) mois', 'bloque': True}
+MAJEUR = {**BIENNALE, 'id': 'T-02', 'titre': 'Pas de pénalités commerciales', 'niveau': 'majeur', 'bloque': False, 'contredit': None, 'articles': [['Code de commerce', 'L441-10']]}
+DROIT = [{'id': 'D1', 'titre': 'Code de la consommation, article L218-2', 'reference': 'article L218-2 du Code de la consommation', 'texte': 'L’action des professionnels se prescrit par deux ans.', 'url': '', 'sur': True},
+         {'id': 'D2', 'titre': 'Code de commerce, article L441-10', 'reference': 'article L441-10 du Code de commerce', 'texte': 'Entre professionnels.', 'url': '', 'sur': True}]
+PIECES = [{'id': 'P1', 'titre': 'Facture', 'source': 's', 'texte': 'Facture de pose d’une véranda dans la résidence principale de M. Untel, reçue le 12 janvier 2025, 4 000 euros.'}]
+DEMANDE = 'Rédige une mise en demeure à M. Untel et laisse un mois pour payer la facture.'
+
+
+def point(etat='reuni', extrait='résidence principale de M. Untel', contraire='', numero=1, confirmer=''):
+    return {'numero': numero, 'etat': etat, 'extrait': extrait, 'application': 'La facture du 12 janvier 2025 se prescrit le 12 janvier 2027.', 'demande_contraire': contraire, 'a_confirmer': confirmer}
+
+
+def qualifies(*reponses, reflexes=(BIENNALE,), droit=DROIT, autres=()):
+    corpus = ' %s ' % T._simple(DEMANDE + PIECES[0]['texte'])
+    return J.qualifier({'reflexes': list(reponses), 'autres': list(autres)}, list(reflexes), droit, lambda x: T._fondee(x, corpus), DEMANDE)
+
+
+class Declenchement(unittest.TestCase):
+    def test_conditions_et_ordre(self):
+        self.assertEqual([r['id'] for r in J.declenches(DEMANDE, PIECES, 'mise_en_demeure', [MAJEUR, BIENNALE])], ['T-01', 'T-02'])
+        self.assertEqual(J.declenches('Rédige un bail', [{'titre': '', 'texte': 'boutique'}], '', [BIENNALE]), [])
+        self.assertEqual(J.declenches(DEMANDE, PIECES, 'protocole', [{**BIENNALE, 'travaux': ['assignation']}]), [])
+        self.assertEqual(J.declenches(DEMANDE, PIECES, '', [{**BIENNALE, 'sauf': 'veranda'}]), [])
+
+    def test_tri(self):
+        liste = [{**BIENNALE, 'id': str(i), 'contredit': 'laisse un mois' if i == 9 else None} for i in range(20)]
+        self.assertEqual([r['id'] for r in J.trier({'numeros': [3, 1, 3, 99, 0, True]}, liste, DEMANDE)], ['9', '2', '0'])      # celui que la demande heurte reste
+        self.assertEqual(len(J.trier({}, liste, DEMANDE)), J.MAX)
+        vus = []
+        r = T.trier_reflexes(lambda s, u, f: vus.append(u) or json.dumps({'numeros': [2]}), DEMANDE, PIECES, liste)
+        self.assertEqual(([x['id'] for x in r], 'TRI AVANT RÉDACTION' in vus[0]), (['9', '1'], True))
+
+    def test_plafond(self):
+        self.assertEqual(len(J.declenches(DEMANDE, PIECES, '', [{**BIENNALE, 'id': str(i)} for i in range(40)])), J.MAX)
+
+
+class Qualification(unittest.TestCase):
+    def test_un_extrait_invente_ne_prouve_rien(self):
+        self.assertEqual(qualifies(point())[0]['etat'], 'reuni')
+        faux = qualifies(point(extrait='le débiteur est un consommateur averti et reconnu'))[0]
+        self.assertEqual((faux['etat'], faux['extrait']), ('incertain', ''))
+
+    def test_sans_article_lu_rien_n_est_etabli(self):
+        self.assertEqual(qualifies(point(), droit=DROIT[1:])[0]['etat'], 'incertain')
+        self.assertFalse(J.lus({'articles': [['Code de commerce', 'L441-1']]}, DROIT))
+
+    def test_un_oubli_de_l_ia_n_ecarte_pas(self):
+        self.assertEqual([p['etat'] for p in qualifies(point(), reflexes=(BIENNALE, MAJEUR))], ['reuni', 'incertain'])
+        self.assertEqual(qualifies(point('ecarte')), [])
+
+    def test_autre_probleme_seulement_s_il_est_dans_une_piece(self):
+        bon, mauvais = {'probleme': 'x', 'extrait': 'reçue le 12 janvier 2025', 'a_faire': 'y'}, {'probleme': 'x', 'extrait': 'une phrase jamais écrite nulle part', 'a_faire': 'y'}
+        self.assertEqual(len(qualifies(point('ecarte'), autres=(bon, mauvais))), 1)
+
+
+    def test_demande_heurtee_seulement_avec_ses_propres_mots(self):
+        self.assertTrue(qualifies(point(contraire='« laisse un mois »'))[0]['demande_contraire'])
+        for faux in ('assigner devant le tribunal', 'mois', '', True, None):
+            self.assertFalse(qualifies(point(contraire=faux))[0]['demande_contraire'], faux)
+
+    def test_remarque_libre_sans_regle_inventee_ni_redite(self):
+        autre = lambda **k: {'probleme': 'Deux montants différents pour la même facture', 'extrait': 'reçue le 12 janvier 2025, 4 000 euros', 'a_faire': 'Demander la bonne facture', **k}
+        self.assertEqual(qualifies(point('ecarte'), autres=(autre(),))[0]['a_faire'], 'Demander la bonne facture')
+        self.assertEqual(qualifies(point('ecarte'), autres=(autre(probleme='L’action se prescrit par deux ans et ne peut pas être interrompue'),)), [])
+        self.assertEqual(qualifies(point('ecarte'), autres=(autre(a_faire='Agir vite : l’action se prescrit par deux ans'),))[0]['a_faire'], '')
+        self.assertEqual(len(qualifies(point(), autres=(autre(extrait='résidence principale de M. Untel'),))), 1)      # le même passage a déjà son point
+
+    def test_texte_modifie_depuis_la_relecture(self):
+        lu = [{**DROIT[0], 'url': 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000000000002/2027-01-01'}]
+        self.assertEqual(qualifies(point(), reflexes=({**BIENNALE, 'version': 'LEGIARTI000000000002'},), droit=lu)[0]['etat'], 'reuni')
+        p = qualifies(point(), reflexes=({**BIENNALE, 'version': 'LEGIARTI000000000001'},), droit=lu)
+        self.assertEqual((p[0]['etat'], J.alertes(p)[0]['probleme'], J.alertes(p)[0]['bloque']), ('incertain', J.CHANGE, False))
+
+    def test_ce_qui_reste_a_prouver_est_dit(self):
+        p = qualifies(point(contraire='laisse un mois', confirmer='la date de réception des travaux'), reflexes=({**BIENNALE, 'verifier': ['Le point de départ est prouvé']},))
+        self.assertIn('à ne pas affirmer : la date de réception', J.pour_rediger(p))
+        self.assertIn('À confirmer : la date de réception des travaux', '\n'.join(J.lignes(J.alertes(p))))
+        self.assertIn('À établir par une pièce : Le point de départ est prouvé', J.invite('', [{**BIENNALE, 'verifier': ['Le point de départ est prouvé']}]))
+
+    def test_sans_validation_d_un_avocat_aucun_reflexe(self):
+        livres = [BIENNALE, {**MAJEUR, 'valide': {'par': 'Me Exemple', 'date': '2026-12-31'}}]
+        with patch.object(J, 'REFLEXES', livres), patch.dict('os.environ', {J.ESSAI: ''}):
+            self.assertEqual([r['id'] for r in J.declenches(DEMANDE, PIECES)], ['T-02'])
+        with patch.object(J, 'REFLEXES', livres), patch.dict('os.environ', {J.ESSAI: '1'}):
+            self.assertEqual([r['id'] for r in J.declenches(DEMANDE, PIECES)], ['T-01', 'T-02'])
+
+    def test_rgpd_lu_sans_internet(self):
+        from agent import travaux135
+        d = travaux135.lire(None, [('RGPD', '33')], DEMANDE, PIECES, 20000)
+        self.assertIn('72 heures', d[0]['texte'])
+        self.assertTrue(J.lus({'articles': [['RGPD', '33']]}, d))
+        self.assertFalse(J.lus({'articles': [['RGPD', '3']]}, d))
+
+
+class Alertes(unittest.TestCase):
+    def test_demande_dangereuse_suspendue_puis_maintenue(self):
+        p = qualifies(point(contraire='laisse un mois'))
+        p[0]['applique'] = True
+        a = J.alertes(p, DEMANDE)
+        self.assertEqual((a[0]['niveau'], a[0]['bloque']), ('critique', True))
+        texte = '\n'.join(J.lignes(a))
+        for attendu in ('Document Word suspendu', 'CRITIQUE', 'Article L218-2 du Code de la consommation', '12 janvier 2027', 'le projet suit la règle'):
+            self.assertIn(attendu, texte)
+        a = J.alertes(p, 'Je maintiens : ' + DEMANDE)
+        self.assertEqual((len(a), a[0]['bloque']), (1, False))      # l'alerte reste, l'acte n'est plus suspendu
+        self.assertFalse(J.alertes(p, 'Je confirme. ' + DEMANDE)[0]['bloque'])
+        self.assertIn('suis la demande', J.pour_rediger(p, 'Je maintiens : ' + DEMANDE))
+        self.assertIn('pas à la demande', J.pour_rediger(p, 'Je confirme. ' + DEMANDE))
+
+    def test_regle_appliquee_pas_d_alerte(self):
+        p = qualifies(point())
+        p[0]['applique'] = True
+        self.assertEqual(J.alertes(p), [])
+        p[0]['applique'] = False
+        self.assertTrue(J.alertes(p)[0]['bloque'])
+        p[0]['applique'] = None
+        self.assertEqual([(x['niveau'], x['bloque']) for x in J.alertes(p)], [('a_verifier', False)])
+
+    def test_regle_etablie_fait_taire_l_alerte_generale(self):
+        p = qualifies(point(), reflexes=({**BIENNALE, 'regle': 'Les pénalités ne sont dues qu’entre professionnels'},))
+        self.assertTrue(J.tranche(p, 'penalit'))
+        p[0]['applique'] = False
+        self.assertFalse(J.tranche(p, 'penalit'))
+
+    def test_un_doute_ne_bloque_jamais_et_un_doute_majeur_se_tait(self):
+        p = qualifies(point('incertain'), point('incertain', numero=2), reflexes=(BIENNALE, MAJEUR))
+        self.assertEqual([(x['niveau'], x['bloque']) for x in J.alertes(p)], [('a_verifier', False)])
+
+
+class Redaction(unittest.TestCase):
+    PROJET = 'Monsieur,\n\nVous restez devoir la somme de 4 000 euros au titre de la facture reçue le 12 janvier 2025.\n\nVous disposez d’un mois pour payer cette somme.\n\nVeuillez agréer nos salutations.'
+    CORRIGE = 'Vous disposez de huit jours pour payer cette somme.'
+
+    def ecrire(self, etats, reflexes=(BIENNALE,)):
+        vus, etats = [], list(etats)
+
+        def ia(systeme, utilisateur, schema):
+            vus.append(utilisateur)
+            if schema is J.SCHEMA:
+                return json.dumps({'reflexes': [point()], 'autres': []})
+            if schema is J.SCHEMA_CONTROLE:
+                etat = etats.pop(0)
+                return json.dumps({'points': [{'numero': 1, 'etat': etat, 'passage': 'Vous disposez d’un mois pour payer cette somme' if etat == 'contraire' else '', 'correction': self.CORRIGE if etat == 'contraire' else ''}]})
+            if schema is T.SCHEMA_REPRISE:
+                return json.dumps({'retouches': [{'action': 'remplacer', 'passage': 'Vous disposez d’un mois pour payer cette somme.', 'texte': self.CORRIGE}]})
+            return self.PROJET if schema is None else '{}'
+        r = T.rediger(ia, DEMANDE, PIECES + [{k: d[k] for k in ('id', 'titre', 'texte')} for d in DROIT], methode='direct', genre='acte', controle_ia=False, textes=list(DROIT),
+                      fiche={'reflexes': list(reflexes), 'droit': DROIT, 'avis': '', 'points': [], 'calculs': []})
+        return r, vus
+
+    def test_verifie_avant_corrige_apres(self):
+        r, vus = self.ecrire(['contraire', 'appliquee'])
+        self.assertIn('TRAVAIL AVANT RÉDACTION', vus[0])
+        self.assertIn('POINTS VÉRIFIÉS AVANT RÉDACTION', vus[1])
+        self.assertIn(self.CORRIGE, r['texte'])
+        self.assertTrue(r['alje'][0]['applique'])
+        self.assertEqual(J.alertes(r['alje']), [])
+
+    def test_faute_qui_reste_dite_et_suspendue(self):
+        r, _ = self.ecrire(['absente', 'absente'])
+        self.assertTrue(J.alertes(r['alje'])[0]['bloque'])
+
+    def test_sans_reflexe_aucun_appel_de_plus(self):
+        r, vus = self.ecrire([], reflexes=())
+        self.assertEqual((r['alje'], len([v for v in vus if 'RÉFLEXES' in v or 'TRAVAIL AVANT' in v])), ([], 0))
+
+
+
+class Bibliotheque(unittest.TestCase):
+    """Le référentiel livré : complet, sans doublon, et chaque réflexe se déclenche là où il doit, pas ailleurs."""
+
+    def test_forme(self):
+        self.assertGreater(len(J.REFLEXES), 100)
+        self.assertEqual(len({r['id'] for r in J.REFLEXES}), len(J.REFLEXES))
+        for r in J.REFLEXES:
+            with self.subTest(r['id']):
+                self.assertTrue(all(r.get(k) for k in ('titre', 'domaine', 'si', 'conditions', 'regle', 'articles', 'conduite', 'doute')))
+                self.assertIn(r['niveau'], J.NIVEAUX)
+                self.assertTrue(r['niveau'] == 'critique' or not r.get('bloque'))
+                self.assertTrue(all(len(a) == 2 and all(a) for a in r['articles']))
+                for x in [*r['si'], r.get('demande') or '', r.get('sauf') or '', r.get('contredit') or '']:
+                    re.compile(x)
+
+    def test_declenchement(self):
+        essais = json.loads((Path(__file__).parent / 'reflexes135_essais.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(essais), {r['id'] for r in J.REFLEXES})
+        for r in J.REFLEXES:
+            travail = (r.get('travaux') or [''])[0]
+            for attendu, cas in ((True, essais[r['id']]['oui']), (False, essais[r['id']]['non'])):
+                for demande, piece in cas:
+                    with self.subTest(r['id'], demande=demande[:60]):
+                        self.assertEqual(bool(J.declenches(demande, [{'titre': '', 'texte': piece}], travail, [r])), attendu)
+
+
+if __name__ == '__main__':
+    unittest.main()

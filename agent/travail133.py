@@ -15,7 +15,7 @@ import hashlib
 import json
 import re
 
-from . import calculs133 as C, citations134 as Q, comptes135 as D, contradicteur134 as X, contre134 as K, controles134 as R, grille134 as G, verifs134 as V
+from . import calculs133 as C, citations134 as Q, comptes135 as D, contradicteur134 as X, contre134 as K, controles134 as R, cloison135 as N, grille134 as G, verifs134 as V
 
 MAX_EXIGENCES = 24
 MAX_REPRISES = 3
@@ -578,6 +578,14 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     if calculs is None:                                     # ce que l'IA oublie de demander ou croit perdu : calculé depuis les pièces et le texte de loi, et su dès l'analyse
         from .compagnons134 import dus
         surs = dus(pieces, consigne) + D.dire(compte) + list((fiche or {}).get('calculs') or ())
+    points = _reflexes_avant(appeler, consigne, pieces, fiche)      # 5.6.135 (ALJE) : les pièges se cherchent avant d'écrire
+    from . import alje135 as J
+    classees, consignes, toutes = pieces, [], pieces
+    if N.concerne(consigne, pieces):      # 5.6.135 : à partir d'ici, tout ce qui écrit ou corrige ne connaît que ce qui peut sortir ; ``classees`` ne sert qu'aux contrôles
+        liste = N.phrases(pieces)
+        pieces, classees, consignes = N.separer(_objet(appeler(SYSTEME, N.invite(consigne, liste[:N.MAX_PHRASES]), N.SCHEMA)), pieces, liste)
+        avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
+    avis += J.pour_rediger(N.points_du_redacteur(points, classees) if classees is not pieces else points, consigne)
     preuves = []
     if grille and controle_ia:
         internes = {p['id'] for p in R.pieces_internes(pieces)}
@@ -629,30 +637,34 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     lire_les_cites(texte)
     if exigences:
         dits = {_simple(x['point']) for x in exigences}
-        exigences += [{'point': x['point'], 'appui': x['appui'], 'sorte': 'condition'} for x in R.conditions(pieces) if _simple(x['phrase']) not in dits]
-    absents, constats = verifier(texte, reference, calculs, compte), R.relire(texte, pieces, consigne)
+        dit_au_redacteur = '\n'.join(p['texte'] for p in pieces)      # une condition réservée est contrôlée, et montrée à l'avocat ; le rédacteur ne la lit jamais
+        exigences += [{'point': x['point'], 'appui': x['appui'], 'sorte': 'condition', **({} if x['phrase'] in dit_au_redacteur else {'reservee': True})} for x in R.conditions(toutes) if _simple(x['phrase']) not in dits]
+    ecrites = [{**x, 'point': 'Point réservé à l’avocat : ne rien en dire'} if x.get('reservee') else x for x in exigences]
+    absents, constats = verifier(texte, reference, calculs, compte), R.relire(texte, classees, consigne)
     def relire(nouveau):
         nouveau, encore = V.refaire(nouveau, reference)
-        return {'texte': nouveau, 'a_verifier': verifier(nouveau, reference, calculs, compte), 'constats': R.relire(nouveau, pieces, consigne), 'refaits': encore}
+        return {'texte': nouveau, 'a_verifier': verifier(nouveau, reference, calculs, compte), 'constats': R.relire(nouveau, classees, consigne), 'refaits': encore}
 
     def controler_texte(etat):
         return lire_controle(juge(*invite_controle(consigne, pieces, exigences, etat['texte'], etat['a_verifier'], calculs), SCHEMA_CONTROLE), exigences, reference)
     rendu = {'texte': texte, 'exigences': exigences, 'calculs': calculs, 'analyse': analyse, 'controle': {}, 'a_verifier': absents, 'constats': constats, 'repris': False, 'refaits': refaits,
-             'methode': methode, 'autre_ia': controler is not None, 'ecartes': ecartes, 'contradictions': [], 'grille': preuves}
-    if not exigences or not controle_ia or not texte:   # liste illisible : le document est rendu, le contrôle des faits reste fait et le statut dit ce qui manque
+             'methode': methode, 'autre_ia': controler is not None, 'ecartes': ecartes, 'contradictions': [], 'grille': preuves, 'classees': classees}
+    _reflexes_apres(rendu, points, appeler, consigne, pieces, relire)
+    if not exigences or not controle_ia or not rendu['texte']:   # liste illisible : le document est rendu, le contrôle des faits reste fait et le statut dit ce qui manque
         if textes is not None and controle_ia and texte:
             comparer_citations(rendu, textes, juge, relire, None, pieces)
         if texte and not controle_ia:      # 5.6.135 (cas P07) : le mode le plus rapide ne fait pas l'économie de la lecture des confidences
-            retirer_du_rapide(rendu, appeler, juge, consigne, pieces, relire)
+            retirer_du_rapide(rendu, appeler, juge, consigne, classees, relire, pieces)
         rendu['statut'] = R.statut(rendu)
         return rendu
     rendu['controle'] = controler_texte(rendu)
-    conflits = []
+    conflits, connu_du_redacteur = [], ' '.join(' '.join(p['texte'].split()) for p in pieces)
     for _ in range(MAX_REPRISES if reprise else 0):
         absents, constats, controle = rendu['a_verifier'], rendu['constats'], rendu['controle']
-        if not (absents or conflits or any(s not in POUR_L_AVOCAT for s, _, _ in constats) or any(e in A_CORRIGER for e, _ in controle.values())):
+        if not (absents or conflits or any(s not in POUR_L_AVOCAT for s, _, _ in constats) or any(e in A_CORRIGER and not exigences[n - 1].get('reservee') for n, (e, _) in controle.items())):
             break
-        neuf, dites = passe(rendu, appeler(*invite_reprise(consigne, pieces, exigences, rendu['texte'], controle, absents, calculs, constats, _dire_conflits(conflits)), SCHEMA_REPRISE),
+        dire = {n: v for n, v in controle.items() if not exigences[n - 1].get('reservee')}
+        neuf, dites = passe(rendu, appeler(*invite_reprise(consigne, pieces, ecrites, rendu['texte'], dire, absents, calculs, [c for c in constats if c[0] != 'condition' or c[1] in connu_du_redacteur], _dire_conflits(conflits)), SCHEMA_REPRISE),
                             relire, controler_texte, exigences)
         avant, conflits = conflits, [x for x in dites if x['sorte'] == 'corrections']
         rendu['contradictions'] += [x for x in dites if x['sorte'] != 'corrections' and x not in rendu['contradictions']]
@@ -669,7 +681,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
                 break
     rendu['contradictions'] += conflits
     if reflechir:
-        second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler_texte)
+        second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler_texte, classees)
     if textes is not None:
         lire_les_cites(rendu['texte'])
         comparer_citations(rendu, textes, juge, relire, controler_texte, pieces)
@@ -680,6 +692,47 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     rendu['controle_de'] = empreinte(rendu['texte'])      # « passe » garde ensemble un texte et son contrôle ; ``statut`` refuse le contrôle d'une autre version
     rendu['statut'] = R.statut(rendu)
     return rendu
+
+
+def trier_reflexes(appeler, consigne, pieces, reflexes):
+    from . import alje135 as J
+    return J.trier(_objet(appeler(SYSTEME, J.invite_tri(_cadre(consigne, pieces), reflexes), J.SCHEMA_TRI)), reflexes, consigne)
+
+
+def _reflexes_avant(appeler, consigne, pieces, fiche):
+    """Les réflexes que le dossier appelle, vérifiés par l'IA condition par condition ; un extrait introuvable dans les pièces ne prouve rien."""
+    from . import alje135 as J
+    reflexes = (fiche or {}).get('reflexes') or []
+    if not reflexes:
+        return []
+    from datetime import date
+
+    from .fiabilite135 import _aujourdhui
+    droit = (fiche or {}).get('droit') or []
+    lois = {d['id'] for d in droit}
+    corpus = ' %s ' % _simple(consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces if p['id'] not in lois))      # le texte de loi n'établit aucun fait
+    reponse = _objet(appeler(SYSTEME, J.invite(_cadre(consigne, pieces), reflexes, C.dire(date.fromisoformat(_aujourdhui())), str(((fiche or {}).get('fiche') or {}).get('id') or '')), J.SCHEMA))
+    return J.qualifier(reponse, reflexes, droit, lambda x: _fondee(x, corpus), consigne)
+
+
+def _reflexes_apres(rendu, points, appeler, consigne, pieces, relire):
+    """La règle établie est cherchée dans le projet ; absente ou contredite, elle est corrigée une fois, relue, puis dite à l'avocat. ``rendu['alje']`` : les points et leur état."""
+    from . import alje135 as J
+    rendu['alje'] = points
+    a_voir = J.a_controler(points)
+    if not a_voir or not rendu['texte']:
+        return
+
+    def controler(liste):
+        projet = ' %s ' % _simple(rendu['texte'])
+        return J.lire_controle(_objet(appeler(SYSTEME, J.invite_controle(_cadre(consigne, pieces), liste, _borner(rendu['texte'])), J.SCHEMA_CONTROLE)), liste, lambda x: _fondee(x, projet))
+    lignes = controler(a_voir)
+    if not lignes:
+        return
+    neuf, _ = passe(rendu, appeler(*invite_reprise(consigne, pieces, [], rendu['texte'], {}, (), rendu['calculs'], (), lignes), SCHEMA_REPRISE), relire, None, [], ('date', 'montant'))
+    if neuf['texte'] != rendu['texte']:
+        rendu.update({k: neuf[k] for k in ('texte', 'a_verifier', 'constats')}, repris=True, refaits=rendu['refaits'] + neuf['refaits'])
+        controler([p for p in a_voir if p['applique'] is False])
 
 
 def comparer_citations(rendu, textes, juge, relire, controler, pieces=()):
@@ -720,21 +773,21 @@ def reserve(consigne, pieces):
             % ' ; '.join('%s (« %s »)' % (p.get('id') or 'note', p.get('titre') or '') for p in internes))
 
 
-def retirer_du_rapide(rendu, appeler, juge, consigne, pieces, relire):
+def retirer_du_rapide(rendu, appeler, juge, consigne, pieces, relire, visibles=None):
     """Mode le plus rapide : une seule retouche, et seulement quand l'écrit apprend au destinataire ce qu'il ne doit pas savoir. La lettre reste ainsi entière et suivie."""
     from .fiabilite135 import retirer_confidences
     trouvees = confidences_ecrites(consigne, pieces, rendu['texte'], juge)
     fuites = list(dict.fromkeys([*trouvees, *(x['passage'] for x in retirer_confidences(rendu['texte'], pieces, consigne)[1])]))
     if fuites:
         lignes = ['« %s » apprend au destinataire ce qu’il ne doit pas savoir : réécris la phrase sans cette information, ou retire-la (« texte » vide) avec la phrase voisine qui n’aurait plus de sens.' % x for x in fuites]
-        neuf, _ = passe(rendu, appeler(*invite_reprise(consigne, pieces, [], rendu['texte'], {}, (), rendu['calculs'], (), lignes), SCHEMA_REPRISE), relire, None, [], ('date', 'montant'), fuites)
+        neuf, _ = passe(rendu, appeler(*invite_reprise(consigne, pieces if visibles is None else visibles, [], rendu['texte'], {}, (), rendu['calculs'], (), lignes), SCHEMA_REPRISE), relire, None, [], ('date', 'montant'), fuites)
         if neuf['texte'] != rendu['texte']:
             rendu.update({k: neuf[k] for k in ('texte', 'a_verifier', 'constats')}, repris=True, refaits=rendu['refaits'] + neuf['refaits'])
     final = _simple(rendu['texte'])
     rendu['constats'] = rendu['constats'] + [('confie', x, '') for x in trouvees if _simple(x) in final]
 
 
-def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler):
+def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler, classees=None):
     """Complète ``rendu`` : divergences entre le projet et une analyse refaite à part, confidences relevées, corrections posées. Tout écart reste montré, même corrigé."""
     def fondee(passage, texte):
         return _fondee(passage, ' %s ' % _simple(texte))
@@ -744,7 +797,7 @@ def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, 
     rendu['avant_regard'] = texte
     regard = _propre(reflechir(SYSTEME, K.invite(cadre)))
     ecarts = K.lire_ecarts(_objet(juge(SYSTEME, K.invite_ecarts(cadre, _borner(texte), _borner(regard)), K.SCHEMA)), texte, reference, fondee, surs) if regard else []
-    confidences = confidences_ecrites(consigne, pieces, texte, juge)
+    confidences = confidences_ecrites(consigne, pieces if classees is None else classees, texte, juge)
     lignes = ['« %s » : la relecture des pièces donne une autre réponse : %s\n  À écrire : %s' % (x['passage'], x['autre'], x['correction']) for x in ecarts if x['correction']]
     lignes += ['« %s » apprend au destinataire ce que seules les notes confidentielles disent : retire cette phrase (« texte » vide) ou réécris-la sans cette information.' % x for x in confidences]
     corrige, conflits = False, []

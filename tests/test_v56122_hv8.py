@@ -114,6 +114,21 @@ class Cadre(Base):
         c = RA.vue(self.desk, v['id'], 'avocate', 'assistant')['strategie']['cadre']
         self.assertEqual((c['objectif'], c['instruction'], c['limite'], c['limite_renseignee']), ('Obtenir le paiement', 'Courriel du client', '', True))
 
+    def test_verifier_avant_remise_compare_aux_confidences_du_dossier(self):
+        from agent.index import DocumentIndex
+        mid = self.dossier()
+        index = DocumentIndex(self.desk.c['state_dir'])
+        for chemin, texte in (('Dossier/Facture.docx', 'Facture de 10 000,00 euros pour la toiture.'), ('Dossier/Note entretien client.docx', 'Le client ne veut pas dépasser 6 000 euros.')):
+            index.db.execute('INSERT INTO docs(matter,path,etag,modified,text,error) VALUES(?,?,?,?,?,?)', (mid, chemin, 'e', '', texte, ''))
+        index.db.commit()
+
+        def vus(texte):
+            m = CE.manifeste_fichiers([], 'document', texte=texte)
+            return [c['detail'] for c in CE.inspecter(self.desk, m, mid)['constats'] if c['code'] == 'confidence_dossier']
+        self.assertEqual(vus('Notre client conteste votre facture de 10 000 euros.'), [])
+        self.assertIn('trois cinquièmes', vus('Notre client ne peut régler que trois cinquièmes de votre créance.')[0])
+        self.assertEqual(len(vus('Notre client peut verser 6 000 euros.')), 1)
+
     def test_verifier_avant_remise_bloque_le_montant_de_la_limite(self):
         mid = self.dossier()
         S.enregistrer(self.desk, AVOCAT, mid, {'version': 0, 'limite': 'Ne pas descendre sous 980 000 €'})

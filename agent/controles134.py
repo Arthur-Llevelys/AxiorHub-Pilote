@@ -191,6 +191,9 @@ def partager(pieces):
     """(ce qui ne doit pas sortir, ce qui peut être dit). Une note du client ou du cabinet reste interne en entier ; ailleurs, seules les phrases confiées le sont."""
     internes, dites = [], []
     for p in pieces:
+        if p.get('ouverte') or p.get('reservee'):      # 5.6.135 : déjà classée phrase par phrase (``cloison135``)
+            (dites if p.get('ouverte') else internes).append(p)
+            continue
         if _INTERNE.search(str(p.get('titre') or '')) or _VISITE.search(str(p.get('texte') or '')) and not _DE_L_ADVERSAIRE.search(str(p.get('titre') or '')) and not _ACTE_COMMUN.search(str(p.get('titre') or '')):
             internes.append(p)
             continue

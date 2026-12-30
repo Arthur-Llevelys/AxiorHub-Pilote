@@ -64,6 +64,11 @@ def verifier(condition, message):
 
 def _visible(p, sel, lieu):
     etat = p.evaluate(VISIBLE, sel)
+    for _ in range(12):      # les cartes voisines se remplissent encore : on juge la page posée, trois secondes au plus
+        if not etat:
+            break
+        p.wait_for_timeout(250)
+        etat = p.evaluate(VISIBLE, sel)
     verifier(not etat, '%s : %s %s' % (lieu, sel, etat))
 
 

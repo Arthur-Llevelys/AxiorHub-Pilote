@@ -103,6 +103,8 @@ class IA:
 
     def __call__(self, systeme, demande, schema):
         champs = (schema or {}).get('properties', {})
+        if 'communicables' in champs:      # 5.6.135 : tri des notes internes avant d'écrire à un tiers ; ici tout peut être dit
+            return json.dumps({'communicables': list(range(1, 60)), 'consignes': []})
         self.vus.append('releve' if 'exigences' in champs else 'controle' if 'points' in champs else 'reprise' if schema else 'texte')
         self.demande = demande if not schema else getattr(self, 'demande', '')
         if 'exigences' in champs:

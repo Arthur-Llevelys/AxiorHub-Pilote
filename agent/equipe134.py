@@ -914,7 +914,7 @@ def _redacteur(t, a, v):
     else:
         douteux = [x for r in t.resultats for x in r.get('douteux') or []]
     from . import travaux135
-    travail = travaux135.preparer(t.desk, t.question, lues, t.matter, v.libre * A.PART_DROIT, rapide=not v.plan['controle'])      # 5.6.135 : fiche du travail et ses textes
+    travail = travaux135.preparer(t.desk, t.question, lues, t.matter, v.libre * A.PART_DROIT, rapide=not v.plan['controle'], appeler=lambda s, u, f: v(s, u, f))      # 5.6.135 : fiche du travail et ses textes
     t.droit = travaux135.ajouter(t.droit, travail['droit'])
     lignes += travaux135.ligne_manque(travail, tr)
     reserve = len(notes) + sum(len(d['texte']) + len(d['titre']) for d in t.droit) + sum(len(c) for c in calculs)
@@ -1117,7 +1117,7 @@ def rediger(desk, modele, question, sources, index, matter, ident):
     suite = list(dict.fromkeys(x for y in t.resultats if y['role'] in ('chercheur', 'redacteur') and y['etat'] == 'fait' for x in y['lignes'] if not x.startswith('Pièces lues : '))) if t.droit or not r['rapide'] else []
     return {'contradicteur134': opposees, 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in t.droit],
             'limits': A.avis_sans_texte(r) + absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
-            'controle135': {'textes': t.droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{'titre': str(s.get('path') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in t.sources]},
+            'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'alje': r.get('alje') or [], 'textes': t.droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{'titre': str(s.get('path') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in t.sources]},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in t.droit],
             'calculs133': list(dict.fromkeys([*r['calculs_equipe'], *r['calculs']])), 'statut134': A.phrase_statut(r['statut'], rapide=r['rapide'])}
 
