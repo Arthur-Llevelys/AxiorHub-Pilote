@@ -135,6 +135,10 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 - **La date d'un fait passé n'est plus recalculée.** Un licenciement notifié le 18 juin garde sa date, même si un délai part de ce jour.
 - **Un calcul juste n'est plus modifié.** Le logiciel ne corrige un résultat que s'il a lu l'opération entière.
 
+## Document créé pendant une coupure réseau
+
+Si la connexion s'interrompait juste après le dépôt d'un nouveau document, un second essai annonçait à tort un échec, alors que le fichier était bien enregistré. AxiorHub reconnaît maintenant le fichier déjà déposé et n'en crée pas un second.
+
 ## Limites connues
 
 - Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.

@@ -255,6 +255,36 @@ class Documents(Base):
         self.assertEqual(v['version'], 2)
         self.assertEqual(self.d.db.execute('SELECT MAX(version_number) FROM prepared_items5689 WHERE document_id=?', (a['document_id'],)).fetchone()[0], 2)
 
+    def test_rejeu_tardif_apres_coupure_reconnait_le_fichier_depose(self):
+        """5.6.135 : un document régénéré plus tard n'a pas les mêmes octets (heure interne) ; le fichier déjà déposé fait foi."""
+        import itertools
+        from agent import bibliotheque5639
+        from agent.dav import LocalFolder
+        data = {'dossier': 'DOS-002', 'mode': 'vierge', 'type': 'libre', 'titre': 'Note tardive'}
+        rang, vrai_docx, vrai_depot = itertools.count(), bibliotheque5639.build_docx, LocalFolder.put_file
+
+        def docx_date(*args, **kw):
+            sortie = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(vrai_docx(*args, **kw))) as zin, zipfile.ZipFile(sortie, 'w') as zout:
+                jour = 1 + next(rang)
+                for info in zin.infolist():
+                    zout.writestr(zipfile.ZipInfo(info.filename, (2026, 1, jour, 9, 0, 0)), zin.read(info.filename))
+            return sortie.getvalue()
+
+        def ecrit_puis_coupe(client, path, raw, content_type='application/octet-stream'):
+            vrai_depot(client, path, raw, content_type)
+            raise Stop('connexion_http_indisponible')
+        with patch.object(bibliotheque5639, 'build_docx', docx_date):
+            with patch.object(LocalFolder, 'put_file', side_effect=Stop('connexion_http_indisponible')):
+                with self.assertRaises(Stop):       # coupure avant l'écriture
+                    docs.creer(self.d, AVOCATE, dict(data), 'cle-tardive-001')
+            with patch.object(LocalFolder, 'put_file', ecrit_puis_coupe):
+                with self.assertRaises(Stop):       # puis coupure après l'écriture
+                    docs.creer(self.d, AVOCATE, dict(data), 'cle-tardive-001')
+            out = docs.creer(self.d, AVOCATE, dict(data), 'cle-tardive-001')
+        self.assertEqual(out['etat'], 'verified')
+        self.assertEqual(sum(1 for f in self.fichiers('DOS-002') if 'Note tardive' in f), 1)
+
     def test_R13i_editeur_simple_conserve_styles_tableau_et_pied(self):
         brut = docx_style('Article premier', 'Article deux')
         out = docs.creer(self.d, AVOCATE, {'dossier': 'DOS-001', 'mode': 'import', 'type': 'libre', 'nom_fichier': 'Statuts.docx', 'octets': brut}, 'cle-style-0001')
