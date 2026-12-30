@@ -97,12 +97,12 @@ def consigne(question):
         return question, [], False
     dites, gardees, melee = [], [], False
     for x in R._phrases(question):      # noqa: SLF001
-        if x in tues and not _VERBE.search(x):
+        if x in tues and not _VERBE.search(x) and not x.endswith('?'):      # une question reste la demande : « Quel délai ? Ne parle pas des honoraires. »
             gardees.append(x)
             continue
         dites.append(x)
         melee = melee or bool(x in tues and R._confidences(x))      # noqa: SLF001 — prise seulement parce que la suivante dit « ne le dites pas » : la demande elle-même ne confie rien
-    return '\n'.join(dites), gardees, melee
+    return '\n'.join(dites), gardees, melee or not dites
 
 
 def avant(desk, cfg, question, caracteres, plan):

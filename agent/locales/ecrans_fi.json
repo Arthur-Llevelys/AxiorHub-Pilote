@@ -31150,5 +31150,10 @@
 "message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "asiakkaan luottamuksellinen viesti asianajajalleen tai toimiston muistiinpano: sitä ei esitetä todisteena",
 "information personnelle sur quelqu’un qui n’est pas partie au contrat": "henkilötieto jostakusta, joka ei ole sopimuksen osapuoli",
 "remarque destinée à l’avocat, laissée dans l’écrit": "asianajajalle tarkoitettu huomautus, joka jäi asiakirjaan",
-"Retiré de l’écrit : « %s » (%s).": "Poistettu asiakirjasta: ”%s” (%s)."
+"Retiré de l’écrit : « %s » (%s).": "Poistettu asiakirjasta: ”%s” (%s).",
+"Notes internes gardées au cabinet, que l’IA externe n’a pas lues : %s. Pour une réponse qui en tient compte, choisissez une IA locale.": "Toimistoon jääneet sisäiset muistiinpanot, joita ulkoinen tekoäly ei ole lukenut: %s. Jos haluat vastauksen, joka ottaa ne huomioon, valitse paikallinen tekoäly.",
+"Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "Jäänyt toimistoon, ulkoinen tekoäly ei ole lukenut: %d sisäistä muistiinpanoa, %d luottamuksellista lausetta. Jos haluat vastauksen, joka ottaa ne huomioon, valitse paikallinen tekoäly.",
+"Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Tälle asialle tallennetut ohjeesi ja tavoitteesi jäivät toimistoon: ulkoinen tekoäly ei ole lukenut niitä.",
+"note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "toimiston sisäinen muistiinpano: sen kuvaa ei lähetetä ulkoiselle palveluntarjoajalle edes peitettynä",
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Toimistossa säilytettävä sisäinen muistiinpano: ulkoinen tekoäly ei lue sitä. Valitse paikallinen tekoäly, jos haluat siitä koosteen."
 }

@@ -253,8 +253,10 @@ def unreadable_reason(code):
     return UNREADABLE.get(code,'')
 
 
+@__import__('agent.rideau135',fromlist=['x']).demande
 def chat(desk,args,dav,model,box=None,return_result=False):
     from .model import CHAT,validate
+    from . import externe135,rideau135   # 5.6.135 : IA externe : les notes internes et les phrases confiées restent au cabinet, et l'avocat le lit
     scope,matter,report=chat_scope(desk.c,args)
     question=args.get('question','').strip()
     if not question or len(question)>12000:raise Stop('question_requise_12000_caracteres_maximum')
@@ -273,6 +275,11 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     cadre=public.cadrer(question,{'attachments':attachment_ids,'texte_du_modele':bool(args.get('texte_du_modele')),'confirmation_humaine':str(args.get('confirmation_humaine') or '')})   # 5.6.118 (lot F3)
     general=cadre['general']
     if general:question=cadre['texte']
+    if return_result and not args.get('travail133') and externe135.consigne(question)[2] and externe135.externe(getattr(model,'cfg',None) or {'provider_type':'ollama'}):
+        result={'answer':externe135.tr(externe135.MESSAGES['confidence']),'source_ids':[],'limits':[],'proposed_actions':[]}
+        _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(result,ensure_ascii=False),'[]',now()))
+        _lier_memoire113(desk,_cur113.lastrowid,args);desk.db.commit()
+        return result
     if return_result and cadre['perimetre']=='public':
         return public.reponse(desk,cadre,str(args.get('auteur') or getattr(desk,'mission_owner567','cabinet')),pieces=bool(attachment_ids))
     if cadre['perimetre'] not in ('public','acquiescement'):   # 5.6.118 (lot I, I3) : action externe demandée : intention fermée, exécuteur choisi par le code, plan validé ; rien n'est exécuté
@@ -460,6 +467,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     sources+=_verrou135.en_sources(lois135)
     sources+=args.get('sources134') or []   # 5.6.134 (lot MCP) : résultat du connecteur demandé par la personne (donnée citée sous son nom)
     turns=[] if general else list(reversed(history(desk,scope)[:4]))   # 5.6.96 (R01) : mode Général
+    for r in turns:   # 5.6.135 : une réponse passée tirée d'une note interne n'est pas relue par une IA externe
+        if any(isinstance(s,dict) and (rideau135.interne(s) or rideau135.confidences(s)) for s in json.loads(r['sources'] or '[]')):rideau135.confier(json.loads(r['response'])['answer'][:1500])
     from .relevance370 import correction_guidance
     from .learning392 import learning_context
     payload={'question_avocat':question,'dossier':{'id':matter['id'],'nom':matter['client_name']} if matter else None,
@@ -565,6 +574,9 @@ def chat(desk,args,dav,model,box=None,return_result=False):
                if attachment_coverage.get('legacy_partial') else
                'Synthèse automatisée des sections ; vérifier le document original, notamment tableaux et images.'))
     # 5.6.135 (lots LOI et ERR) : passage obligatoire. Tout ce qui précède a pu changer la réponse ; ce qui suit ne la change plus.
+    _tues135=rideau135.lignes()
+    if _tues135:
+        result['source_ids']=[x for x in result['source_ids'] if x not in rideau135.non_lues()];result['limits'][:0]=_tues135
     _verrou135.finir(desk,model,result,question,sources,lois135+[{'id':s['id'],'titre':s['title'],'reference':s['reference'],'texte':s['excerpt'],'url':s.get('url') or '','sur':True} for s in officielles131],
                      controle135,calculs133,voix=voice,matter=matter['id'] if matter else '')
     # Check scope again before making any response visible after a long model call.
@@ -576,6 +588,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     desk.db.commit()
     if return_result and unreadable and isinstance(result.get('answer'),str):
         result={**result,'answer':result['answer']+'\n\nPièce(s) jointe(s) non lue(s) : '+'; '.join(unreadable)+'. La réponse ne s’appuie pas sur leur contenu.'}
+    if return_result and _tues135 and not complet133 and not voice:
+        result={**result,'answer':str(result['answer'])+'\n\n'+rideau135.phrase()}
     if return_result:
         return {**result,**({'travail133':True,'calculs133':calculs133,'statut134':statut134} if complet133 else {}),'sources':[{'id':s['id'],'matter':s.get('matter',''),
             'path':s.get('path',''),'modified':s.get('modified',''),

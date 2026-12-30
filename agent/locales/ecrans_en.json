@@ -31150,5 +31150,10 @@
 "message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "confidential message from the client to their lawyer, or note of the firm: it is not produced as evidence",
 "information personnelle sur quelqu’un qui n’est pas partie au contrat": "personal information about someone who is not a party to the contract",
 "remarque destinée à l’avocat, laissée dans l’écrit": "remark meant for the lawyer, left in the document",
-"Retiré de l’écrit : « %s » (%s).": "Removed from the document: “%s” (%s)."
+"Retiré de l’écrit : « %s » (%s).": "Removed from the document: “%s” (%s).",
+"Notes internes gardées au cabinet, que l’IA externe n’a pas lues : %s. Pour une réponse qui en tient compte, choisissez une IA locale.": "Internal notes kept in the firm, not read by the external AI: %s. For an answer that takes them into account, choose a local AI.",
+"Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "Kept in the firm, not read by the external AI: %d internal note(s), %d confidential sentence(s). For an answer that takes them into account, choose a local AI.",
+"Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Your saved instructions and objectives for this case file stayed in the firm: the external AI has not read them.",
+"note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "internal note of the firm: its image is not sent to an external provider, even masked",
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Internal note kept in the firm: the external AI does not read it. Choose a local AI to create a summary of it."
 }

@@ -169,6 +169,12 @@ class DateJuste(unittest.TestCase):
         neuf = L.corriger(t, ['Aucun fait ne se poursuit après un délai de deux mois.'], ['Connu le 2 juin 2026.'])[0]
         self.assertIn('Par lettre du 18 juin 2026', neuf)
 
+    def test_la_marque_a_verifier_du_logiciel_garde_sa_donnee(self):
+        from agent.sortie135 import remarques
+        for dit in ('Dossier RG [À VÉRIFIER : 24/01234].', 'Audience du [À VÉRIFIER : 15 décembre 2026].'):
+            self.assertEqual(remarques(dit), (dit, []))
+        self.assertEqual(remarques('Payer [À VÉRIFIER : montant à confirmer par le client] euros.')[0], 'Payer [À COMPLÉTER : montant] euros.')
+
     def test_date_du_titre(self):
         v = passer('Mme Lambert a été licenciée. ' + self.PHRASE, 'Rédige nos conclusions pour Mme Lambert', [], [{'titre': 'Lettre de licenciement du 18 juin 2026', 'texte': 'Contrat rompu ce jour.'}, {'titre': 'Courriel', 'texte': 'Le 2 juin 2026.'}])
         self.assertNotIn('août 2026', v['texte'])

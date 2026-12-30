@@ -353,6 +353,9 @@ def _merge(parts):
     return out
 
 
+NOTE_GARDEE = 'externe135_note'
+
+
 def build_digest(desk, mid, doc, model=None, deadline=None):
     """Relevé d'une pièce : TOUS les fragments (fragments déjà contrôlés repris tels quels), contrôle de preuve, fusion, conservation
     avec la version du texte et la méthode. Une erreur du fournisseur interrompt la pièce (les fragments faits restent acquis)."""
@@ -363,6 +366,9 @@ def build_digest(desk, mid, doc, model=None, deadline=None):
     if model is None:
         model = Model(routed_config(desk.c, 'attachment_review'))
     name = PurePosixPath(doc['path']).name
+    from .rideau135 import garde
+    if garde(getattr(model, 'cfg', None) or {'provider_type': 'ollama'}, {'path': doc['path'], 'text': doc['text']}):      # 5.6.135 : une note vidée donnerait une fiche vide, gardée même après le retour à une IA locale
+        raise Stop(NOTE_GARDEE)
     frags = []
     chunks = _chunks(doc['text'])
     for n, chunk in enumerate(chunks, 1):
@@ -453,6 +459,12 @@ def build_job(desk, args, model=None):
             budget_hit = True
             break
         except Stop as ex:
+            if str(ex) == NOTE_GARDEE:      # reprise chaque jour, sans limite : la fiche se fera dès qu'une IA locale sera choisie
+                desk.db.execute("UPDATE piece_state5634 SET state='retry_wait',next_retry=?,error=?,updated=? WHERE matter=? AND path=?",
+                                ((datetime.now(timezone.utc) + timedelta(days=1)).isoformat(), NOTE_GARDEE, _now(), mid, path))
+                errors.append({'path': path, 'error': NOTE_GARDEE, 'state': 'retry_wait', 'attempts': 0})
+                desk.db.commit()
+                continue
             row = desk.db.execute('SELECT attempts FROM piece_state5634 WHERE matter=? AND path=?', (mid, path)).fetchone()
             attempts = int(row['attempts'] if row else 0) + 1
             state = 'blocked' if attempts >= MAX_ATTEMPTS else 'retry_wait'

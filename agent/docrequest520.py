@@ -21,6 +21,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 from .common import Stop, clean_path, digest, fold, load_matters, matter_display, under
+from . import rideau135
 
 KINDS = {'auto': 'Laisser l’agent choisir', 'courrier': 'Courrier / lettre', 'courriel': 'Projet de courriel', 'conclusions': 'Conclusions',
          'assignation': 'Assignation / requête', 'mise_en_demeure': 'Mise en demeure', 'contrat': 'Contrat / acte', 'note': 'Note / consultation',
@@ -418,6 +419,7 @@ class _AppelsComptes:
 INTERNES135 = frozenset(('note', 'compte_rendu'))
 
 
+@rideau135.demande
 def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, controle=None, avant_appel=None):
     """5.6.135 (LOI-4) : ``_rediger``, avec les textes de la copie locale, puis le passage obligatoire du verrou commun sur le document fini."""
     from . import fiabilite135 as F135
@@ -425,7 +427,12 @@ def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, 
     doc = _rediger(desk, request, kind, ctx, previous_text, matter_id, legal, controle, avant_appel, lois)
     lus = [{'id': s['id'], 'titre': s['titre'], 'reference': s['reference'], 'texte': s['extrait'], 'url': s.get('url') or '', 'sur': s.get('statut') == 'verifiee'} for s in (legal or {}).get('sources') or []]
     consigne = 'Rédige : %s. %s' % (KINDS.get(kind, kind), request)
-    return F135.document(desk, doc, consigne, F135.pieces_du_contexte(ctx) + ([{'titre': 'Document de départ', 'texte': previous_text}] if previous_text else []), lois + lus, matter_id, kind not in INTERNES135)
+    doc = F135.document(desk, doc, consigne, F135.pieces_du_contexte(ctx) + ([{'titre': 'Document de départ', 'texte': previous_text}] if previous_text else []), lois + lus, matter_id, kind not in INTERNES135)
+    tues = rideau135.lignes()      # ce que l'IA externe n'a pas lu : dans les notes de contrôle, jamais dans le document
+    if tues:
+        relu = doc.get('verrou135') or {'word': True, 'lignes': []}
+        doc['verrou135'] = {**relu, 'lignes': tues + list(relu['lignes'])}
+    return doc
 
 
 def _rediger(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, controle=None, avant_appel=None, lois=()):

@@ -13,6 +13,7 @@ import json
 import re
 
 from .common import Stop, digest, load_matters, matter_display
+from . import rideau135
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS maildraft5613(
  id TEXT PRIMARY KEY, mission TEXT NOT NULL, matter TEXT NOT NULL, instruction TEXT NOT NULL, status TEXT NOT NULL,
@@ -72,6 +73,7 @@ def _mail_model(desk, matter_id='', demande=''):
     return modele(desk, 'mail_drafting', demande, cfg)
 
 
+@rideau135.demande
 def compose(desk, instruction, matter, ctx, controle=None):
     from .cabinet560 import writer_intro
     from .assistant567 import drafting_preferences
@@ -136,7 +138,7 @@ def compose(desk, instruction, matter, ctx, controle=None):
     left = rd.compter(body)
     if rd.reste_a_faire(body):   # objet : ce qui reste à faire (« [À RELIRE : 1 choix] », « [À COMPLÉTER : 1 fait] »)
         subject = rd.mention_objet(left['choix'], left['marqueurs']) + subject
-    faits = draft['a_completer']
+    faits = draft['a_completer'] + [{'quoi': x, 'pourquoi': ''} for x in rideau135.lignes()]   # 5.6.135 : ce que l'IA externe n'a pas lu
     return {'subject': subject, 'body': body,
             'to_complete': [(f['quoi'] + (' — ' + f['pourquoi'] if f.get('pourquoi') else ''))[:300] for f in faits][:40],
             'sources': [str(x)[:20] for x in draft.get('source_ids') or []][:60], 'variantes': draft['variantes'], 'a_completer': faits,

@@ -141,6 +141,12 @@ def corriger(t, a, v):
     from . import travail133 as T, verifs134 as V
     maj, r = t.maj, Q._relu(copy.deepcopy(t.maj['base']['rendu']))      # noqa: SLF001
     avant = r['texte']
+    t.rendu = r
+    try:
+        Q._projet_permis(t, v)      # noqa: SLF001 — 5.6.135 : un projet écrit ici avec les notes internes ne part pas chez une IA externe s'il en livre une
+    except Stop:
+        t.rendu = None
+        raise
     lues = t.pieces(v, len(avant) + sum(len(d['texte']) + len(d['titre']) for d in t.droit))
     if not lues:
         raise Stop('equipe134_sans_piece')

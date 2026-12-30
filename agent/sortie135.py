@@ -151,6 +151,7 @@ _DANS_BLANC = re.compile(r"(\[À COMPL[ÉE]TER : [^\]\n]*?),?\s*(?:chiffr[ée]e?
 _QUEUE_BLANC = re.compile(r"(\[À COMPL[ÉE]TER : [^\]\n]{3,}?)\s*[,;:—–-]\s*(?:\b(?:non|aucune?|si)\b)[^\]\n]*\b(?:pi[èe]ces|dossier|texte lu)\b[^\]\n]*\]", re.I)
 # « [montant à chiffrer par l'avocat, à vérifier] » : un blanc écrit autrement ; le reste de la phrase, souvent une demande, est juste
 _BLANC_LIBRE = re.compile(r"\[(?!À COMPL[ÉE]TER)(?=[^\]\n]*%s(?: %s)?)[^\]\n]*\]" % (_DEMANDER, _A_QUI), re.I)
+_CONSTAT, _A_FAIRE = re.compile(r"\[À V[ÉE]RIFIER : "), re.compile(r"%s|%s" % (_DEMANDER, _A_QUI), re.I)
 _DEMANDE = re.compile(r"^\W*(?:(?:\d+[.)]|[a-z][.)])\s*)?(?:de )?(?:condamner|d[ée]bouter|juger|dire|ordonner|fixer|constater|prononcer|rejeter|d[ée]clarer|allouer)\b|\b(?:demande|sollicite|r[ée]clame|condamnation)\b", re.I)
 # « il n'est pas établi dans les pièces que l'absence ait désorganisé le magasin » : un argument ; seule la mention de notre dossier part
 _PAS_ETABLI = re.compile(r"(\bil n[’']est pas (?:[ée]tabli|d[ée]montr[ée]|prouv[ée]|justifi[ée])) (?:dans les pi[èe]ces(?: (?:du dossier|fournies|lues|jointes))?|au dossier|dans (?:le|notre) dossier)(?= qu)", re.I)
@@ -178,7 +179,8 @@ def remarques(texte, consigne=''):
         return texte, []
     texte = _DANS_BLANC.sub(lambda m: m[1].rstrip(' ,') + ']', texte)
     texte = _PAS_ETABLI.sub(r'\1', texte)
-    texte = _BLANC_LIBRE.sub(lambda m: A_COMPLETER % (_quoi(m[0]) if len(m[0]) < 160 else 'point à préciser'), texte)
+    # « [À VÉRIFIER : 24/01234] » : la marque du logiciel lui-même ; l'effacer ferait perdre la donnée relevée
+    texte = _BLANC_LIBRE.sub(lambda m: m[0] if _CONSTAT.match(m[0]) and not _A_FAIRE.search(m[0][13:]) else A_COMPLETER % (_quoi(m[0]) if len(m[0]) < 160 else 'point à préciser'), texte)
     texte = _QUEUE_BLANC.sub(lambda m: m[1].rstrip(' ,;:—–-') + ']', texte)
     partis = []
 

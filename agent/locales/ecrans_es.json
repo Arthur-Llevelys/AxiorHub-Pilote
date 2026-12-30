@@ -31150,5 +31150,10 @@
 "message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "mensaje confidencial del cliente a su abogado, o nota del despacho: no se aporta como prueba",
 "information personnelle sur quelqu’un qui n’est pas partie au contrat": "información personal sobre alguien que no es parte del contrato",
 "remarque destinée à l’avocat, laissée dans l’écrit": "observación destinada al abogado, dejada en el escrito",
-"Retiré de l’écrit : « %s » (%s).": "Retirado del escrito: «%s» (%s)."
+"Retiré de l’écrit : « %s » (%s).": "Retirado del escrito: «%s» (%s).",
+"Notes internes gardées au cabinet, que l’IA externe n’a pas lues : %s. Pour une réponse qui en tient compte, choisissez une IA locale.": "Notas internas conservadas en el despacho, que la IA externa no ha leído: %s. Para una respuesta que las tenga en cuenta, elija una IA local.",
+"Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "Conservado en el despacho, no leído por la IA externa: %d nota(s) interna(s), %d frase(s) confidencial(es). Para una respuesta que las tenga en cuenta, elija una IA local.",
+"Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Sus instrucciones y objetivos guardados para este expediente se han quedado en el despacho: la IA externa no los ha leído.",
+"note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "nota interna del despacho: su imagen no se envía a un proveedor externo, ni siquiera enmascarada",
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Nota interna conservada en el despacho: la IA externa no la lee. Elija una IA local para obtener una ficha."
 }

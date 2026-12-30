@@ -107,11 +107,19 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - Le coût estimé est annoncé avant de commencer. Le plafond est vérifié avant chaque envoi ; s'il est atteint, le travail s'arrête et aucun texte non contrôlé n'est rendu.
 - **Vos notes confidentielles restent au cabinet.** Une IA locale les trie d'abord ; sans IA locale, elles restent toutes ici. Un dernier contrôle bloque tout message qui en contiendrait une phrase. Ce qui a été gardé vous est montré.
 - Un travail confié à une IA locale reste local : il ne passe plus à un service externe en secours.
-- Le travail confié à une équipe d'agents garde son fonctionnement précédent.
 
 ## Un bouton de moins
 
 - « Prendre en charge » disparaît des réponses de l'assistant : le travail se faisait déjà sans ce clic.
+
+## Vos notes internes restent au cabinet
+
+Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envoi à une IA externe : réponse rapide, équipe d'agents, projet de courriel, document demandé, fiche de pièce, image.
+
+- **Le contenu d'une note interne ne part pas.** L'IA externe sait seulement qu'une note existe, pour ne pas conclure qu'un élément est absent du dossier.
+- **Une phrase confiée par le client dans un courriel est retirée** (« je ne peux pas dépasser… », « ne le leur dites pas »). Le reste du courriel est lu.
+- **Vous voyez ce qui a été gardé**, sous la réponse ou dans les points à relire. Pour une réponse qui en tient compte, choisissez une IA locale.
+- Ce tri est fait par le logiciel, sans IA. Une formulation inhabituelle peut lui échapper : pour un dossier sensible, gardez une IA locale.
 
 ## Les premiers réflexes juridiques validés par un avocat
 

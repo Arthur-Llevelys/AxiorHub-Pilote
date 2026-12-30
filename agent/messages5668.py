@@ -25,6 +25,8 @@ MESSAGES = {
     'budget_fournisseur_non_configure': 'Plafonds du fournisseur d’IA externe non renseignés (Paramètres › IA).',
     'tarif_fournisseur_non_renseigne': 'Tarifs du fournisseur d’IA externe non renseignés (Paramètres › IA).',
     'politique_externe_contexte_trop_long': 'Demande trop volumineuse pour être confiée à l’IA externe (taille maximale réglée dans « IA externe sûre »).',
+    'externe135_note': 'Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.',
+    'externe135_confidence': 'Je n’ai rien envoyé à l’IA externe : votre demande contient, dans la même phrase, une information confidentielle. Écrivez-la dans une phrase à part (elle restera au cabinet), ou choisissez une IA locale.',
     'politique_externe_dossier_exclu': 'Dossier réservé au modèle local : l’IA externe n’est pas utilisée pour lui.',
     'politique_externe_contexte_non_identifie': 'Dossier non identifié : l’IA externe n’est pas utilisée tant que le dossier n’est pas établi.',
     'ocr_qualite_insuffisante': 'Scan de qualité insuffisante : la lecture automatique est trop incertaine (rescannez la pièce ou joignez sa version texte).',

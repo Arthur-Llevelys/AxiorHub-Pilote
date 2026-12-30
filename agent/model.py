@@ -1267,6 +1267,7 @@ class Model:
         else:
             if self.cfg.get('browser_pin109'):   # 5.6.109 (lot O, G24) : fournisseur externe choisi pour le navigateur : même verrou
                 from .navigateur56109 import verifier_externe;verifier_externe(self)
+            from .rideau135 import messages as _rideau135;messages=_rideau135(messages)   # 5.6.135 : notes internes et phrases confiées : elles restent au cabinet, quelle que soit la fonction qui envoie
             from .externe135 import verifier_sortie as _sortie135;_sortie135(messages)   # 5.6.135 : travail complet : une IA locale reste locale ; une phrase gardée au cabinet ne part pas
             from .policy567 import check_external
             check_external(self.cfg,payload=getattr(self,'_external_context',None),messages=messages)

@@ -31150,5 +31150,10 @@
 "message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "vertrauliche Nachricht des Mandanten an seinen Anwalt oder Notiz der Kanzlei: wird nicht vorgelegt",
 "information personnelle sur quelqu’un qui n’est pas partie au contrat": "persönliche Information über jemanden, der nicht Vertragspartei ist",
 "remarque destinée à l’avocat, laissée dans l’écrit": "für den Anwalt bestimmte Bemerkung, im Schriftstück verblieben",
-"Retiré de l’écrit : « %s » (%s).": "Aus dem Schriftstück entfernt: „%s“ (%s)."
+"Retiré de l’écrit : « %s » (%s).": "Aus dem Schriftstück entfernt: „%s“ (%s).",
+"Notes internes gardées au cabinet, que l’IA externe n’a pas lues : %s. Pour une réponse qui en tient compte, choisissez une IA locale.": "Interne Notizen, die in der Kanzlei geblieben sind und von der externen KI nicht gelesen wurden: %s. Für eine Antwort, die sie berücksichtigt, wählen Sie eine lokale KI.",
+"Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "In der Kanzlei geblieben, von der externen KI nicht gelesen: %d interne Notiz(en), %d vertrauliche(r) Satz/Sätze. Für eine Antwort, die sie berücksichtigt, wählen Sie eine lokale KI.",
+"Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Ihre für diese Akte gespeicherten Anweisungen und Ziele sind in der Kanzlei geblieben: Die externe KI hat sie nicht gelesen.",
+"note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "interne Notiz der Kanzlei: Ihr Bild wird nicht an einen externen Anbieter gesendet, auch nicht maskiert",
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Interne Notiz, die in der Kanzlei bleibt: Die externe KI liest sie nicht. Wählen Sie eine lokale KI, um daraus ein Blatt zu erstellen."
 }
