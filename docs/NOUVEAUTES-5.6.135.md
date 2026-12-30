@@ -87,6 +87,23 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - L'estimation vient des durées observées sur votre installation avec la même IA. La première fois, c'est la durée prévue, dite « première estimation » ; si elle est inconnue, seul le temps écoulé s'affiche.
 - Un travail plus long que d'habitude est annoncé comme tel. Seules des durées sont gardées : ni question, ni dossier, ni nom.
 
+## Vos actes de recouvrement ont enfin tous les contrôles
+
+- « Rédige la mise en demeure de payer la facture » était traité comme une simple question, à cause du mot « facture ». Un acte, un contrat ou une lettre demandés dans un dossier passent maintenant toujours par le travail complet : recherche des pièges, textes lus, contrôle point par point.
+- L'IA que vous choisissez pour une question fait aussi le travail de fond que cette question lance.
+
+## Le travail complet avec une IA externe
+
+- **Mêmes étapes et mêmes contrôles qu'avec une IA locale**, si vous fixez une dépense maximale par travail dans Paramètres › Intelligence juridique. Sans montant, aucun travail complet ne part vers un service payant.
+- Le coût estimé est annoncé avant de commencer. Le plafond est vérifié avant chaque envoi ; s'il est atteint, le travail s'arrête et aucun texte non contrôlé n'est rendu.
+- **Vos notes confidentielles restent au cabinet.** Une IA locale les trie d'abord ; sans IA locale, elles restent toutes ici. Un dernier contrôle bloque tout message qui en contiendrait une phrase. Ce qui a été gardé vous est montré.
+- Un travail confié à une IA locale reste local : il ne passe plus à un service externe en secours.
+- Le travail confié à une équipe d'agents garde son fonctionnement précédent.
+
+## Un bouton de moins
+
+- « Prendre en charge » disparaît des réponses de l'assistant : le travail se faisait déjà sans ce clic.
+
 ## Limites connues
 
 - Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.

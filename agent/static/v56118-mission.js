@@ -25,7 +25,7 @@
   }
   function blocAccord(m, a) {
     const box = el('section', undefined, 'n56118-accord'); box.dataset.accord56118Mission = m.id; box.setAttribute('aria-label', 'Accord de mission');
-    const acc = a.accord, prop = a.proposition, vivant = acc && (acc.etat === 'active' || acc.etat === 'suspendue');
+    const acc = a.accord, vivant = acc && (acc.etat === 'active' || acc.etat === 'suspendue');
     if (vivant) {
       box.dataset.etat = acc.etat;
       const ligne = el('p', undefined, 'n56118-tete'); ligne.append(el('strong', acc.libelle, 'n56118-etat'), el('span', acc.phrase, 'n56118-phrase')); box.append(ligne);
@@ -40,12 +40,6 @@
         p.append(' ', oui, ' ', non); box.append(p);
       });
       box.append(actions, detail(acc.detail));
-    } else if (prop) {
-      const ligne = el('p', undefined, 'n56118-tete'); ligne.append(el('span', prop.phrase, 'n56118-phrase'));
-      const b = bouton('Prendre en charge', 'prendre'); b.dataset.empreinte = prop.empreinte; b.dataset.mission = prop.mission;
-      ligne.append(' ', b); box.append(ligne);
-      if (acc) box.append(el('p', acc.libelle, 'n56118-etat-precedent'));
-      box.append(detail(prop.detail));
     } else if (acc) {
       box.dataset.etat = acc.etat; box.append(el('p', acc.libelle + ' · ' + acc.phrase, 'n56118-etat-precedent'));
     }
@@ -96,7 +90,7 @@
   }
   window.AX56118mission = {
     accord(m, c) {
-      if (m && m.id && m.accord56118) c.append(blocAccord(m, m.accord56118));
+      if (m && m.id && m.accord56118?.accord) c.append(blocAccord(m, m.accord56118));   // 5.6.135 : plus de bouton « Prendre en charge » : le travail se fait sans lui
       if (m && m.id && m.delegation56118 && (m.delegation56118.etapes || []).length) c.append(blocDelegation(m.delegation56118));
     },
     echanges(m, c) { if (m && m.id && m.echanges56118 && (m.echanges56118.nombre || m.accord56118)) c.append(blocEchanges(m.echanges56118)); },

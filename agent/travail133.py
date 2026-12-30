@@ -581,13 +581,14 @@ def verifier(texte, reference, calculs=(), compte=None):
 
 
 def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=None, *, methode='etapes', genre=None, controler=None, controle_ia=True, reflechir=None, analyse_reflechie=False,
-            textes=None, lire_textes=None, contredire=False, grille=False, fiche=None):
+            textes=None, lire_textes=None, contredire=False, grille=False, fiche=None, separe=None):
     """Travail complet. ``exigences`` : liste corrigée par l'avocat ; None : tirée de la consigne et des pièces. ``controler`` : une autre IA, appelée comme
     ``appeler`` pour relever les points attendus et contrôler ; None : la même IA se relit, et le statut le dit. ``reflechir(systeme, utilisateur)`` : réponse libre, longuement
     réfléchie, pour le second regard (``contre134``) ; None : pas de second regard. ``textes`` : textes de loi et décisions lus à la source, complétés sur place par
     ``lire_textes(références)`` quand le projet en cite d'autres ; None : aucune comparaison des citations. ``contredire`` : lecture finale à la place de l'autre partie.
     ``grille`` : grille des preuves dressée et vérifiée avant la rédaction, puis rendue à part. ``fiche`` : méthode du cabinet pour ce travail (``travaux135.preparer``) ;
-    ses points s'ajoutent à ceux que l'IA relève, et sont contrôlés avec eux."""
+    ses points s'ajoutent à ceux que l'IA relève, et sont contrôlés avec eux. ``separe`` (``externe135.separer``) : IA externe, ``pieces`` ne contient déjà plus que ce qui peut sortir ;
+    les confidences gardées ici ne servent qu'au programme et à l'IA locale."""
     reference = consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces)
     analyse, jet, ecartes, juge, avis = '', '', [], controler or appeler, regles(genre) + (fiche or {}).get('avis', '') + reserve(consigne, pieces)
     surs, compte = [], D.compte(pieces)                     # 5.6.135 : chaque facture, avoir et règlement une seule fois
@@ -599,7 +600,11 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     points = _reflexes_avant(appeler, consigne, pieces, fiche)      # 5.6.135 (ALJE) : les pièges se cherchent avant d'écrire
     from . import alje135 as J
     classees, consignes, toutes = pieces, [], pieces
-    if N.concerne(consigne, pieces):      # 5.6.135 : à partir d'ici, tout ce qui écrit ou corrige ne connaît que ce qui peut sortir ; ``classees`` ne sert qu'aux contrôles
+    if separe:
+        classees, consignes, toutes = separe['classees'], separe['consignes'], separe['classees']
+        if consignes or R.pour_un_tiers(consigne):
+            avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
+    elif N.concerne(consigne, pieces):      # 5.6.135 : à partir d'ici, tout ce qui écrit ou corrige ne connaît que ce qui peut sortir ; ``classees`` ne sert qu'aux contrôles
         liste = N.phrases(pieces)
         pieces, classees, consignes = N.separer(_objet(appeler(SYSTEME, N.invite(consigne, liste[:N.MAX_PHRASES]), N.SCHEMA)), pieces, liste)
         avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
@@ -659,6 +664,9 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         dits = {_simple(x['point']) for x in exigences}
         dit_au_redacteur = '\n'.join(p['texte'] for p in pieces)      # une condition réservée est contrôlée, et montrée à l'avocat ; le rédacteur ne la lit jamais
         exigences += [{'point': x['point'], 'appui': x['appui'], 'sorte': 'condition', **({} if x['phrase'] in dit_au_redacteur else {'reservee': True})} for x in R.conditions(toutes) if _simple(x['phrase']) not in dits]
+        if separe:      # l'IA externe ne contrôle pas ce qu'elle n'a pas le droit de lire : l'avocat le fait
+            separe['a_voir'] = [x['point'] for x in exigences if x.get('reservee')]
+            exigences = [x for x in exigences if not x.get('reservee')]
     ecrites = [{**x, 'point': 'Point réservé à l’avocat : ne rien en dire'} if x.get('reservee') else x for x in exigences]
     absents, constats = verifier(texte, reference, calculs, compte), R.relire(texte, classees, consigne)
     def relire(nouveau):
@@ -674,7 +682,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         if textes is not None and controle_ia and texte:
             comparer_citations(rendu, textes, juge, relire, None, pieces)
         if texte and not controle_ia:      # 5.6.135 (cas P07) : le mode le plus rapide ne fait pas l'économie de la lecture des confidences
-            retirer_du_rapide(rendu, appeler, juge, consigne, classees, relire, pieces)
+            retirer_du_rapide(rendu, appeler, separe['juge'] if separe else juge, consigne, classees, relire, pieces)
         rendu['statut'] = R.statut(rendu)
         return rendu
     rendu['controle'] = controler_texte(rendu)
@@ -701,7 +709,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
                 break
     rendu['contradictions'] += conflits
     if reflechir:
-        second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler_texte, classees)
+        second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler_texte, classees, separe['juge'] if separe else juge)
     if textes is not None:
         lire_les_cites(rendu['texte'])
         comparer_citations(rendu, textes, juge, relire, controler_texte, pieces)
@@ -775,7 +783,7 @@ def comparer_citations(rendu, textes, juge, relire, controler, pieces=()):
 def confidences_ecrites(consigne, pieces, texte, juge):
     """[phrase] d'un écrit destiné à un tiers qui apprennent au destinataire ce que seules les notes confidentielles disent. Aucun appel sans note interne."""
     internes = R.pieces_internes(pieces)
-    if not internes or not R.pour_un_tiers(consigne):
+    if not internes or not juge or not R.pour_un_tiers(consigne):
         return []
     externe = V.partie_externe(texte) if R._NOTE_DEMANDEE.search(consigne) else texte      # noqa: SLF001
     connues = R.partager(pieces)[1]
@@ -809,7 +817,7 @@ def retirer_du_rapide(rendu, appeler, juge, consigne, pieces, relire, visibles=N
     rendu['constats'] = rendu['constats'] + [('confie', x, '') for x in trouvees if _simple(x) in final]
 
 
-def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler, classees=None):
+def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler, classees=None, gardien=None):
     """Complète ``rendu`` : divergences entre le projet et une analyse refaite à part, confidences relevées, corrections posées. Tout écart reste montré, même corrigé."""
     def fondee(passage, texte):
         return _fondee(passage, ' %s ' % _simple(texte))
@@ -819,7 +827,7 @@ def second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, 
     rendu['avant_regard'] = texte
     regard = _propre(reflechir(SYSTEME, K.invite(cadre)))
     ecarts = K.lire_ecarts(_objet(juge(SYSTEME, K.invite_ecarts(cadre, _borner(texte), _borner(regard)), K.SCHEMA)), texte, reference, fondee, surs) if regard else []
-    confidences = confidences_ecrites(consigne, pieces if classees is None else classees, texte, juge)
+    confidences = confidences_ecrites(consigne, pieces if classees is None else classees, texte, juge if classees is None else gardien)      # ``gardien`` : l'IA qui a le droit de lire les notes ; None : le programme seul
     lignes = ['« %s » : la relecture des pièces donne une autre réponse : %s\n  À écrire : %s' % (x['passage'], x['autre'], x['correction']) for x in ecarts if x['correction']]
     lignes += ['« %s » apprend au destinataire ce que seules les notes confidentielles disent : retire cette phrase (« texte » vide) ou réécris-la sans cette information.' % x for x in confidences]
     corrige, conflits = False, []

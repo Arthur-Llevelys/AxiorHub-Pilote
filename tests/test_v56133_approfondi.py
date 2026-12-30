@@ -22,6 +22,14 @@ class Comprendre(unittest.TestCase):
                   'Relis ce contrat et signale les clauses à modifier', 'Fais-moi une note sur la prescription', 'Quel est le loyer ? Je veux un travail complet.',
                   'Peut-il lui imposer cette mutation d’après son contrat et l’accord d’entreprise, et la date d’effet annoncée est-elle tenable ? Signale ce qui manque pour conclure.'):
             self.assertTrue(A.demande(q), q)
+        # 5.6.135 : un mot de facturation ou d'agenda dans un acte ne le prive plus du travail complet
+        for q in ('Rédige la mise en demeure de payer la facture impayée', 'Rédige une assignation en paiement de factures', 'Prépare la requête en injonction de payer pour la facture n° 12',
+                  'Rédige un protocole transactionnel sur la facture contestée', 'Rédige une lettre à la société X pour contester sa facture du 3 mars 2026', 'Prépare les conclusions en réponse, avec les factures en pièces',
+                  'Rédige le bail et le rappel des obligations du preneur', 'Rédige-moi un projet de contrat de prestation avec facturation mensuelle', 'Rédige une lettre à mon confrère au sujet de la tâche confiée au salarié'):
+            self.assertTrue(A.demande(q), q)
+        for q in ('Rédige une lettre de relance pour la facture du client', 'Prépare la facture du mois pour ce dossier', 'Prépare un rappel de rendez-vous pour le client', 'Rédige un courriel au client pour lui expliquer la procédure',
+                  'Ne rédige pas la mise en demeure pour la facture'):
+            self.assertFalse(A.demande(q), q)
         for q in ('Quel est le montant du loyer ?', 'Bonjour', '', 'Résume le bail, réponse rapide', 'Prépare un rendez-vous avec le client mardi', 'Ne rédige rien',
                   'Prépare une relance de la facture impayée du client', 'Rédige un courriel à mon confrère pour le renvoi', 'Réponds à ce courriel en acceptant la date'):
             self.assertFalse(A.demande(q), q)
@@ -159,7 +167,10 @@ class Discussion(t48.Base):
     def test_ia_externe_ou_reglage_eteint_parcours_habituel(self):
         q = 'Rédige la mise en demeure à envoyer au locataire'
         with patch('agent.moteur56118.est_local', return_value=False):
-            self.assertEqual(self.fil(self.poser(q)), ['réponse habituelle'])
+            reponse = self.fil(self.poser(q))
+        # 5.6.135 : sans plafond de dépense, le parcours habituel, avec une phrase qui dit comment ouvrir le travail complet
+        from agent.externe135 import MESSAGES
+        self.assertEqual(reponse, ['réponse habituelle\n\n' + MESSAGES['sans_plafond']])
         self.d.setting(A.ACTIF, False)
         self.assertEqual(self.fil(self.poser(q)), ['réponse habituelle'])
         self.assertIsNone(self.travail())

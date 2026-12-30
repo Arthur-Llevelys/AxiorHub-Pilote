@@ -1,6 +1,6 @@
 {
 "_": "AxiorHub 5.6.122 (lot PT3) : inventaire des réglages de Paramètres (rubrique, nom du champ, section, libellé, aide, niveau). Régénéré par scripts/reglages-inventaire.py ; un test vérifie qu’aucun réglage affiché n’en est absent.",
-"total": 1065,
+"total": 1066,
 "sans_aide": 0,
 "reglages": [
 {
@@ -4865,6 +4865,14 @@
 "section": "Intelligence juridique et performances",
 "libelle": "Automatique",
 "aide": "Le réglage essayé pour votre IA. Environ 7 minutes avec votre IA.",
+"niveau": "avance"
+},
+{
+"rubrique": "ia",
+"nom": "plafond",
+"section": "Intelligence juridique et performances",
+"libelle": "Travaux complets avec une IA externe : dépense maximale par travail (dollars)",
+"aide": "Vide : aucun travail complet ne part vers une IA externe payante. Avec un montant (200 au plus), le coût est annoncé avant de commencer et vérifié avant chaque envoi. Vos notes confidentielles restent au cabinet : une IA locale les trie d’abord.",
 "niveau": "avance"
 },
 {

@@ -1267,6 +1267,7 @@ class Model:
         else:
             if self.cfg.get('browser_pin109'):   # 5.6.109 (lot O, G24) : fournisseur externe choisi pour le navigateur : même verrou
                 from .navigateur56109 import verifier_externe;verifier_externe(self)
+            from .externe135 import verifier_sortie as _sortie135;_sortie135(messages)   # 5.6.135 : travail complet : une IA locale reste locale ; une phrase gardée au cabinet ne part pas
             from .policy567 import check_external
             check_external(self.cfg,payload=getattr(self,'_external_context',None),messages=messages)
             from .pieces56121 import garde_envoi as _pieces56121   # 5.6.121 (lot PS, PS1) : aucun contenu brut de pièce ; pièces déclarées préparées ; liste pour le relevé

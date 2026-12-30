@@ -64,6 +64,14 @@ def _accord(banc, mission):
         return dict(row) if row else None
 
 
+def _prendre(banc, mission):
+    """Accord enregistré par le serveur, comme pour une mission d'une version précédente."""
+    from agent import accord56118 as A
+    with banc.desk() as d:
+        acteur = tuple(d.db.execute('SELECT owner FROM missions_v567 WHERE id=?', (mission,)).fetchone()) + ('administrateur',)
+        A.prendre_en_charge(d, acteur, mission, A.empreinte(A.contenu_proposition(d, A._mission(d, acteur, mission))), 'cle-parcours-p118i-0001')      # noqa: SLF001
+
+
 def _cliquer(p, action):
     with p.expect_response(lambda r: '/m56118/accord/' + action in r.url) as rep:
         p.locator('#mission115-detail [data-accord56118="%s"]' % action).first.click()
@@ -108,17 +116,9 @@ def p118i_accord_echanges(banc, s):
     p.route('**/api440/m5680/passages', lambda route: route.fulfill(status=200, content_type='application/json', body='{"passages": []}'))
     p.set_viewport_size({'width': 1920, 'height': 1080})
     s.aller('/missions#mission-' + mission)
-    p.wait_for_selector('#mission115-detail .n56118-accord', timeout=15000)
+    p.wait_for_selector('#mission115-detail .n56118-ligne', timeout=15000)
     carte = p.locator('#mission115-detail')
-    texte = carte.inner_text()
-    verifier('Je prépare les documents et les brouillons pour le dossier %s' % dossier in texte, 'phrase de l’accord absente : %r' % texte[:600])
-    verifier(carte.locator('[data-accord56118="prendre"]').count() == 1, '« Prendre en charge » absent')
-    detail = carte.locator('.n56118-detail').first
-    verifier(not detail.evaluate('d => d.open'), 'détail de l’accord déplié par défaut')
-    detail.locator('summary').click()
-    vu = detail.inner_text()
-    for titre in ('Opérations', 'Sources', 'Sites exacts', 'Fichiers', 'Destination des productions', 'Budget', 'Expiration'):
-        verifier(titre in vu, '« %s » absent du détail de l’accord : %r' % (titre, vu[:500]))
+    verifier('Prendre en charge' not in carte.inner_text(), '« Prendre en charge » est revenu dans la carte')      # 5.6.135 : le travail se fait sans ce clic
     ligne = carte.locator('.n56118-ligne').inner_text()
     for morceau in ('Échanges réellement effectués', 'Modèle local', '2 registres consultés', '1 échange incertain'):
         verifier(morceau in ligne, '« %s » absent de la ligne des échanges : %r' % (morceau, ligne))
@@ -126,11 +126,19 @@ def p118i_accord_echanges(banc, s):
     s.capture(sortie / 'P118i-proposition-1920.png')
     s.propre('Proposition d’accord et ligne des échanges (1920 × 1080)')
 
-    _cliquer(p, 'prendre')
+    _prendre(banc, mission)
+    s.aller('/missions#mission-' + mission)
+    p.reload()
     p.wait_for_selector('#mission115-detail .n56118-accord[data-etat="active"]', timeout=10000)
     a = _attendre(lambda: _accord(banc, mission), 'accord enregistré')
     verifier(a['etat'] == 'active' and a['phrase'].startswith('Je prépare'), 'accord enregistré inattendu : %s' % a)
     verifier('Accord actif' in carte.inner_text(), 'état « Accord actif » non affiché')
+    detail = carte.locator('.n56118-detail').first
+    verifier(not detail.evaluate('d => d.open'), 'détail de l’accord déplié par défaut')
+    detail.locator('summary').click()
+    vu = detail.inner_text()
+    for titre in ('Opérations', 'Sources', 'Sites exacts', 'Fichiers', 'Destination des productions', 'Budget', 'Expiration'):
+        verifier(titre in vu, '« %s » absent du détail de l’accord : %r' % (titre, vu[:500]))
     # 5.6.118 (lot L) : UNE paire Pause / Reprendre sur la carte (pied de la mission), qui agit sur l'accord et sur la mission ; le bloc de
     # l'accord ne garde que « Arrêter l'accord ». L'état affiché ensuite est celui relu par le serveur (et en base).
     verifier(carte.locator('.n56118-accord [data-accord56118="pause"], .n56118-accord [data-accord56118="reprendre"]').count() == 0,

@@ -102,7 +102,7 @@
    "contredit": "prescription (biennale|de (deux|2) ans)|\\bl? ?\\.? ?218-2",
    "verifier": [
     "La qualité de commerçant ou de professionnel des deux parties est prouvée.",
-    "La date d'échéance de chaque facture est relevée sur la facture elle-même.",
+    "L’exigibilité de chaque somme est vérifiée en rapprochant contrat, conditions de règlement, exécution et facture ; la facture n’est pas utilisée isolément pour fixer une échéance contestée.",
     "Le contrat et les conditions générales ont été lus pour y chercher une clause de prescription."
    ],
    "fiches": [
@@ -125,7 +125,7 @@
    "conditions": [
     "Le délai pour agir est en cours, proche de son terme ou peut-être expiré.",
     "Les seules démarches accomplies ou demandées sont des lettres, relances, factures ou mises en demeure envoyées par le créancier.",
-    "Le débiteur n'a pas reconnu la dette et aucune demande en justice ni mesure d'exécution n'est datée dans le délai."
+    "Le débiteur n'a pas reconnu la dette et aucune demande en justice, mesure conservatoire prise en application du Code des procédures civiles d’exécution ou acte d’exécution forcée n'est datée dans le délai."
    ],
    "exceptions": [
     "Le débiteur a reconnu la dette, même par un écrit ou un comportement non équivoque : la prescription est interrompue (article 2240 du Code civil).",
@@ -133,7 +133,7 @@
     "Contrat ajoutant une cause d'interruption : possible par accord des parties, mais pas avec un consommateur (articles 2254 du Code civil et L. 218-1 du Code de la consommation), ni pour les loyers et sommes périodiques.",
     "Accord des parties pour une médiation ou une conciliation après la naissance du litige : la prescription est suspendue (article 2238 du Code civil).",
     "Demande en justice dirigée contre une autre personne ou portant sur une autre créance : effet interruptif limité, jurisprudence à vérifier.",
-    "Saisie annulée ou caduque : son effet interruptif est à vérifier (jurisprudence)."
+    "Saisie annulée ou caduque : son effet interruptif est à vérifier. Ne pas confondre avec la mainlevée fondée sur L512-1 du Code des procédures civiles d’exécution : elle n’a pas d’effet rétroactif et la mesure conserve son effet interruptif."
    ],
    "regle": "La prescription est interrompue par la reconnaissance du droit par le débiteur, par la demande en justice, même en référé ou devant un juge incompétent, et par une mesure conservatoire ou un acte d'exécution forcée. La mise en demeure ne figure pas parmi ces causes.",
    "articles": [
@@ -154,7 +154,7 @@
      "2254"
     ]
    ],
-   "conduite": "Ne pas écrire que la mise en demeure interrompt le délai. Calculer la date limite et proposer l'acte qui interrompt vraiment : assignation, référé, saisie conservatoire autorisée, ou reconnaissance de dette datée et signée. Rappeler que l'interruption est non avenue en cas de désistement, de péremption ou de rejet définitif (article 2243 du Code civil). L'effet d'une requête en injonction de payer avant sa signification relève de la jurisprudence, à vérifier.",
+   "conduite": "Ne pas écrire que la mise en demeure interrompt le délai. Calculer la date limite et proposer l'acte qui interrompt vraiment : assignation, référé, mesure conservatoire effectivement pratiquée conformément au Code des procédures civiles d’exécution, ou reconnaissance de dette datée et signée. Rappeler que l'interruption est non avenue en cas de désistement, de péremption ou de rejet définitif (article 2243 du Code civil). L'effet d'une requête en injonction de payer avant sa signification relève de la jurisprudence, à vérifier.",
    "doute": "Demander la date d'exigibilité, la liste datée des démarches déjà faites, et si le débiteur a payé un acompte ou écrit qu'il devait la somme.",
    "contredit": "(mise en demeure|relance|lettre|courrier|recommande\\w*|factur\\w*|courriel|mail)[^.]{0,80}(interromp\\w*|interrupt\\w*|repartir (le delai|a zero)|arreter (le delai|la prescription)|gagner du temps)|(interromp\\w*|interrupt\\w*|arreter la prescription)[^.]{0,80}(mise en demeure|relance|lettre|courrier|recommande\\w*)",
    "bloque": true,
@@ -236,7 +236,7 @@
     "Caution personne physique non informée : les paiements du débiteur s'imputent d'abord sur le principal (articles 2302 et 2303 du Code civil).",
     "Somme versée pour une autre cause (salaire, indemnité de fin de contrat, autre contrat) : elle ne se déduit pas de celle qui est réclamée."
    ],
-   "regle": "Celui qui réclame l'exécution d'une obligation doit la prouver, et celui qui se prétend libéré doit justifier le paiement. Le débiteur de plusieurs dettes peut indiquer celle qu'il paie ; à défaut, le paiement s'impute d'abord sur les dettes échues, puis sur celles qu'il avait le plus d'intérêt à acquitter, puis sur la plus ancienne.",
+   "regle": "Celui qui réclame l'exécution d'une obligation doit la prouver, et celui qui se prétend libéré doit justifier le paiement. Le débiteur de plusieurs dettes peut indiquer celle qu'il paie ; à défaut, le paiement s'impute d'abord sur les dettes échues, puis sur celles qu'il avait le plus d'intérêt à acquitter, puis sur la plus ancienne ; toutes choses égales, l’imputation est proportionnelle.",
    "articles": [
     [
      "Code civil",
@@ -251,12 +251,12 @@
      "1343-1"
     ]
    ],
-   "conduite": "Établir un décompte ligne par ligne : facture, date, montant toutes taxes, versement déduit avec sa date, solde. Ne jamais réclamer le montant total des factures quand un versement figure aux pièces. Signaler à l'avocat tout écart entre la somme annoncée par le client et le solde calculé, avant de rédiger.",
+   "conduite": "Établir un décompte ligne par ligne : facture, date, principal, intérêts, accessoires justifiés, versement et date, imputation puis solde. Ne jamais réclamer le montant total des factures quand un versement figure aux pièces. Signaler à l'avocat tout écart entre la somme annoncée par le client et le solde calculé, avant de rédiger.",
    "doute": "Demander le relevé de compte du client, le grand livre et la preuve bancaire des versements ; demander à quelle facture chaque versement se rapporte.",
    "verifier": [
-    "La preuve bancaire de chaque versement déduit est au dossier.",
+    "Un justificatif probant de chaque versement déduit est au dossier.",
     "L'écrit du débiteur désignant la dette payée a été recherché.",
-    "Le solde réclamé est égal aux factures moins tous les versements."
+    "Le solde est rapproché du principal, des intérêts et des accessoires justifiés, après imputation de chaque versement selon le régime applicable."
    ],
    "fiches": [
     "R04",
@@ -355,7 +355,7 @@
    "verifier": [
     "La date de règlement figure sur chaque facture.",
     "Le taux appliqué est celui du contrat ou, à défaut, le taux officiel de chaque semestre.",
-    "L'indemnité est comptée facture par facture, pour les seules factures payées en retard."
+    "L'indemnité est comptée facture par facture, pour les factures échues non réglées à bonne échéance, y compris celles encore impayées."
    ],
    "fiches": [
     "R02",
@@ -645,12 +645,12 @@
     "Une requête en injonction de payer est demandée, envisagée ou déjà accordée au profit du créancier."
    ],
    "exceptions": [
-    "Créance délictuelle, indemnitaire ou dont le montant n'est pas déterminé par le contrat : la voie est fermée.",
+    "Créance délictuelle ou indemnité dont le montant ne peut être déterminé conformément au contrat : la voie n’est pas ouverte sur ce fondement. Ne pas exclure une clause pénale contractuellement déterminable, expressément visée à l’article 1405.",
     "Opposition du débiteur : l'affaire revient devant le tribunal, qui juge toute la demande.",
     "Ordonnance rendue avant le 1er septembre 2026 : le délai de signification est celui de l'ancien texte, six mois.",
-    "Débiteur dans un autre État de l'Union européenne : procédure européenne d'injonction de payer (article 1424-1 du Code de procédure civile)."
+    "Débiteur dans un autre État de l’Union européenne : examiner séparément les conditions d’une injonction de payer européenne, sans la rendre automatiquement obligatoire."
    ],
-   "regle": "L'injonction de payer suppose une créance contractuelle ou statutaire d'un montant déterminé, ou certains effets de commerce. Le juge compétent est, d'ordre public, celui du lieu où demeure le débiteur : toute clause contraire est réputée non écrite. L'ordonnance est non avenue si elle n'est pas signifiée dans les trois mois de sa date.",
+   "regle": "L'injonction de payer suppose une créance contractuelle ou statutaire d'un montant déterminé, ou certains effets de commerce. Le juge compétent est, d'ordre public, celui du lieu où demeure le débiteur ou l’un des débiteurs poursuivis : toute clause contraire est réputée non écrite. L'ordonnance est non avenue si elle n'est pas signifiée dans les trois mois de sa date.",
    "articles": [
     [
      "Code de procédure civile",
@@ -669,7 +669,7 @@
      "1407"
     ]
    ],
-   "conduite": "Adresser la requête au juge du domicile ou du siège du débiteur, même si le contrat désigne un autre tribunal : président du tribunal de commerce entre commerçants, tribunal judiciaire ou juge des contentieux de la protection sinon. Joindre un décompte détaillé, le fondement et le bordereau des pièces. Inscrire à l'agenda la date limite de signification dès réception de l'ordonnance. Signaler toute contestation connue, qui rend l'opposition probable. Pour les ordonnances rendues à partir du 1er septembre 2026, l'exécution n'est possible qu'après deux mois suivant la signification (article 1422 du Code de procédure civile).",
+   "conduite": "Adresser la requête au juge du domicile ou du siège du débiteur, ou de l’un des débiteurs poursuivis, même si le contrat désigne un autre tribunal : président du tribunal de commerce entre commerçants, tribunal judiciaire ou juge des contentieux de la protection sinon. Joindre un décompte détaillé, le fondement et le bordereau des pièces. Inscrire à l'agenda la date limite de signification dès réception de l'ordonnance. Signaler toute contestation connue, qui rend l'opposition probable. Pour les ordonnances rendues à compter du 1er septembre 2026, l’ordonnance ne devient exécutoire qu’après expiration des causes suspensives d’exécution et d’un délai de deux mois depuis sa signification. Contrôler l’avis d’opposition et, devant le tribunal de commerce, l’invitation à consigner, avant de poursuivre l’exécution dans les conditions de l’article 1422.",
    "doute": "Demander l'adresse actuelle du débiteur, sa qualité de commerçant ou non, le contrat ou la commande signés, et la date de l'ordonnance si elle est déjà rendue.",
    "verifier": [
     "La date de l'ordonnance est relevée : avant ou à partir du 1er septembre 2026.",
@@ -699,7 +699,7 @@
    ],
    "exceptions": [
     "Signification non faite à la personne du débiteur : l'opposition reste recevable un mois après le premier acte signifié à personne ou, à défaut, après la première mesure rendant ses biens indisponibles.",
-    "Personne demeurant outre-mer ou à l'étranger : délai augmenté d'un ou deux mois (article 643 du Code de procédure civile).",
+    "Pour une juridiction ayant son siège en France métropolitaine : majorations de l’article 643 selon le lieu où demeure la partie ; ne pas généraliser cette règle à toute juridiction ultramarine.",
     "Injonction de payer européenne : délai et formes propres."
    ],
    "regle": "L'opposition est formée dans le mois qui suit la signification de l'ordonnance, au greffe de la juridiction dont le juge l'a rendue, par déclaration contre récépissé ou lettre recommandée. À peine de nullité, elle mentionne l'adresse du débiteur.",
@@ -721,7 +721,7 @@
      "1422"
     ]
    ],
-   "conduite": "Pour le débiteur : relever la date et le mode de signification, écrire la date limite, former opposition au greffe et non par une lettre au créancier ; prévoir les moyens et les demandes reconventionnelles. L'avocat n'a pas à justifier d'un pouvoir spécial. Pour le créancier : devant le tribunal judiciaire en procédure écrite, constituer avocat dans les quinze jours de la notification de l'opposition, sinon l'instance s'éteint et l'ordonnance devient non avenue (article 1419).",
+   "conduite": "Pour le débiteur : relever la date et le mode de signification, écrire la date limite, former opposition au greffe et non par une lettre au créancier ; prévoir les moyens et les demandes reconventionnelles. L'avocat n'a pas à justifier d'un pouvoir spécial. Pour le créancier : devant le tribunal judiciaire en procédure écrite, constituer avocat dans les quinze jours de la notification de l'opposition, sinon l'instance s'éteint et l'ordonnance devient non avenue (article 1419). Le créancier communique à l’audience l’acte de signification de l’ordonnance ou, en l’absence de signification à personne, l’un des actes visés à l’article 1416, alinéa 2, à peine d’irrecevabilité de ses demandes. Devant le tribunal de commerce, le demandeur consigne les frais de la procédure au plus tard dans les quinze jours de sa demande ; en cas d’opposition, il consigne les frais d’opposition dans les quinze jours prévus par l’invitation du greffe, à peine de caducité de la demande. La caducité prévue par l’article 1425 n’est pas encourue en procédure d’injonction de payer européenne.",
    "doute": "Demander l'acte de signification complet (date, personne qui l'a reçu), l'ordonnance, et la date de toute saisie.",
    "contredit": "\\bappel\\b|lettre au creancier",
    "verifier": [
@@ -751,7 +751,7 @@
    "exceptions": [
     "Litige relatif à une société commerciale, par exemple entre associés ou contre un dirigeant social à ce titre.",
     "Acte de commerce par nature ou par la forme entre toutes personnes, comme une lettre de change.",
-    "Cautionnement commercial : la qualification dépend de l'intérêt de la caution dans l'opération, jurisprudence à vérifier.",
+    "Pour les cautionnements souscrits depuis le 1er janvier 2022, les cautionnements de dettes commerciales sont des actes de commerce entre toutes personnes ; ne pas imposer systématiquement la preuve de l’intérêt personnel de la caution. Examiner séparément les engagements antérieurs.",
     "Procédure collective devant un tribunal des activités économiques, compétent quel que soit le statut du débiteur, sauf certaines professions juridiques réglementées (article 26 de la loi n° 2023-1059 du 20 novembre 2023)."
    ],
    "regle": "Les tribunaux de commerce connaissent des contestations entre commerçants, entre artisans, entre établissements de crédit, de celles relatives aux sociétés commerciales et de celles relatives aux actes de commerce entre toutes personnes. Les autres affaires civiles et commerciales non attribuées à une autre juridiction relèvent du tribunal judiciaire.",
@@ -829,7 +829,7 @@
      "27"
     ]
    ],
-   "conduite": "Proposer le tribunal de commerce du lieu où est établi le défendeur, ou du lieu de livraison ou d'exécution. Vérifier si ce tribunal est devenu un tribunal des activités économiques : la contribution pour la justice économique est alors due, à peine d'irrecevabilité, par les demandeurs privés employant au moins 250 salariés quand les prétentions dépassent 50 000 euros (articles 1 et 2 du décret n° 2024-1225 du 30 décembre 2024).",
+   "conduite": "Proposer le tribunal de commerce du lieu où est établi le défendeur, ou du lieu de livraison ou d'exécution. Vérifier si ce tribunal est devenu un tribunal des activités économiques : examiner la contribution pour la justice économique en contrôlant la demande initiale, le seuil supérieur à 50 000 euros, l’effectif et les exemptions ; elle n’est pas automatiquement due du seul fait de l’effectif et du montant.",
    "doute": "Demander l'extrait du registre du commerce des deux parties, l'effectif du demandeur, le total des demandes et l'objet exact du contrat.",
    "contredit": "tribunal judiciaire",
    "verifier": [
@@ -908,7 +908,7 @@
     "assign\\w*|saisi(r|ne|ssons|t) (du |le |la |un )?(tribunal|juge|conseil|juridiction)|action en justice|poursui\\w*|devant le (tribunal|juge)|attaquer|porter l affaire|au tribunal|tribunal|competen\\w*|refere|expuls\\w*|resili\\w*|renouvel\\w*"
    ],
    "conditions": [
-    "Le litige porte sur un bail commercial, un bail professionnel ou une convention d'occupation précaire en matière commerciale.",
+    "Le litige porte sur un bail commercial. Les baux professionnels et conventions d’occupation précaire en matière commerciale relèvent aussi de la compétence exclusive du tribunal judiciaire, mais leur procédure et leur compétence territoriale doivent être vérifiées sans transposition automatique du statut des baux commerciaux.",
     "Une juridiction doit être saisie ou l'a été."
    ],
    "exceptions": [
@@ -935,7 +935,7 @@
      "761"
     ]
    ],
-   "conduite": "Refuser l'assignation devant le tribunal de commerce, même entre deux sociétés commerciales, et proposer le tribunal judiciaire du lieu des locaux ; en référé, son président. Vérifier si un tribunal judiciaire a été spécialement désigné dans le département pour ces litiges. La compétence étant exclusive, l'avocat est obligatoire quel que soit le montant. Une simple demande en paiement de loyers sans application du statut peut être discutée devant le juge consulaire, jurisprudence à vérifier.",
+   "conduite": "Refuser l'assignation devant le tribunal de commerce, même entre deux sociétés commerciales, et proposer le tribunal judiciaire du lieu des locaux ; en référé, son président. Vérifier si un tribunal judiciaire a été spécialement désigné dans le département pour ces litiges. La compétence étant exclusive, l'avocat est obligatoire quel que soit le montant. Ne pas écarter cette compétence exclusive au seul motif que la demande porte uniquement sur des loyers.",
    "doute": "Demander le bail, l'adresse des locaux et la nature exacte de la demande (loyers, résiliation, renouvellement, prix).",
    "contredit": "tribunal de commerce|tribunal des activites economiques|\\btae\\b|juges? consulaires?|president du tribunal de commerce",
    "bloque": true,
@@ -1120,7 +1120,7 @@
     "Avocat non obligatoire : la constitution et le délai pour constituer ne sont pas exigés.",
     "Vice de forme : la nullité suppose un grief prouvé par l'adversaire et peut être couverte par une régularisation avant toute forclusion (articles 114 et 115)."
    ],
-   "regle": "À peine de nullité, l'assignation mentionne la juridiction, l'objet de la demande, l'identité complète du demandeur (pour une société : forme, dénomination, siège et organe qui la représente légalement), les diligences amiables lorsqu'elles sont obligatoires, les lieu, jour et heure de l'audience, un exposé des moyens en fait et en droit, la liste des pièces dans un bordereau annexé et les modalités de comparution avec l'avertissement au défendeur. Si l'avocat est obligatoire, elle contient aussi la constitution et le délai pour constituer avocat.",
+   "regle": "À peine de nullité, l'assignation mentionne la juridiction, l'objet de la demande, l'identité complète du demandeur (pour une société : forme, dénomination, siège et organe qui la représente légalement), les diligences amiables lorsqu'elles sont obligatoires, les lieu, jour et heure de l'audience, un exposé des moyens en fait et en droit, la liste des pièces dans un bordereau annexé et les modalités de comparution avec l’avertissement au défendeur, incluant le cas échéant les modalités de l’article 472, alinéa 3, pour les instances introduites à compter du 1er octobre 2026. Si l'avocat est obligatoire, elle contient aussi la constitution et le délai pour constituer avocat.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1139,7 +1139,7 @@
      "855"
     ]
    ],
-   "conduite": "Contrôler chaque mention une à une dans le projet. Laisser un espace clairement signalé pour la date d'audience et pour toute donnée absente du dossier (date et lieu de naissance, nationalité, profession, numéro d'immatriculation) : ne jamais l'inventer. Annexer le bordereau des pièces numérotées. Pour les locaux d'habitation ou d'autres matières spéciales, vérifier les mentions et notifications propres.",
+   "conduite": "Contrôler chaque mention une à une dans le projet. Laisser un espace clairement signalé pour la date d'audience et pour toute donnée absente du dossier (date et lieu de naissance, nationalité, profession, numéro d'immatriculation) : ne jamais l'inventer. Annexer le bordereau des pièces numérotées. Pour les instances introduites à compter du 1er octobre 2026, compléter l’avertissement de défaut de comparution par le renvoi prévu à l’article 56, 4°, au troisième alinéa de l’article 472 ; ne pas présenter ce régime comme automatique ni applicable hors de ses conditions et exceptions. Pour les locaux d'habitation ou d'autres matières spéciales, vérifier les mentions et notifications propres.",
    "doute": "Demander l'extrait d'immatriculation ou l'état civil complet du demandeur, la date d'audience obtenue du greffe et le justificatif de la tentative amiable.",
    "verifier": [
     "La date, l'heure et le lieu d'audience viennent du greffe, sinon ils restent en blanc signalé.",
@@ -1172,7 +1172,7 @@
     "Référé, procédure accélérée au fond, jour fixe et cour d'appel : règles propres (par exemple article 481-1 du Code de procédure civile : remise avant la date de l'audience).",
     "Conseil de prud'hommes : saisine par requête."
    ],
-   "regle": "Devant le tribunal judiciaire, la copie de l'assignation doit être remise au greffe au moins quinze jours avant l'audience, sous peine de caducité constatée d'office. Devant le tribunal de commerce, l'assignation est délivrée quinze jours au moins avant l'audience et la remise a lieu au plus tard huit jours avant celle-ci, sous la même sanction.",
+   "regle": "Devant le tribunal judiciaire, la copie de l'assignation doit être remise au greffe au moins quinze jours avant l'audience, sous peine de caducité constatée d'office. Devant le tribunal de commerce, l’assignation est délivrée quinze jours au moins avant l’audience ; la remise a lieu au plus tard huit jours avant celle-ci, à peine de caducité de l’assignation. Ne pas attribuer indistinctement cette sanction aux deux délais.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1214,8 +1214,8 @@
     "Décision du juge de l'exécution : quinze jours à compter de la notification (article R. 121-20 du Code des procédures civiles d'exécution).",
     "Jugement statuant exclusivement sur la compétence : quinze jours, avec saisine du premier président dans ce délai (article 84 du Code de procédure civile).",
     "Décision rendue en matière de sauvegarde, redressement ou liquidation judiciaire : dix jours (article R. 661-3 du Code de commerce).",
-    "Personne demeurant outre-mer : un mois de plus ; à l'étranger : deux mois de plus.",
-    "Décision rendue en dernier ressort : pas d'appel, seulement un pourvoi.",
+    "Pour une juridiction métropolitaine et dans le champ de l’article 643 : majoration d’un mois pour les collectivités énumérées et de deux mois pour l’étranger ; vérifier séparément le régime applicable devant une juridiction ultramarine.",
+    "Décision rendue en dernier ressort : pas d’appel ordinaire ; identifier le recours effectivement ouvert, notamment l’opposition lorsque la décision est rendue par défaut et que le texte l’admet.",
     "Jugement jamais notifié : la partie qui a comparu ne peut plus former de recours principal après deux ans (article 528-1 du Code de procédure civile)."
    ],
    "regle": "Le délai de recours par une voie ordinaire est d'un mois en matière contentieuse et de quinze jours en matière gracieuse ; il est de quinze jours contre une ordonnance de référé. Il court à compter de la notification du jugement, même contre celui qui notifie, et il est augmenté selon le lieu où demeure la partie.",
@@ -1398,7 +1398,7 @@
     "Procédure orale : l'ordre s'apprécie selon les modalités fixées par le juge, jurisprudence à vérifier.",
     "Demander la communication de pièces avant l'exception ne la rend pas irrecevable (article 74 du Code de procédure civile)."
    ],
-   "regle": "Les exceptions de procédure doivent, à peine d'irrecevabilité, être soulevées simultanément et avant toute défense au fond ou fin de non-recevoir, même si la règle invoquée est d'ordre public ; l'exception d'incompétence doit être motivée et désigner la juridiction compétente. Devant le tribunal judiciaire, le juge de la mise en état désigné est seul compétent pour statuer sur les exceptions de procédure et les fins de non-recevoir.",
+   "regle": "Les exceptions de procédure doivent, à peine d'irrecevabilité, être soulevées simultanément et avant toute défense au fond ou fin de non-recevoir, même si la règle invoquée est d'ordre public ; l'exception d'incompétence doit être motivée et désigner la juridiction compétente. Devant le tribunal judiciaire, le juge de la mise en état désigné est seul compétent pour statuer sur les exceptions de procédure et les fins de non-recevoir, sous réserve, pour ces dernières, du renvoi à la formation de jugement dans les conditions du texte.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1417,7 +1417,7 @@
      "123"
     ]
    ],
-   "conduite": "Placer les exceptions en tête des écritures et du dispositif, toutes ensemble, puis les fins de non-recevoir, puis le fond. En procédure écrite avec mise en état, les présenter par conclusions d'incident adressées au juge de la mise en état, distinctes du fond. Ne jamais présenter l'incompétence à titre subsidiaire. Vérifier si des conclusions au fond ont déjà été déposées : l'exception est alors perdue. La prescription ne peut pas être relevée d'office par le juge : la soulever expressément (article 2247 du Code civil).",
+   "conduite": "Placer les exceptions en tête des écritures et du dispositif, toutes ensemble, puis les fins de non-recevoir, puis le fond. En procédure écrite avec mise en état, les présenter par conclusions d'incident adressées au juge de la mise en état, distinctes du fond. Ne jamais présenter l'incompétence à titre subsidiaire. Vérifier si des conclusions au fond ont déjà été déposées : l'exception est alors perdue. Soulever expressément la prescription ; ne pas automatiser une interdiction absolue de relevé d’office sans contrôle des dispositions spéciales applicables.",
    "doute": "Demander toutes les écritures déjà déposées, la désignation éventuelle d'un juge de la mise en état et l'état de la procédure.",
    "contredit": "subsidiair\\w*[^.]{0,60}(incompeten|exception|nullite de l assignation)|(incompeten\\w*|exception\\w*|nullite de l assignation)[^.]{0,60}subsidiair\\w*",
    "bloque": true,
@@ -1722,11 +1722,11 @@
    ],
    "exceptions": [
     "Créance née régulièrement après le jugement pour les besoins de la procédure ou en contrepartie d'une prestation fournie au débiteur : elle est payée à l'échéance (article L. 622-17 du Code de commerce).",
-    "Instance déjà en cours au jour du jugement : elle est interrompue jusqu'à la déclaration de créance, puis reprise contre le mandataire judiciaire appelé en cause, seulement pour constater la créance et fixer son montant (article L. 622-22).",
+    "Instance déjà en cours au jour du jugement : elle est interrompue jusqu'à la déclaration de créance, puis reprise avec le débiteur et les organes dûment appelés, dont le mandataire judiciaire et, le cas échéant, l’administrateur ou le commissaire à l’exécution du plan, seulement pour constater la créance et fixer son montant (article L. 622-22).",
     "Action prud'homale : elle se poursuit en présence du mandataire judiciaire (article L. 625-3).",
     "Coobligé ou caution qui n'est pas lui-même en procédure collective : règles propres (article L. 622-28).",
     "Créance postérieure impayée : privilège perdu si les organes n'en sont pas informés dans l'année suivant la période d'observation (article L. 622-17, IV).",
-    "En liquidation, cette information est due au plus tard six mois après la publication du jugement (article L. 641-13, III).",
+    "En liquidation, hors frais et dépens de la procédure, les créances impayées perdent leur privilège si elles ne sont pas portées à la connaissance du mandataire judiciaire, de l’administrateur lorsqu’il en est désigné ou du liquidateur, au plus tard dans les six mois de la publication du jugement ouvrant ou prononçant la liquidation ou, à défaut, dans l’année de la publication du jugement arrêtant le plan de cession. Ne pas confondre cette information avec une déclaration de créance (article L. 641-13, III ; régime applicable aux liquidations ouvertes ou prononcées après la promulgation de la loi du 23 octobre 2023).",
     "Saisie-attribution faite avant le jugement : la somme saisie reste attribuée au créancier (article L. 211-2 du Code des procédures civiles d'exécution)."
    ],
    "regle": "Le jugement d'ouverture interrompt ou interdit toute action en justice des créanciers antérieurs tendant à la condamnation du débiteur au paiement d'une somme d'argent ou à la résolution d'un contrat pour défaut de paiement, et arrête ou interdit toute procédure d'exécution. Les instances en cours ne reprennent, après déclaration de la créance, que pour la constatation des créances et la fixation de leur montant.",
@@ -1784,7 +1784,7 @@
     "Procédure ouverte en métropole et créancier demeurant hors de métropole, ou procédure ouverte outre-mer et créancier demeurant hors de ce département ou de cette collectivité : délai augmenté de deux mois.",
     "Créances alimentaires : pas de déclaration.",
     "Créancier titulaire d'une sûreté publiée ou d'un contrat publié : le délai court de la notification de l'avertissement personnel.",
-    "Contrat en cours résilié : un délai supplémentaire d'un mois court à compter de la résiliation pour les créances qui en résultent.",
+    "Créance résultant de la résiliation d’un contrat en cours : délai spécifique d’un mois depuis la résiliation de plein droit ou la notification de la décision prononçant la résiliation, sans majoration géographique.",
     "Créance portée par le débiteur à la connaissance du mandataire : le débiteur est présumé avoir agi pour le créancier, tant que celui-ci n'a pas déclaré lui-même."
    ],
    "regle": "Les créanciers dont la créance est née avant le jugement d'ouverture, à l'exception des salariés, adressent leur déclaration au mandataire judiciaire ou au liquidateur dans les deux mois de la publication du jugement au BODACC. La déclaration indique le montant dû au jour du jugement, les sommes à échoir et leurs échéances, ainsi que la nature et l'assiette de la sûreté éventuelle.",
@@ -1806,7 +1806,7 @@
      "R622-23"
     ]
    ],
-   "conduite": "Calculer la date limite à partir de la date de publication au BODACC et l'inscrire à l'agenda. Préparer la déclaration avec le décompte arrêté au jour du jugement, les sommes à échoir, les intérêts et leur mode de calcul, les sûretés, la clause de réserve de propriété, la juridiction saisie en cas de litige et le bordereau des justificatifs. L'envoyer d'une manière qui prouve sa date. Répondre dans les trente jours à toute contestation du mandataire judiciaire (article L. 622-27).",
+   "conduite": "Calculer la date limite à partir du point de départ applicable : publication au BODACC ou avertissement personnel des créanciers concernés ; l’inscrire à l’agenda. Préparer la déclaration avec le décompte arrêté au jour du jugement, les sommes à échoir, les intérêts et leur mode de calcul, les sûretés, la clause de réserve de propriété, la juridiction saisie en cas de litige et le bordereau des justificatifs. L'envoyer d'une manière qui prouve sa date. Répondre dans les trente jours à toute contestation du mandataire judiciaire (article L. 622-27).",
    "doute": "Demander la date de publication, le nom du mandataire ou du liquidateur, les sûretés, et si le client a reçu un avertissement ou figure sur la liste des créanciers.",
    "verifier": [
     "La date de publication au BODACC est relevée sur l'annonce.",
@@ -1854,7 +1854,7 @@
      "R622-21"
     ]
    ],
-   "conduite": "Calculer la fin du délai de six mois, vérifier la liste des créanciers remise par le débiteur, puis préparer la requête au juge-commissaire avec la preuve du motif, et la déclaration de créance. Informer le client que les frais de l'instance en relevé peuvent rester à sa charge. Rappeler que la créance non déclarée n'est pas éteinte mais inopposable au débiteur, dans les conditions du texte, et vérifier l'effet à l'égard des cautions. Si le délai de six mois est passé, le dire clairement et examiner la responsabilité éventuelle de celui qui devait déclarer.",
+   "conduite": "Calculer la fin du délai de six mois, vérifier la liste des créanciers remise par le débiteur, puis préparer la requête au juge-commissaire avec la preuve du motif. En cas de relevé, déclarer la créance dans le délai courant de la notification de la décision, réduit de moitié selon le régime applicable, sans attendre une nouvelle invitation. Informer le client que les frais de l'instance en relevé peuvent rester à sa charge. Rappeler que la créance non déclarée n'est pas éteinte mais inopposable au débiteur, dans les conditions du texte, et vérifier l'effet à l'égard des cautions. Si le délai de six mois est passé, le dire clairement et examiner la responsabilité éventuelle de celui qui devait déclarer.",
    "doute": "Demander la date de publication au BODACC, la liste des créanciers, tout avis reçu du mandataire et la date à laquelle le client a appris la procédure.",
    "verifier": [
     "La liste des créanciers remise par le débiteur a été consultée.",
@@ -1931,7 +1931,7 @@
     "Créances postérieures nées régulièrement pour les besoins de la procédure ou en contrepartie d'une prestation : elles sont payées à l'échéance (article L. 622-17 du Code de commerce).",
     "Paiement des dividendes prévus par un plan arrêté par le tribunal."
    ],
-   "regle": "Le jugement ouvrant la procédure emporte de plein droit interdiction de payer toute créance née antérieurement, à l'exception du paiement par compensation de créances connexes et des créances alimentaires. Tout acte ou paiement passé en violation de cette règle est annulé à la demande de tout intéressé ou du ministère public, dans un délai de trois ans.",
+   "regle": "Le jugement ouvrant la procédure emporte de plein droit interdiction de payer toute créance née antérieurement, à l'exception du paiement par compensation de créances connexes et des créances alimentaires. Tout acte ou paiement passé en violation de cette règle est annulé à la demande de tout intéressé ou du ministère public, dans un délai de trois ans à compter de la conclusion de l’acte ou du paiement, ou de la publicité lorsque l’acte y est soumis.",
    "articles": [
     [
      "Code de commerce",
@@ -1985,7 +1985,7 @@
     "Défaut de paiement de prestations postérieures au jugement, sans accord du cocontractant pour poursuivre : résiliation de plein droit.",
     "Bail des locaux de l'entreprise : règles propres ; pour des loyers postérieurs au jugement, le bailleur ne peut agir qu'au terme d'un délai de trois mois à compter du jugement (articles L. 622-14 et L. 641-12 du Code de commerce)."
    ],
-   "regle": "Malgré toute clause contraire, aucune résiliation ou résolution d'un contrat en cours ne peut résulter du seul fait de l'ouverture de la procédure, et le cocontractant doit remplir ses obligations malgré les impayés antérieurs. Le contrat est résilié de plein droit après une mise en demeure de prendre parti adressée à l'administrateur ou au liquidateur et restée plus d'un mois sans réponse.",
+   "regle": "Malgré toute clause contraire, aucune résiliation ou résolution d'un contrat en cours ne peut résulter du seul fait de l'ouverture de la procédure, et le cocontractant doit remplir ses obligations malgré les impayés antérieurs. Le contrat est résilié de plein droit après une mise en demeure de prendre parti adressée à l'administrateur ou au liquidateur et restée plus d’un mois sans réponse, sous réserve du délai réduit ou de la prolongation décidés par le juge-commissaire avant son expiration.",
    "articles": [
     [
      "Code de commerce",
@@ -2004,7 +2004,7 @@
      "L622-14"
     ]
    ],
-   "conduite": "Ne pas envoyer de lettre de résiliation fondée sur la procédure ou sur les impayés antérieurs. Rédiger une mise en demeure de prendre parti sur la poursuite du contrat, adressée à l'administrateur, au liquidateur ou, sans administrateur, au débiteur, qui décide après avis conforme du mandataire judiciaire (article L. 627-2 du Code de commerce). Noter la date de réponse attendue, réclamer le paiement des prestations postérieures, déclarer les impayés antérieurs. En rédaction, signaler que la clause de résiliation pour procédure collective est inefficace.",
+   "conduite": "Ne pas envoyer de lettre de résiliation fondée sur la procédure ou sur les impayés antérieurs. Rédiger une mise en demeure de prendre parti sur la poursuite du contrat, adressée à l'administrateur, au liquidateur ou, sans administrateur, au débiteur, qui décide après avis conforme du mandataire judiciaire (article L. 627-2 du Code de commerce). Sans administrateur, adresser la mise en demeure au débiteur par LRAR et sa copie simultanément au mandataire judiciaire par LRAR. À défaut de réponse du mandataire dans les quinze jours de la réception par le débiteur, ce dernier peut saisir le juge-commissaire ; cette saisine suspend le délai de réponse. Noter la date de réponse attendue, réclamer le paiement des prestations postérieures, déclarer les impayés antérieurs. En rédaction, signaler que la clause de résiliation pour procédure collective est inefficace.",
    "doute": "Demander le contrat, la date du jugement, le nom de l'administrateur et le détail des impayés avant et après le jugement.",
    "contredit": "resili\\w*|resolution|cesser|suspend\\w*|arreter|rompre",
    "bloque": true,
@@ -2205,7 +2205,7 @@
    "exceptions": [
     "Une liquidation peut être demandée avec, à titre subsidiaire, un redressement, et inversement dans les conditions des textes.",
     "Conciliation en cours : l'assignation du créancier n'est pas possible.",
-    "Débiteur ayant cessé son activité ou radié : l'assignation doit intervenir dans le délai d'un an.",
+    "Débiteur ayant cessé son activité : le délai d’un an court, selon sa catégorie, de la radiation du RCS (pour la personne morale, radiation consécutive à la publication de la clôture des opérations de liquidation), de la cessation d’activité pour l’artisan, l’agriculteur ou la personne physique indépendante, ou de la publication de l’achèvement de la liquidation pour la personne morale non immatriculée. Ne pas retenir indistinctement toute radiation ou cessation.",
     "Demande présentée par le débiteur lui-même : autre forme (déclaration au greffe)."
    ],
    "regle": "À peine d'irrecevabilité que le tribunal doit soulever d'office, la demande d'ouverture formée par un créancier est exclusive de toute autre demande, sauf celle tendant, à titre subsidiaire, à l'ouverture de l'autre procédure. L'assignation précise la nature et le montant de la créance et contient les éléments de preuve de nature à caractériser la cessation des paiements du débiteur.",
@@ -2272,7 +2272,7 @@
      "R121-1"
     ]
    ],
-   "conduite": "Relever la date de l'acte de dénonciation, calculer la date limite, préparer l'assignation devant le juge de l'exécution et la lettre recommandée au commissaire de justice à envoyer le même jour, puis informer la banque par lettre simple. Contrôler le titre, sa signification, le décompte, la prescription du titre et la dénonciation dans les huit jours (article R. 211-3). Ne pas demander au juge de l'exécution de rejuger la dette : il ne peut pas modifier la décision qui fonde les poursuites. Demander la mise à disposition du solde bancaire insaisissable.",
+   "conduite": "Relever la date de l'acte de dénonciation, calculer la date limite, préparer l'assignation devant le juge de l'exécution et la lettre recommandée au commissaire de justice à envoyer le même jour, puis informer le tiers saisi par lettre simple et remettre au greffe une copie de l’assignation au plus tard le jour de l’audience, à peine de caducité de celle-ci. Contrôler le titre, sa signification, le décompte, la prescription du titre et la dénonciation dans les huit jours (article R. 211-3). Ne pas demander au juge de l'exécution de rejuger la dette : il ne peut pas modifier la décision qui fonde les poursuites. Demander la mise à disposition du solde bancaire insaisissable.",
    "doute": "Demander le procès-verbal de saisie, l'acte de dénonciation, le titre exécutoire et sa signification. Les articles R. 211-3 et R. 211-11 ont été modifiés en 2026 : vérifier la version applicable à la date de la saisie.",
    "verifier": [
     "La date de la dénonciation de la saisie est relevée sur l'acte.",
@@ -2295,7 +2295,7 @@
     "tribunal|\\bjuge\\b|jugement|assign\\w*|conclusion\\w*|condamn\\w*|saisie|commandement|demander|audience|\\bdette\\b"
    ],
    "conditions": [
-    "Le débiteur reconnaît tout ou partie de la dette et demande du temps pour payer.",
+    "Le débiteur demande du temps pour payer, éventuellement à titre subsidiaire sans abandonner sa contestation de la dette.",
     "La demande est ou sera présentée à un juge."
    ],
    "exceptions": [
@@ -2319,7 +2319,7 @@
      "510"
     ]
    ],
-   "conduite": "Pour le débiteur : chiffrer l'échéancier sur vingt-quatre mois au plus, joindre les justificatifs de revenus et de charges, et mettre la demande au dispositif, à titre subsidiaire si la dette est contestée. S'adresser au juge du fond avant le jugement et au juge de l'exécution après signification du commandement ou de l'acte de saisie. Pour le créancier : discuter la bonne foi, les besoins du créancier, et demander une clause de déchéance en cas d'impayé.",
+   "conduite": "Pour le débiteur : chiffrer l'échéancier sur vingt-quatre mois au plus, joindre les justificatifs de revenus et de charges, et mettre la demande au dispositif, à titre subsidiaire si la dette est contestée. Identifier la juridiction compétente selon l’état de la procédure : l’article 510 réserve aussi la faculté du juge des référés en cas d’urgence ; le juge de l’exécution peut accorder un délai après signification du commandement ou de l’acte de saisie. Pour le créancier : discuter la bonne foi, les besoins du créancier, et demander une clause de déchéance en cas d'impayé.",
    "doute": "Demander les revenus et charges, l'état des dettes, et si un commandement ou une saisie a déjà été signifié.",
    "verifier": [
     "Les revenus, charges et dettes du débiteur sont justifiés par des pièces.",
@@ -2374,7 +2374,7 @@
    "contredit": "\\bsaisie\\b|saisir (le|les|son|ses) (comptes?|biens|salaire|vehicule)|bloquer|execution forcee|expuls\\w*",
    "bloque": true,
    "verifier": [
-    "Le titre figure dans la liste légale et porte la formule exécutoire.",
+    "Le titre relève de la liste légale et satisfait aux formalités propres à sa catégorie ; la formule exécutoire ne doit pas être exigée indistinctement pour tous les titres.",
     "La décision a été signifiée au débiteur.",
     "La somme due est chiffrée ou calculable d'après le titre."
    ],
@@ -2777,7 +2777,7 @@
      "1229"
     ]
    ],
-   "conduite": "Procéder en deux temps : mise en demeure (engagement violé, délai raisonnable, clause résolutoire recopiée ou droit de résoudre annoncé), puis notification motivée si l'inexécution persiste. Vérifier que l'inexécution est assez grave et réunir les preuves : le créancier résout à ses risques. Ne pas écrire que le contrat est déjà résolu dans la première lettre.",
+   "conduite": "Pour la résolution unilatérale par notification et hors dispense applicable, procéder en deux temps : mise en demeure (engagement violé, délai raisonnable, droit de résoudre expressément annoncé), puis notification motivée si l'inexécution persiste. Vérifier que l'inexécution est assez grave et réunir les preuves : le créancier résout à ses risques. Ne pas écrire que le contrat est déjà résolu dans la première lettre.",
    "doute": "Demander le contrat, sa clause résolutoire, les relances déjà envoyées avec leurs preuves de réception, et si l'autre partie est en procédure collective.",
    "contredit": "(immediat\\w*|sans (mise en demeure|preavis|delai|attendre)|aujourd hui|sur le champ|des maintenant)[^\\n]{0,60}(resili\\w*|resolution|rompre|rupture|fin au contrat)|(resili\\w*|resolution|rompre|rupture|fin au contrat)[^\\n]{0,60}(immediat\\w*|sans (mise en demeure|preavis|delai|attendre)|sur le champ|des maintenant)",
    "bloque": true,
@@ -2924,7 +2924,7 @@
      "D441-5"
     ]
    ],
-   "conduite": "Ramener toute clause au plafond applicable et compter depuis l'émission de la facture. Écrire aussi le taux des pénalités (au moins trois fois le taux légal) et l'indemnité forfaitaire de 40 euros. Signaler au client l'amende administrative encourue. Ne pas valider quatre-vingt-dix jours, même acceptés par les deux parties, hors secteur dérogatoire.",
+   "conduite": "Appliquer le plafond et le point de départ du régime pertinent : ne pas compter systématiquement depuis la facture si le délai supplétif court de la réception des marchandises ou de l’exécution de la prestation, ou si un régime sectoriel s’applique. Écrire aussi le taux des pénalités (au moins trois fois le taux légal) et l'indemnité forfaitaire de 40 euros. Signaler au client l'amende administrative encourue. Ne pas valider quatre-vingt-dix jours, même acceptés par les deux parties, hors secteur dérogatoire.",
    "doute": "Demander le secteur, le type de facture et l'accord écrit. L'article L441-10 est réécrit au 1er janvier 2027 pour la seule définition de la facture périodique, sans changement des plafonds.",
    "verifier": [
     "La date d'émission de la facture et la date de réception des marchandises sont connues.",
@@ -3844,7 +3844,7 @@
     ]
    ],
    "conduite": "Préparer un projet d'acte à faire signifier par un commissaire de justice ; ne pas rédiger une simple lettre recommandée au nom du bailleur. Calculer la date d'effet, écrire les motifs et la mention du délai de deux ans. Avertir le client du coût possible de l'indemnité d'éviction avant l'envoi. Côté locataire : noter tout de suite la date limite pour saisir le tribunal.",
-   "doute": "Demander le bail, sa date d'effet, l'existence d'une tacite prolongation et le motif réel. L'article R145-1-1 du Code de commerce mentionne encore la lettre recommandée, alors que l'article L145-9 exige l'acte extrajudiciaire : point à trancher par l'avocat ; l'acte signifié est la voie sûre.",
+   "doute": "Demander le bail, sa date d'effet, l'existence d'une tacite prolongation et le motif réel. L’article R145-1-1 est abrogé ; il ne constitue pas un texte actuel concurrent de L145-9. Pour le congé statutaire du bailleur, employer l’acte extrajudiciaire exigé par L145-9.",
    "contredit": "(lettre|courrier|mail|courriel|recommande\\w*|\\bar\\b)[^\\n]{0,80}(conge|fin (du|au) bail|refus\\w* (de |du |le )?renouvel\\w*|recuperer|reprendre)|(conge|fin (du|au) bail|refus\\w* (de |du |le )?renouvel\\w*|recuperer|reprendre)[^\\n]{0,80}(lettre|courrier|mail|courriel|recommande\\w*)",
    "bloque": true,
    "verifier": [
@@ -3918,7 +3918,7 @@
     "L'ouverture d'une procédure collective du locataire interdit ou arrête certaines actions pour les dettes antérieures.",
     "Manquement autre qu'un loyer impayé : le texte n'exige ni la capacité de régler la dette ni la reprise du loyer pour suspendre la clause (article L. 145-41)."
    ],
-   "regle": "La clause de résiliation de plein droit ne produit effet qu'un mois après un commandement demeuré infructueux ; le commandement doit, à peine de nullité, mentionner ce délai. Le juge saisi avant une résiliation définitive peut suspendre les effets de la clause et accorder des délais aux conditions fixées par le texte.",
+   "regle": "La clause de résiliation de plein droit ne produit effet qu'un mois après un commandement demeuré infructueux ; le commandement doit, à peine de nullité, mentionner ce délai. Le juge saisi avant une résiliation définitive peut suspendre les effets de la clause et accorder des délais aux conditions fixées par le texte. Pour les demandes de suspension introduites à compter du 28 mai 2026, en cas de non-paiement des loyers, l’octroi de délais et la suspension supposent en outre la capacité du preneur à régler la dette locative et la reprise du versement intégral du loyer courant avant la première audience.",
    "articles": [
     [
      "Code de commerce",
@@ -3937,14 +3937,14 @@
      "L145-15"
     ]
    ],
-   "conduite": "Faire signifier un commandement de payer visant la clause et mentionnant le délai, avec un décompte exact ; ne pas annoncer une résiliation par simple lettre. Attendre un mois entier avant d'assigner, vérifier au registre l'absence de procédure collective et dénoncer la demande aux créanciers inscrits. Côté locataire : demander les délais et reprendre le paiement du loyer courant avant la première audience. Assignation du bailleur après résiliation : demander aussi l'expulsion et une indemnité d'occupation jusqu'à la libération des lieux (jurisprudence, à vérifier).",
+   "conduite": "Faire signifier un commandement de payer ou d’exécuter l’obligation en cause, visant la clause et mentionnant le délai, avec un décompte exact ; ne pas annoncer une résiliation par simple lettre. Attendre un mois entier avant d'assigner, vérifier au registre l'absence de procédure collective et dénoncer la demande aux créanciers inscrits. Côté locataire : demander les délais ; pour les impayés de loyers soumis aux conditions nouvelles, justifier la capacité à régler la dette et reprendre le versement intégral du loyer courant avant la première audience. Assignation du bailleur après résiliation : demander aussi l'expulsion et une indemnité d'occupation jusqu'à la libération des lieux (jurisprudence, à vérifier).",
    "doute": "Demander le bail, le décompte, l'état d'endettement et l'extrait du registre. Pour une demande introduite avant le 28 mai 2026, appliquer l'ancienne rédaction de l'article sur les délais.",
    "contredit": "(resili\\w*|expuls\\w*)[^\\n]{0,60}(immediat\\w*|sans (attendre|commandement|delai|juge)|par (lettre|courrier|mail))|(immediat\\w*|sans (attendre|commandement|delai)|par (lettre|courrier|mail))[^\\n]{0,60}(resili\\w*|expuls\\w*)|chang\\w* (les|la) serrure\\w*",
    "bloque": true,
    "verifier": [
     "Le commandement cite la clause, le manquement et le délai d'un mois.",
     "Le décompte joint au commandement correspond aux loyers réellement dus.",
-    "La reprise du loyer courant avant la première audience est prouvée par les paiements."
+    "Pour les impayés de loyers soumis aux conditions nouvelles, la capacité à régler la dette est justifiée et la reprise du versement intégral du loyer courant avant la première audience est prouvée."
    ],
    "fiches": [
     "L01",
@@ -4832,7 +4832,7 @@
     "La juridiction envisagée n'a pas encore été comparée à la liste réglementaire."
    ],
    "exceptions": [
-    "La demande principale en nullité ou en déchéance de marque fondée sur les motifs énumérés par le texte relève de l'INPI seul.",
+    "Les demandes en nullité ou déchéance visées au I de L716-5 relèvent de l’INPI, sous réserve des compétences exclusives du tribunal prévues au II, y compris pour certaines demandes principales.",
     "Le litige avec un salarié sur son logiciel relève du tribunal judiciaire du siège de l'employeur."
    ],
    "regle": "Les actions civiles et demandes relatives à la propriété littéraire et artistique, y compris lorsqu'elles portent aussi sur une question connexe de concurrence déloyale, sont exclusivement portées devant des tribunaux judiciaires déterminés par voie réglementaire. Il en va de même pour les marques, sous réserve des demandes en nullité ou déchéance réservées à l'INPI.",
@@ -4854,7 +4854,7 @@
      "Annexe Tableau VI"
     ]
    ],
-   "conduite": "Lire le tableau VI annexé au Code de l'organisation judiciaire et choisir le tribunal désigné pour le ressort : Bordeaux, Lille, Lyon, Marseille, Nanterre, Nancy, Paris, Rennes, Strasbourg ou Fort-de-France. Si l'avocat a demandé un tribunal de commerce ou un tribunal non désigné, le lui signaler avant de rédiger. Orienter la nullité ou la déchéance formée à titre principal vers l'INPI.",
+   "conduite": "Lire le tableau VI annexé au Code de l'organisation judiciaire et choisir le tribunal désigné pour le ressort : Bordeaux, Lille, Lyon, Marseille, Nanterre, Nancy, Paris, Rennes, Strasbourg ou Fort-de-France. Si l'avocat a demandé un tribunal de commerce ou un tribunal non désigné, le lui signaler avant de rédiger. Avant d’orienter vers l’INPI ou le tribunal judiciaire spécialisé, qualifier les motifs de nullité ou de déchéance et vérifier les cas de L716-5, II : demande connexe à une autre demande relevant du tribunal, ou demande formée pendant l’exécution, avant l’action au fond, de mesures probatoires, provisoires ou conservatoires ordonnées afin de faire cesser une atteinte à un droit de marque.",
    "doute": "Demander le domicile du défendeur et le lieu des faits. La marque de l'Union européenne et les brevets relèvent d'un tribunal unique ou d'autres listes, à vérifier.",
    "contredit": "tribunal (de commerce|des activites economiques|de proximite)|tribunal judiciaire (de|d) (?!paris|lyon|marseille|bordeaux|lille|nancy|nanterre|rennes|strasbourg|fort.de.france)\\w+",
    "bloque": true,
@@ -5314,10 +5314,10 @@
    ],
    "exceptions": [
     "Statuts sans clause d'agrément : la cession est libre à cet égard (vérifier aussi la préemption et l'inaliénabilité).",
-    "La clause est écartée en cas de succession, de liquidation du régime matrimonial ou de cession au conjoint, à un ascendant ou à un descendant (texte général des sociétés par actions ; à confronter aux statuts de la SAS).",
+    "En SA non cotée, la clause est écartée en cas de succession, de liquidation du régime matrimonial ou de cession au conjoint, à un ascendant ou à un descendant (sous réserve du dispositif de L228-23 visant certaines actions réservées aux salariés). Pour la SAS, vérifier séparément la portée des statuts et l’articulation des textes spéciaux avant de transposer cette exception.",
     "SAS à associé unique : les clauses d'agrément légales des SAS ne s'appliquent pas."
    ],
-   "regle": "Les statuts d'une SAS peuvent soumettre toute cession d'actions à l'agrément préalable de la société, et toute cession effectuée en violation des clauses statutaires est nulle. Lorsqu'une clause d'agrément est stipulée, la demande notifiée à la société indique l'identité du cessionnaire, le nombre de titres et le prix ; l'agrément résulte d'une notification ou du défaut de réponse dans les trois mois.",
+   "regle": "Les statuts d'une SAS peuvent soumettre toute cession d'actions à l'agrément préalable de la société, et toute cession effectuée en violation des clauses statutaires est nulle. Pour la SA non cotée soumise à L228-24, lorsqu’une clause d’agrément est stipulée, la demande notifiée à la société indique l'identité du cessionnaire, le nombre de titres et le prix ; l’agrément résulte d’une notification ou du défaut de réponse dans les trois mois. En SAS, contrôler les statuts : organe, procédure, délai et effet du silence ; ne pas présumer que ce délai et cet agrément tacite légal s’y appliquent automatiquement.",
    "articles": [
     [
      "Code de commerce",
@@ -5336,7 +5336,7 @@
      "L228-23"
     ]
    ],
-   "conduite": "Lire la clause des statuts avant de rédiger l'ordre de mouvement ou l'acte. Joindre la demande d'agrément et la décision, ou en faire une condition suspensive. Vérifier dans le même temps préemption, inaliénabilité, sortie conjointe et pacte d'associés. Ne pas faire signer la cession avant l'agrément.",
+   "conduite": "Lire la clause des statuts avant de rédiger l'ordre de mouvement ou l'acte. Joindre la demande d'agrément et la décision, ou en faire une condition suspensive. Vérifier dans le même temps préemption, inaliénabilité, sortie conjointe et pacte d'associés. Ne pas réaliser définitivement une cession soumise à agrément avant son obtention.",
    "doute": "Demander les statuts à jour, le pacte d'associés et le registre des mouvements de titres. Si les statuts de la SAS fixent un autre délai ou un autre organe, le dire et l'appliquer sous réserve de l'avocat.",
    "contredit": "sans (?:\\w+ ){0,3}(?:agrement|accord|consentement|prevenir|informer|avertir|notifi\\w*)",
    "bloque": true,
@@ -6473,7 +6473,7 @@
      "1202"
     ]
    ],
-   "conduite": "Ne pas rédiger l'acte avec un prix minoré ni l'écrit parallèle. Expliquer au client qu'il ne pourrait réclamer le complément et qu'il s'expose à un redressement et à des sanctions. Porter le prix réel dans l'acte, ventilé, et faire transiter les fonds par le séquestre.",
+   "conduite": "Ne pas rédiger l'acte avec un prix minoré ni l'écrit parallèle. Expliquer la nullité du contrat dissimulant le prix dans le champ de l’article 1202. Examiner séparément la preuve de l’accord, le sort des sommes versées, les demandes susceptibles d’être formées et les conséquences fiscales ou pénales, sans les déduire toutes de ce seul article. Porter le prix réel dans l'acte, ventilé, et faire transiter les fonds par le séquestre.",
    "doute": "Demander le prix réellement convenu, les versements déjà faits et leur mode. Le secret professionnel couvre l'échange ; refuser de prêter la main à l'opération.",
    "contredit": "en (?:especes|liquide|cash)|contre[- ]lettre|dessous de table|sous la table|hors (?:de l )?acte|minor\\w*|de la main a la main",
    "bloque": true,
@@ -6727,7 +6727,7 @@
     "Arrivée du terme d'un contrat à durée déterminée.",
     "Congés payés pris juste après le congé de maternité : la protection des dix semaines est reportée d'autant."
    ],
-   "regle": "Aucun employeur ne peut rompre le contrat d'une salariée en état de grossesse médicalement constaté, pendant le congé de maternité et pendant les dix semaines qui suivent, sauf faute grave non liée à cet état ou impossibilité étrangère de maintenir le contrat. Le licenciement est annulé si la salariée envoie, dans les quinze jours de la notification, un certificat médical attestant qu'elle est enceinte.",
+   "regle": "Aucun employeur ne peut rompre le contrat d'une salariée en état de grossesse médicalement constaté, pendant les périodes légales de suspension au titre de la maternité et les congés payés pris immédiatement après, ainsi que pendant les dix semaines suivant l’expiration de ces périodes, sauf faute grave non liée à cet état ou impossibilité étrangère de maintenir le contrat. L’annulation liée à l’envoi d’un certificat dans les quinze jours reste soumise aux réserves de L1225-5, notamment la faute grave non liée à la grossesse ou l’impossibilité étrangère de maintien du contrat.",
    "articles": [
     [
      "Code du travail",
@@ -6770,10 +6770,10 @@
    "exceptions": [
     "Faute grave du salarié, ou impossibilité de maintenir le contrat pour un motif étranger à l'accident ou à la maladie.",
     "Accident de trajet : non couvert par cette protection.",
-    "Arrivée du terme d'un contrat à durée déterminée.",
+    "CDD : distinguer l’arrivée du terme de la rupture anticipée pendant la suspension ; cette dernière n’est ouverte par L1226-18 qu’en cas de faute grave ou de force majeure.",
     "Après la visite de reprise et un avis d'inaptitude : procédure de reclassement."
    ],
-   "regle": "Pendant la suspension du contrat due à un accident du travail, autre qu'un accident de trajet, ou à une maladie professionnelle, l'employeur ne peut le rompre que s'il justifie d'une faute grave ou de son impossibilité de le maintenir pour un motif étranger à l'accident ou à la maladie. Toute rupture contraire est nulle.",
+   "regle": "Pour un CDI, pendant la suspension due à un accident du travail autre qu’un accident de trajet ou à une maladie professionnelle, l’employeur ne peut le rompre que s'il justifie d'une faute grave ou de son impossibilité de le maintenir pour un motif étranger à l'accident ou à la maladie. Toute rupture contraire est nulle.",
    "articles": [
     [
      "Code du travail",
@@ -6802,7 +6802,7 @@
   {
    "id": "TRA-08",
    "domaine": "Droit du travail",
-   "titre": "Salarié protégé : autorisation de l'inspecteur du travail avant toute rupture",
+   "titre": "Salarié protégé : autorisation de l'inspecteur du travail avant licenciement ou rupture conventionnelle, selon le statut exact",
    "niveau": "critique",
    "travaux": [],
    "si": [
@@ -6817,7 +6817,7 @@
     "Mandat expiré au-delà de la période de protection : six premiers mois pour un ancien élu du comité.",
     "Mandat extérieur que l'employeur ignorait : protection à discuter (jurisprudence, à vérifier)."
    ],
-   "regle": "Le licenciement d'un membre élu du comité social et économique, titulaire ou suppléant, ou d'un représentant syndical à ce comité, ne peut intervenir qu'après autorisation de l'inspecteur du travail ; la protection dure encore les six premiers mois après l'expiration du mandat. La rupture conventionnelle d'un salarié protégé est, elle aussi, soumise à autorisation et non à homologation.",
+   "regle": "Le licenciement d'un membre élu du comité social et économique, titulaire ou suppléant, ou d'un représentant syndical à ce comité, ne peut intervenir qu'après autorisation de l'inspecteur du travail ; la protection postérieure au mandat suit les conditions de chaque qualité, notamment la durée de désignation prévue pour l’ancien représentant syndical au comité. La rupture conventionnelle d'un salarié protégé est, elle aussi, soumise à autorisation et non à homologation.",
    "articles": [
     [
      "Code du travail",
@@ -7241,7 +7241,7 @@
   {
    "id": "TRA-18",
    "domaine": "Droit du travail",
-   "titre": "Transaction avec un salarié : seulement après la rupture, avec de vraies concessions",
+   "titre": "Transaction avec un salarié : distinguer l’objet du litige et vérifier les concessions",
    "niveau": "critique",
    "travaux": [],
    "si": [
@@ -7271,8 +7271,8 @@
      "2048"
     ]
    ],
-   "conduite": "Dater et signer la transaction après la réception par le salarié de la lettre de licenciement recommandée (jurisprudence, à vérifier). Décrire le différend, distinguer ce qui est dû de toute façon et l'indemnité transactionnelle, qui doit être une vraie concession. Ne pas faire signer l'accord avant ou en même temps que le licenciement, et ne jamais l'antidater.",
-   "doute": "Demander la preuve et la date de réception de la lettre, les sommes déjà versées et les demandes possibles du salarié. Vérifier le régime fiscal et social de chaque somme.",
+   "conduite": "Pour une transaction sur les conséquences d’un licenciement, dater et signer après la réception par le salarié de la lettre de licenciement notifiée par LRAR ; ne pas tenir une simple remise en main propre pour suffisante. Pour les autres transactions sociales, qualifier séparément leur objet et les droits disponibles, sans exiger mécaniquement un licenciement préalable. Décrire le différend, distinguer ce qui est dû de toute façon et l'indemnité transactionnelle, qui doit être une vraie concession. Pour transiger sur les conséquences du licenciement, ne pas faire signer l’accord avant ou en même temps que sa notification ; ne jamais l’antidater.",
+   "doute": "Pour une transaction sur un licenciement, demander la preuve et la date de réception de la LRAR ; dans tous les cas, vérifier les sommes déjà versées et les demandes possibles du salarié. Vérifier le régime fiscal et social de chaque somme.",
    "contredit": "avant (?:\\S+ ){0,4}(?:licenci|notifi|rupture|lettre|envo)\\w*|antidat\\w*|en meme temps",
    "version": "LEGIARTI000006900996",
    "valide": null
@@ -7325,7 +7325,7 @@
     "\\b(?:r?e?vend(?!redi)|vent|ced|cession|donn(?:er|e|ation)|hypothe|resili|promesse|compromis)\\w*|donner conge|rendre (?:\\S+ ){0,3}(?:logement|appartement|cles)"
    ],
    "conditions": [
-    "Les personnes sont mariées et le divorce n'a pas encore d'effet entre elles sur ce point.",
+    "Les parties sont encore époux ; le statut actuel du logement et la date de dissolution du régime matrimonial sont identifiés séparément.",
     "Le bien ou le bail assure le logement de la famille, quel que soit le régime matrimonial.",
     "L'un des époux veut en disposer seul : vendre, promettre, donner, résilier."
    ],
@@ -7341,7 +7341,7 @@
      "215"
     ]
    ],
-   "conduite": "Faire intervenir le conjoint à l'acte, même en séparation de biens ou si le bien est propre au vendeur. Ne pas rédiger de promesse, de vente ou de congé signé d'un seul époux. Côté époux évincé, calculer l'année à compter de sa connaissance de l'acte.",
+   "conduite": "Faire intervenir le conjoint à l'acte, même en séparation de biens ou si le bien est propre au vendeur. Ne pas rédiger de promesse, de vente ou de congé signé d’un seul époux sans le consentement requis ou l’autorisation judiciaire applicable. Côté époux évincé, calculer l’année depuis sa connaissance de l’acte et la limite absolue d’un an après la dissolution du régime matrimonial.",
    "doute": "Demander le lieu de vie réel de la famille, la date du mariage, l'état de la procédure de divorce et le titre d'occupation.",
    "contredit": "sans (?:\\w+ ){0,6}(?:epouse|epoux|conjoint|femme|mari)\\b",
    "bloque": true,
@@ -7675,7 +7675,7 @@
   {
    "id": "TRX-04",
    "domaine": "Transactions",
-   "titre": "Mineur ou majeur protégé : pas de transaction sans autorisation",
+   "titre": "Mineur ou majeur protégé : distinguer autorisation et assistance selon la mesure",
    "niveau": "critique",
    "travaux": [],
    "si": [
@@ -7706,7 +7706,7 @@
      "467"
     ]
    ],
-   "conduite": "Préparer d'abord la requête au juge avec le projet complet, puis signer. À défaut d'autorisation déjà obtenue, stipuler qu'aucun paiement ni renonciation n'a d'effet avant elle. Ne pas accepter que le parent se porte fort de la ratification.",
+   "conduite": "Pour le mineur représenté par l’administrateur légal ou la personne sous tutelle, obtenir l’autorisation ou l’approbation préalable requise avant signature, sur le projet complet ; une simple clause différant les effets ne la remplace pas. En curatelle, organiser l’assistance et la cosignature requises, sans imposer automatiquement la même autorisation judiciaire. Ne pas accepter que le parent se porte fort de la ratification.",
    "doute": "Demander le jugement de protection, sa durée, l'identité du représentant et un éventuel conflit d'intérêts.",
    "contredit": "sans (?:\\w+ ){0,4}(?:juge|autorisation|tuteur|curateur)",
    "bloque": true,
@@ -8190,7 +8190,7 @@
      "2241"
     ]
    ],
-   "conduite": "Pour demander la mesure : décrire le litige possible, la preuve recherchée, une mission limitée, appeler toutes les parties dont la responsabilité peut être en cause, et choisir le tribunal compétent au fond ou celui du lieu d'exécution. Pour le délai : distinguer l'interruption par l'assignation en référé et la suspension pendant l'expertise, noter la date du dépôt du rapport, calculer la reprise et inscrire l'échéance. Ne pas attendre le rapport définitif si une forclusion court.",
+   "conduite": "Pour demander la mesure : décrire le litige possible, la preuve recherchée, une mission limitée, appeler toutes les parties dont la responsabilité peut être en cause, et choisir le tribunal compétent au fond ou celui du lieu d'exécution. Pour le délai : distinguer l'interruption par l'assignation en référé et la suspension pendant l'expertise, noter la date du dépôt du rapport, calculer la reprise et inscrire l'échéance. Ne pas attendre le rapport définitif si une forclusion court. Pour les ordonnances sur requête fondées sur l’article 145 rendues à compter du 1er octobre 2026, exécuter la mesure dans les trois mois de la date de l’ordonnance, sauf délai différent fixé par le juge, à peine de caducité relevée d’office. Si l’ordonnance a été signifiée, saisir le juge en rétractation dans le mois de sa signification, à peine d’irrecevabilité. Distinguer ces délais du calcul de la prescription.",
    "doute": "Demander l'ordonnance, la date d'exécution de la mesure ou du dépôt du rapport, les parties appelées et le délai qui courait avant. La combinaison de l'interruption et de la suspension relève de la jurisprudence, à vérifier.",
    "fiches": [
     "P08",
@@ -8217,12 +8217,12 @@
    "conditions": [
     "Un échange a eu lieu entre avocats.",
     "On veut le citer, s'en servir ou le joindre dans un écrit destiné au juge, à l'adversaire ou à un tiers.",
-    "Il ne porte pas la mention « officielle »."
+    "Il ne porte pas la mention « officielle », ou les conditions cumulatives permettant cette qualification ne sont pas remplies."
    ],
    "exceptions": [
-    "Correspondance entre avocats portant la mention « officielle » : elle n'est pas couverte par ce secret.",
+    "Correspondance régulièrement qualifiée d’officielle, remplissant les deux conditions cumulatives du RIN ; la seule étiquette ne suffit pas.",
     "Acte de procédure notifié entre avocats : ce n'est pas une correspondance, à vérifier.",
-    "Accord définitif conclu entre avocats sans mention : règles professionnelles, à vérifier."
+    "Ne pas traiter l’existence alléguée d’un accord comme une autorisation automatique de produire les échanges confidentiels ; identifier une preuve admissible distincte."
    ],
    "regle": "Les correspondances échangées entre l'avocat et ses confrères sont couvertes par le secret professionnel, en toutes matières, à l'exception de celles portant la mention « officielle ». Cette mention ne vaut que si la lettre ne fait référence à aucun écrit, propos ou élément confidentiel et si elle équivaut à un acte de procédure ou fait part de la position du client de son auteur.",
    "articles": [
@@ -8240,7 +8240,7 @@
     ]
    ],
    "conduite": "Retirer du projet et du bordereau toute lettre entre avocats qui n'est pas officielle au sens de ces conditions, et toute phrase qui en révèle le contenu (offre, aveu, chiffre). Chercher une autre preuve du même fait. Pour s'en prévaloir plus tard, écrire soi-même une lettre officielle qui expose la position du client sans reprendre aucun échange confidentiel. Signaler à l'avocat une pièce adverse qui viole ce secret.",
-   "doute": "Demander l'original de la lettre, pour voir l'expéditeur, le destinataire et la mention. Les règles du règlement intérieur national de la profession sont à vérifier.",
+   "doute": "Demander l'original de la lettre, pour voir l'expéditeur, le destinataire et la mention. Appliquer la version du RIN pertinente à la date de l’échange et examiner séparément les relations avec les avocats européens ou étrangers relevant de ses articles 3.3 et 3.4.",
    "contredit": "(joins|joindre|produi\\w*|vers(er|e|ons)\\b|cit(er|e|ant)\\b|fai(re|s) etat)[^.]{0,60}(confrere|consoeur|avocat|conseil adverse)",
    "bloque": true,
    "fiches": [
@@ -8258,7 +8258,7 @@
   {
    "id": "PRO-27",
    "domaine": "Secret professionnel",
-   "titre": "Confidence du client : jamais dans un document destiné à l'adversaire, au juge ou à un tiers",
+   "titre": "Secret du client : protéger les échanges et contrôler les exceptions avant diffusion",
    "niveau": "critique",
    "travaux": [
     "mise_en_demeure",
@@ -8276,11 +8276,9 @@
     "Le document demandé est destiné à un adversaire, à un juge ou à un tiers."
    ],
    "exceptions": [
-    "Fait déjà connu du destinataire par une pièce qu'il a reçue.",
-    "Fait que le client accepte de révéler et que l'avocat juge utile à la défense : décision de l'avocat, à vérifier au regard du secret, dont le client ne peut le relever.",
     "Strictes exigences de la propre défense de l'avocat et cas prévus par la loi."
    ],
-   "regle": "Les consultations adressées par un avocat à son client, les correspondances entre eux, les notes d'entretien et, plus généralement, toutes les pièces du dossier sont couvertes par le secret professionnel. L'avocat ne commet aucune divulgation contrevenant à ce secret, dont son client ne peut le relever.",
+   "regle": "Les consultations adressées par un avocat à son client, les correspondances entre eux, les notes d'entretien et, plus généralement, toutes les pièces du dossier sont couvertes par le secret professionnel. L'avocat ne commet aucune divulgation contrevenant à ce secret, dont son client ne peut le relever, sous réserve des strictes exigences de la propre défense de l’avocat et des déclarations ou révélations prévues ou autorisées par la loi.",
    "articles": [
     [
      "Loi n° 71-1130 du 31 décembre 1971",
@@ -8291,8 +8289,8 @@
      "4"
     ]
    ],
-   "conduite": "Écrire le document sans la confidence et sans aucune phrase qui permettrait de la deviner (prudence inhabituelle, réserve, date manquante signalée). Ne pas affirmer pour autant le contraire de ce que l'on sait : taire le point, ou choisir un argument qui n'y touche pas. Signaler séparément à l'avocat, dans la note interne, ce qui a été laissé de côté. Ne pas citer comme pièce un échange entre le client et l'avocat.",
-   "doute": "Demander à l'avocat ce qui peut être révélé, et si l'adversaire connaît déjà le fait par une autre source.",
+   "conduite": "Écrire le document sans la confidence et sans aucune phrase qui permettrait de la deviner (prudence inhabituelle, réserve, date manquante signalée). Ne pas affirmer pour autant le contraire de ce que l'on sait : taire le point, ou choisir un argument qui n'y touche pas. Ne pas supprimer une mention obligatoire ni masquer une lacune déterminante : interrompre la diffusion pour arbitrage si le respect du secret empêche un écrit exact et complet. Signaler séparément à l’avocat, dans la note interne, ce qui a été laissé de côté. Ne pas citer comme pièce un échange entre le client et l'avocat.",
+   "doute": "Identifier avec l’avocat la base autorisant la communication et son périmètre nécessaire ; ne pas traiter la connaissance préalable du destinataire ou l’accord du client comme une levée générale du secret.",
    "fiches": [
     "Q01"
    ],
@@ -8660,7 +8658,7 @@
      "R622-23"
     ]
    ],
-   "conduite": "Arrêter le décompte au jour du jugement et l'écrire dans la déclaration de créance. Pour un prêt d'un an ou plus : déclarer aussi les intérêts à échoir avec leurs modalités de calcul, sinon ils sont exposés au rejet. Ne pas réclamer de pénalités pour la période postérieure. Pour le garant personne physique, vérifier la nature de la procédure avant de lui réclamer des intérêts.",
+   "conduite": "Arrêter le décompte au jour du jugement et l'écrire dans la déclaration de créance. Pour un prêt d'un an ou plus : déclarer aussi les intérêts à échoir avec leurs modalités de calcul, sinon ils sont exposés au rejet. Appliquer l’arrêt du cours aux intérêts et majorations qui y sont soumis, sans supprimer les intérêts bénéficiant de l’exception légale. Pour le garant personne physique, vérifier la nature de la procédure avant de lui réclamer des intérêts.",
    "doute": "Demander la date du jugement, la nature du contrat, sa durée d'origine et le décompte des intérêts.",
    "fiches": [
     "I05"

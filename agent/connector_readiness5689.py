@@ -102,7 +102,7 @@ def ensure_schema(desk):
     """Instructions séparées : ``executescript`` validerait la transaction de l'appelant."""
     if getattr(desk, '_schema5689r', False):
         return
-    if not desk.db.execute("SELECT 1 FROM sqlite_master WHERE name='capability_tests5689_actif'").fetchone():
+    if not desk.db.execute("SELECT 1 FROM sqlite_master WHERE name='qualification_runs5689'").fetchone():   # 5.6.135 : témoin = DERNIER objet créé (une autre requête pouvait lire avant la fin de la création)
         for statement in SCHEMA.split(';'):
             if statement.strip():
                 desk.db.execute(statement)

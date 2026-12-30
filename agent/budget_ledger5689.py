@@ -355,7 +355,11 @@ def reserver_appel(cfg, montant, db_factory):
         legacy = (ancienne['legacy_ref'] if ancienne is not None else None) or secrets.token_hex(16)
         mois = _mois()
         plafonds = [_plafond('fournisseur', provider, micro(cfg['monthly_budget_usd']), 'USD', mois)] + plafonds_cabinet(db, mois)
-        ligne = _transaction(db, lambda: _reserver(db, cabinet, call_id=call_id, mission=ancienne['mission_id'] if ancienne is not None else str(cfg.get('mission5682') or ''),
+        from .externe135 import plafond_du_travail      # 5.6.135 : dépense maximale d'un travail complet, fixée par l'avocat
+        travail = plafond_du_travail()
+        if travail:
+            plafonds.append(_plafond('mission', travail[0], micro(travail[1]), 'USD', mois))
+        ligne = _transaction(db, lambda: _reserver(db, cabinet, call_id=call_id, mission=ancienne['mission_id'] if ancienne is not None else str(cfg.get('mission5682') or (travail[0] if travail else '')),
                                                    cle=ancienne['idempotency_key'] if ancienne is not None else call_id, fournisseur=provider, modele=str(cfg.get('model') or ''),
                                                    fonction=str(cfg.get('purpose') or ''), montant=micro(montant), devise='USD', plafonds=plafonds, tarif=tarif_de(cfg),
                                                    borne='estimation', legacy=legacy, miroir=True))

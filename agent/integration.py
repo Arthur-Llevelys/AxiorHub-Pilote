@@ -367,6 +367,11 @@ def answer_question(desk, args):
                                  'fil113': row['thread_id'], **({'sources134': _sources134} if _sources134 else {})},   # 5.6.113 (lot 1) : mémoire du modèle reliée à la discussion
                           DAV(desk.c['nextcloud']) if matter else None,
                           _ModeleDiffere(Model,route), box, return_result=True)
+            if not quick and matter and not key:   # 5.6.135 : IA externe sans dépense maximale fixée : dit une fois par jour, sur un travail qui y aurait eu droit
+                from .externe135 import conseil as _conseil135
+                _dit135 = _conseil135(desk, route, row['content'])
+                if _dit135:
+                    result = {**result, 'answer': str(result['answer']) + '\n\n' + _dit135}
         except Stop as error:
             if str(error) not in rapide5680.BUSY_CODES or _f56119.modele_impose():   # 5.6.119 (lot E3) : modèle forcé muet : aucune réponse de repli, la mission attend
                 raise

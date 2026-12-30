@@ -14,7 +14,7 @@ TEXTES = {'auto': ('Le réglage essayé pour votre IA.', True),
           'rapide': ('Un premier jet, sans contrôle point par point. Environ 2 minutes.', False),
           'equilibre': ('Réflexion plus courte, puis contrôle.', True),
           'fiable': ('Réflexion longue, contrôle et corrections.', True)}
-MESSAGES = {'introuvable': 'Page introuvable.', 'mode_invalide': 'Choisissez un des quatre modes.', 'travaux_invalide': 'Choisissez l’IA des travaux complets dans la liste.', 'role_insuffisant': 'Seul l’administrateur règle l’IA.',
+MESSAGES = {'introuvable': 'Page introuvable.', 'mode_invalide': 'Choisissez un des quatre modes.', 'plafond_invalide': 'Dépense maximale : un nombre entre 0,01 et 200, ou rien.', 'travaux_invalide': 'Choisissez l’IA des travaux complets dans la liste.', 'role_insuffisant': 'Seul l’administrateur règle l’IA.',
             'origine_ou_csrf_refuse': 'Requête refusée : rechargez la page.'}
 
 
@@ -61,15 +61,23 @@ def section_html(desk, prefix, role):
         '<p class="ax-muted">Votre IA réfléchirait mieux avec une fenêtre d’au moins %d jetons.</p>' % M.FENETRE_CONSEILLEE if p.get('etroit') else '')
     corps = ('<form data-i134 data-api="%s/api440/%sregler"><fieldset><legend class="ax-sr-only">Mode de travail</legend>%s</fieldset>'
              '<p><label for="i134-travaux">IA des travaux complets et des dossiers</label><br><select id="i134-travaux" name="travaux"%s>%s</select><br><span class="ax-muted">%s</span></p>'
-             '<p><label><input type="checkbox" name="second" value="on"%s%s> Faire contrôler par une autre IA locale</label><br><span class="ax-muted">%s</span></p>%s%s</form>') % (
-        e(prefix, quote=True), PREFIXE, choix, fige, ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == T.choix(desk) else '', e(v)) for k, v in T.CHOIX.items()), e(T.etat(desk, ici, travail)), ' checked' if desk.settings(M.SECOND, False) else '', fige, e(etat), avance,
+             '<p><label><input type="checkbox" name="second" value="on"%s%s> Faire contrôler par une autre IA locale</label><br><span class="ax-muted">%s</span></p>%s%s%s</form>') % (
+        e(prefix, quote=True), PREFIXE, choix, fige, ''.join('<option value="%s"%s>%s</option>' % (k, ' selected' if k == T.choix(desk) else '', e(v)) for k, v in T.CHOIX.items()), e(T.etat(desk, ici, travail)), ' checked' if desk.settings(M.SECOND, False) else '', fige, e(etat), _externe(desk, fige), avance,
         '<p><button type="submit" class="ax-btn">Enregistrer</button> <span role="status" data-i134-statut></span></p>' if regle else '')
     if not ici['local']:
-        corps = '<p class="ax-muted">Ces modes valent pour une IA locale. L’assistant utilise en ce moment %s.</p>' % (
-            'un service externe' if ici['modele'] else 'aucune IA') + corps
+        corps = '<p class="ax-muted">%s</p>' % ('L’assistant utilise en ce moment un service externe : un travail complet n’y part que si la dépense maximale est fixée ci-dessous.' if ici['modele']
+                                                 else 'L’assistant n’utilise en ce moment aucune IA.') + corps
     return ('<section class="ax-card" id="intelligence134"><h2>Intelligence juridique et performances</h2>'
             '%s<p>Pour les travaux complets demandés dans un dossier : actes, notes, chronologies, analyses.</p>%s</section>'
             '<script defer src="%s/static/v56134-intelligence.js"></script><link rel="stylesheet" href="%s/static/v56134-alre.css">') % (menu(prefix, 'Intelligence juridique'), corps, e(prefix, quote=True), e(prefix, quote=True))
+
+
+def _externe(desk, fige):
+    from .externe135 import MAXIMUM, plafond
+    v = plafond(desk)
+    return ('<p><label for="i134-plafond">Travaux complets avec une IA externe : dépense maximale par travail (dollars)</label><br><input id="i134-plafond" name="plafond" type="text" inputmode="decimal" size="8" value="%s"%s><br>'
+            '<span class="ax-muted">Vide : aucun travail complet ne part vers une IA externe payante. Avec un montant (%d au plus), le coût est annoncé avant de commencer et vérifié avant chaque envoi. '
+            'Vos notes confidentielles restent au cabinet : une IA locale les trie d’abord.</span></p>') % ('' if v is None else ('%.2f' % v).replace('.', ','), fige, MAXIMUM)
 
 
 def regler(desk, role, data):
@@ -81,10 +89,13 @@ def regler(desk, role, data):
     travaux = data.get('travaux') or 'auto'
     if travaux not in CHOIX:
         raise Stop('travaux_invalide')
+    from . import externe135 as E
+    limite = E.lire_plafond(data['plafond']) if 'plafond' in data else E.plafond(desk)
     desk.setting(M.REGLAGE, data['mode'])
+    desk.setting(E.PLAFOND, limite)
     desk.setting(REGLAGE, travaux)
     desk.setting(M.SECOND, data.get('second') == 'on')
-    desk.audit('intelligence134_reglee', {'mode': data['mode'], 'second': data.get('second') == 'on', 'travaux': travaux})
+    desk.audit('intelligence134_reglee', {'mode': data['mode'], 'second': data.get('second') == 'on', 'travaux': travaux, 'plafond_externe': limite})
 
 
 def allowed(role, method, api):
