@@ -1888,7 +1888,9 @@ class Desk:
                 with _forcages56119(self,row,_args), producer_lock(self.c,row['kind'],_args), for_job(self,row,_args):
                     note_holder(self.c['state_dir'],'Travail n° %s (%s)'%(row['id'],row['kind']))
                     from .decision56109 import au_travail as _decision56109;_decision56109(self,row,_args)   # 5.6.109 (lot K, F07) : décision locale (désactivée par défaut ; observation : tracée, parcours inchangé)
-                    result=self.perform(row['kind'],with_consignes(self,json.loads(row['args'])))
+                    from .duree135 import cle_travail,compter   # 5.6.135 : temps restant estimé, d'après les durées observées ici
+                    with compter(self.c['state_dir'],row['id'],cle_travail(self,row,_args)):
+                        result=self.perform(row['kind'],with_consignes(self,json.loads(row['args'])))
             if isinstance(result,dict) and not result.get('sans_controle'):   # 5.6.80 : conversation vocale et réponse de repli
                 try:
                     from .relevance370 import review_result

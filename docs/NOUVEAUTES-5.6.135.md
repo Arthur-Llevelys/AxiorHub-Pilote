@@ -81,6 +81,12 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
   alors que tout était écrit. Il est maintenant rendu en entier, avec toutes ses réserves.
 - La durée annoncée pour Muse sur une carte de 16 Go passe de 30 minutes à une heure, durée constatée sur une lettre complète.
 
+## Le temps restant s'affiche
+
+- Pendant qu'une IA travaille, la discussion du dossier et l'assistant montrent **le temps restant estimé**, le temps écoulé et, pour un travail complet, l'étape en cours.
+- L'estimation vient des durées observées sur votre installation avec la même IA. La première fois, c'est la durée prévue, dite « première estimation » ; si elle est inconnue, seul le temps écoulé s'affiche.
+- Un travail plus long que d'habitude est annoncé comme tel. Seules des durées sont gardées : ni question, ni dossier, ni nom.
+
 ## Limites connues
 
 - Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.

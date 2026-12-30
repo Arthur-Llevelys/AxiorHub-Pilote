@@ -594,6 +594,8 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     if calculs is None:                                     # ce que l'IA oublie de demander ou croit perdu : calculé depuis les pièces et le texte de loi, et su dès l'analyse
         from .compagnons134 import dus
         surs = dus(pieces, consigne) + D.dire(compte) + list((fiche or {}).get('calculs') or ())
+    from .duree135 import etape
+    etape('pieges')
     points = _reflexes_avant(appeler, consigne, pieces, fiche)      # 5.6.135 (ALJE) : les pièges se cherchent avant d'écrire
     from . import alje135 as J
     classees, consignes, toutes = pieces, [], pieces
@@ -623,6 +625,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         if calculs is None:
             calculs = surs + completer_calculs(lire_calculs(releve, reference), notes + '\n' + '\n'.join(x['point'] for x in exigences), reference)
 
+    etape('redaction')
     if methode == 'etapes':
         if exigences is None:
             demande = _avec(invite_analyse(consigne, pieces), surs)
@@ -642,6 +645,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         if lettre and not R.lettre_absente(lettre, consigne):
             texte, refaits = '%s\n\n---\n\n%s' % (lettre, texte), refaits + encore
     demandees = set()
+    etape('controle')
 
     def lire_les_cites(t):
         nonlocal reference

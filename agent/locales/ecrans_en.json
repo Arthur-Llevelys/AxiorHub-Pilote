@@ -31078,5 +31078,16 @@
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "May reveal something the client told us in confidence (amount or rate)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "May reveal something the client told us in confidence (reworded)",
 "Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "May reveal something the client told us in confidence (found only in confidential notes)",
-"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Serious rules examined and then set aside, with what the file would lack: %s."
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Serious rules examined and then set aside, with what the file would lack: %s.",
+"Temps restant estimé :": "Estimated time left:",
+"Temps restant, première estimation :": "Time left, first estimate:",
+"Durée habituelle encore inconnue": "Usual duration not known yet",
+"Plus long que d’habitude : le travail continue": "Longer than usual: the work is still going on",
+"En file d’attente : le travail n’a pas encore commencé.": "Queued: the work has not started yet.",
+"en cours depuis": "running for",
+"étape": "step",
+"lecture des pièces et des textes": "reading documents and legal texts",
+"recherche des pièges": "looking for pitfalls",
+"rédaction": "drafting",
+"contrôles": "checks"
 }

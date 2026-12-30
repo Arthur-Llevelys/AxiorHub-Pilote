@@ -31078,5 +31078,16 @@
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "Puede revelar una confidencia del cliente (importe o porcentaje)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "Puede revelar una confidencia del cliente (reformulada)",
 "Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Puede revelar una confidencia del cliente (solo figura en notas confidenciales)",
-"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Reglas graves examinadas y luego descartadas, con lo que faltaría en el expediente: %s."
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Reglas graves examinadas y luego descartadas, con lo que faltaría en el expediente: %s.",
+"Temps restant estimé :": "Tiempo restante estimado:",
+"Temps restant, première estimation :": "Tiempo restante, primera estimación:",
+"Durée habituelle encore inconnue": "Duración habitual aún desconocida",
+"Plus long que d’habitude : le travail continue": "Más largo de lo habitual: el trabajo continúa",
+"En file d’attente : le travail n’a pas encore commencé.": "En cola: el trabajo aún no ha empezado.",
+"en cours depuis": "en curso desde hace",
+"étape": "etapa",
+"lecture des pièces et des textes": "lectura de los documentos y textos legales",
+"recherche des pièges": "búsqueda de riesgos",
+"rédaction": "redacción",
+"contrôles": "controles"
 }

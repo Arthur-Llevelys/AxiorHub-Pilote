@@ -187,6 +187,7 @@ STATIC.update({'/static/v56121-preferences.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v56121-modeles-cadre.css': 'text/css'})   # 5.6.121 (lot MC) : « Importer vos modèles » (modèles du cabinet comme cadre de l'IA)
 STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
 STATIC.update({'/static/v56134-intelligence.js': 'text/javascript'})   # 5.6.134 (J134-14) : Intelligence juridique et performances
+STATIC['/static/v56135-duree.js'] = 'text/javascript'   # 5.6.135 : temps restant estimé d'un travail de l'IA
 STATIC['/static/v56134-ecriture.js'] = 'text/javascript'   # 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit
 STATIC.update({'/static/v56134-alre.css': 'text/css', '/static/v56134-alre.js': 'text/javascript'})   # 5.6.134 (lot ALRE) : « Recherche dans les pièces »
 STATIC.update({'/static/v56134-equipe.js': 'text/javascript', '/static/v56134-equipe.css': 'text/css'})   # 5.6.134 (lot EQ) : « Mon équipe »

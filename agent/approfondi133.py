@@ -258,6 +258,9 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     limite = limite if isinstance(limite, int) else None
     plan = M.plan(modele.cfg.get('model'), fenetre(modele.cfg, limite), M.mode(desk))
     libre = place(modele.cfg, plan, limite)
+    from . import duree135, ia_travaux134
+    duree135.preciser('%s|%s|%s' % (TRAVAIL, modele.cfg.get('model'), M.mode(desk)), 60 * ia_travaux134.minutes(modele.cfg, plan['minutes']))
+    duree135.etape('lecture')
     lues = pieces(sources, texte_entier, libre)
     if not lues:
         return None

@@ -9643,6 +9643,10 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
 /* 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit : texte provisoire, dit comme tel */
 .v134-ecriture > pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
 .v134-ecriture > .v134-ecriture-note { margin: 0 0 .35rem; font-size: .8125rem; opacity: .75; }
+
+/* 5.6.135 : temps restant estimé ; les chiffres gardent leur largeur, la ligne ne bouge pas chaque seconde */
+.v135-duree { margin: .35rem 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.v135-duree[hidden] { display: none; }
 /* ==== v56120-meteo.css ==== */
 /* 5.6.120 : icônes météo en couleur (demande de l'avocat : une page Aujourd'hui moins triste) ; l'icône du jour est plus grande */
 .f96-meteo-jour .f96-icone { height: 2.25rem; width: 2.25rem; }

@@ -31078,5 +31078,16 @@
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (Betrag oder Satz)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (umformuliert)",
 "Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (nur in vertraulichen Notizen enthalten)",
-"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Schwerwiegende Regeln, geprüft und dann verworfen, mit dem, was in der Akte fehlen würde: %s."
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Schwerwiegende Regeln, geprüft und dann verworfen, mit dem, was in der Akte fehlen würde: %s.",
+"Temps restant estimé :": "Geschätzte Restzeit:",
+"Temps restant, première estimation :": "Restzeit, erste Schätzung:",
+"Durée habituelle encore inconnue": "Übliche Dauer noch unbekannt",
+"Plus long que d’habitude : le travail continue": "Länger als üblich: Die Arbeit läuft weiter",
+"En file d’attente : le travail n’a pas encore commencé.": "In der Warteschlange: Die Arbeit hat noch nicht begonnen.",
+"en cours depuis": "läuft seit",
+"étape": "Schritt",
+"lecture des pièces et des textes": "Lesen der Unterlagen und Rechtstexte",
+"recherche des pièges": "Suche nach Fallstricken",
+"rédaction": "Entwurf",
+"contrôles": "Kontrollen"
 }

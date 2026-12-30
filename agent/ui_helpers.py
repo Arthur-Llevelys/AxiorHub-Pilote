@@ -257,6 +257,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-mission.js"></script>'   # 5.6.118 (lot I) : accord de mission et échanges réellement effectués dans la carte (avant v567.js : la première carte l’affiche déjà)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-moteur.js"></script>'   # 5.6.118 (lot L) : « Refuser » de 3 s avant l'envoi d'une instruction du volet (avant v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56119-forcages.js"></script>'   # 5.6.119 (lot E1) : roue crantée (panneau, pastille, rappel) ; avant v567.js (window.AX119F lu à l'envoi)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56135-duree.js"></script>'   # 5.6.135 : temps restant estimé (avant v567.js : la première carte l’affiche déjà)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script><script defer src="'+escape(prefix,quote=True)+'/static/v56134-ecriture.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56134-volet.js"></script>'   # 5.6.134 : loupes, document à côté, IA et outils employés
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56134-equipe.js"></script>'   # 5.6.134 (lot EQ) : « Confier à mon équipe » et tableau « Mon équipe »

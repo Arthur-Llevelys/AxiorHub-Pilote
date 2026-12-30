@@ -354,6 +354,11 @@ def answer_question(desk, args):
         if quick is None and not rapide5680.is_voice(purpose):   # 5.6.135 (IA-1) : une question de droit va à l'IA du droit ; à voix haute, l'IA de la discussion garde la parole, sous le même verrou
             from .ia_travaux134 import pour as _pour135
             route = _pour135(desk, row['content'], purpose, route)
+        from . import duree135 as _duree135   # 5.6.135 : temps restant estimé, pour cette IA
+        if quick:
+            _duree135.sans_mesure()
+        else:
+            _duree135.preciser('question|' + str(route.get('model') or ''))
         try:
             result = quick or chat(desk, {'matter': matter, 'key': key, 'question': row['content'], 'societe5688': controle,
                                  'attachment_id':args.get('attachment_id',''),

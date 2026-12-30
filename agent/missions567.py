@@ -12,7 +12,7 @@ import secrets
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sqlite3
 from urllib.parse import urlencode
@@ -1076,6 +1076,7 @@ def get(desk, ident, owner='cabinet', admin=False, prefix='', comparer=True):
             row['job'] = {'id': job['id'], 'status': job['status'], 'progress': job['progress'] or '',
                           'error': result.get('erreur', '') if job['status'] == 'error' else '',
                           'code': str(result.get('erreur', '')) if job['status'] == 'error' else ''}   # 5.6.97 : code brut (le motif affiché est traduit)
+            row['job']['duree'] = _duree(desk, job, result)   # 5.6.135 : temps restant estimé
             from .routage5682 import for_job
             row['choix_ia'] = for_job(desk.c['state_dir'], job['id'])   # 5.6.82 : modèle réel, effort, raison courte, consommation
             from .choix_modele56109 import appels_mission as _appels56109
@@ -1311,3 +1312,12 @@ def control(desk, data, owner='cabinet', admin=False, fond=False):
         raise Stop('action_mission_invalide')
     _event(desk, row['id'], action, {'matter': row['matter']})
     return get(desk, row['id'], owner, admin)
+
+
+def _duree(desk, job, result):
+    """5.6.135 : temps restant estimé du travail, ou de celui qu'une question a lancé en arrière-plan (« je prépare… ») ; None quand rien n'est en cours."""
+    from .duree135 import du_fil, du_travail
+    if job['status'] in ('pending', 'running'):
+        return du_travail(desk, job['id'], job['status'])
+    recent = str(job['finished'] or '') > (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    return du_fil(desk, result.get('thread_id')) if job['status'] == 'done' and recent and isinstance(result, dict) else None
