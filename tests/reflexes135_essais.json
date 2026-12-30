@@ -4356,5 +4356,71 @@
     "Auto-entrepreneur en plomberie, client particulier qui ne paie pas."
    ]
   ]
+ },
+ "FAM-12": {
+  "oui": [
+   [
+    "Prépare la requête en ordonnance de protection",
+    "Certificat médical et deux attestations. Le couple est séparé depuis trois mois."
+   ],
+   [
+    "Que peut-on faire vite pour cette dame ?",
+    "Elle indique avoir reçu des coups de son compagnon et vivre chez sa sœur avec son fils."
+   ]
+  ],
+  "non": [
+   [
+    "Que faire en urgence contre le voisin ?",
+    "Notre client dit avoir été menacé par le propriétaire de la parcelle d'à côté."
+   ],
+   [
+    "Prépare une requête en saisie conservatoire",
+    "Le débiteur organise son insolvabilité, facture impayée."
+   ]
+  ]
+ },
+ "FAM-16": {
+  "oui": [
+   [
+    "Fais le point sur les arriérés de pension alimentaire et la meilleure voie",
+    "Jugement de 2021 : 300 euros par mois pour l'enfant. Rien depuis quatorze mois."
+   ],
+   [
+    "Le père de ma fille n'a pas versé la pension depuis l'an dernier, comment récupérer l'argent sur son salaire ?",
+    "Convention de divorce déposée chez le notaire."
+   ]
+  ],
+  "non": [
+   [
+    "Le client dit que sa pension de retraite n'a pas été versée",
+    "Courrier de la caisse, dossier incomplet, impayé de deux mois."
+   ],
+   [
+    "Récupérer les loyers impayés sur le salaire du locataire",
+    "Bail d'habitation, jugement de condamnation."
+   ]
+  ]
+ },
+ "PRP-09": {
+  "oui": [
+   [
+    "Mon client a reçu une ordonnance pénale, que faire ?",
+    "Conduite sous l'empire de l'alcool, 400 euros d'amende et suspension du permis de quatre mois."
+   ],
+   [
+    "Je viens d'être condamné sans être convoqué, est-ce normal ?",
+    "Courrier recommandé du tribunal reçu le 3, amende de 300 euros et suspension de permis."
+   ]
+  ],
+  "non": [
+   [
+    "Conteste cette ordonnance",
+    "Ordonnance d'injonction de payer signifiée le 4 juin pour une facture de 2 000 euros."
+   ],
+   [
+    "Conteste l'ordonnance",
+    "Ordonnance de référé du président du tribunal judiciaire accordant une provision."
+   ]
+  ]
  }
 }

@@ -236,7 +236,8 @@ class Bibliotheque(unittest.TestCase):
 class Validation(unittest.TestCase):
     """5.6.135 : seules les fiches validées par un avocat agissent ; chacune porte son nom, la date et le périmètre écrit de sa main."""
     VALIDEES = {'COL-13', 'CON-11', 'BAI-03', 'FAM-01', 'TRX-04', 'PRO-26', 'PRO-12', 'PRO-01', 'PRO-04', 'SOC-07', 'CES-05', 'REC-07',
-                'COL-01', 'COL-02', 'COL-03', 'COL-05', 'COL-06', 'COL-11', 'COL-12', 'COL-14', 'COL-19', 'CON-13', 'NUM-07', 'PRO-13', 'REC-02'}
+                'COL-01', 'COL-02', 'COL-03', 'COL-05', 'COL-06', 'COL-11', 'COL-12', 'COL-14', 'COL-19', 'CON-13', 'NUM-07', 'PRO-13', 'REC-02',
+                'FAM-12', 'FAM-16', 'PRP-09'}
 
     def test_seules_les_fiches_validees_agissent(self):
         with patch.dict('os.environ', {J.ESSAI: ''}):

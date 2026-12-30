@@ -8969,6 +8969,167 @@
    ],
    "version": "LEGIARTI000052488142",
    "valide": null
+  },
+  {
+   "id": "FAM-12",
+   "domaine": "Famille",
+   "titre": "Ordonnance de protection : signifier la date d'audience au défendeur dans les deux jours",
+   "niveau": "critique",
+   "travaux": [],
+   "demande": "protection|proteg\\w*|eloign\\w*|urgen\\w*|requete|assign\\w*|signifi\\w*|convo\\w*|empecher|interdi\\w*|que (peut|peux|pouvons|faire)",
+   "si": [
+    "violen\\w*|\\bcoups\\b|\\bfrapp\\w*|menac\\w* de (mort|la|le|les) |(est|ete|sent|etait) menacee?\\b|en danger|mariage force|ordonnance de protection",
+    "conjoint\\w*|compagnon|compagne|concubin\\w*|\\bmari\\b|\\bepou(x|se)\\b|\\bex\\b|\\bpacs\\w*|partenaire de|mariage force|ordonnance de protection"
+   ],
+   "contredit": "(attendre|apres|d abord).{0,60}(plainte|condamnation|proces penal)",
+   "conditions": [
+    "Des violences au sein du couple ou d'un ancien couple, même sans cohabitation, mettent en danger la personne ou un ou plusieurs enfants, ou une personne majeure est menacée de mariage forcé.",
+    "Le juge aux affaires familiales est saisi par requête et a rendu l'ordonnance fixant la date de l'audience.",
+    "La partie demanderesse est assistée ou représentée par un avocat."
+   ],
+   "exceptions": [
+    "Demandeur sans avocat : la signification est à l'initiative du greffe ; requête du ministère public : à l'initiative de celui-ci (article 1136-3 du Code de procédure civile).",
+    "Danger grave et imminent pour la sécurité d'une personne concernée, ou absence d'autre moyen : notification par voie administrative (article 1136-3 du Code de procédure civile)."
+   ],
+   "regle": "Lorsque le demandeur est assisté ou représenté par un avocat, l'ordonnance fixant la date de l'audience est signifiée au défendeur à l'initiative du demandeur, dans un délai de deux jours à compter de cette ordonnance, et la copie de l'acte de signification est remise au greffe au plus tard à l'audience. L'ordonnance de protection est délivrée dans un délai maximal de six jours à compter de la fixation de la date de l'audience ; elle n'est pas conditionnée à l'existence d'une plainte pénale préalable.",
+   "articles": [
+    [
+     "Code de procédure civile",
+     "1136-3"
+    ],
+    [
+     "Code civil",
+     "515-11"
+    ],
+    [
+     "Code civil",
+     "515-10"
+    ],
+    [
+     "Code civil",
+     "515-9"
+    ]
+   ],
+   "conduite": "Prévenir le commissaire de justice avant même le dépôt de la requête, lui transmettre l'ordonnance dès qu'elle est rendue avec la requête et les pièces, et apporter l'acte de signification au greffe avant l'audience. La requête expose sommairement les motifs et joint les pièces, à peine de nullité. Demander expressément chaque mesure utile (contact, lieux, armes, logement, enfants, dissimulation de l'adresse) et ne pas faire figurer l'adresse à protéger dans l'acte.",
+   "doute": "Signification faite après deux jours : alerter immédiatement ; faire qualifier l'incident et préserver le contradictoire, sans présumer sa sanction. Le texte n'en prévoit pas et aucune décision n'a été trouvée. En cas de danger grave et immédiat, signaler au ministère public la possibilité de demander, avec l'accord de la personne, une ordonnance provisoire de protection immédiate.",
+   "verifier": [
+    "Le lien entre les personnes, la date de l'ordonnance fixant l'audience, l'adresse où signifier et les pièces qui rendent vraisemblables les violences et le danger."
+   ],
+   "version": "LEGIARTI000050985298",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Fiche entière relue et validée après suppression de la saisine par assignation fondée sur l’article 1136-4, abrogé. Les acteurs, les deux jours, la remise de l’acte au greffe, le délai de six jours et les voies de protection sont contrôlés. La tardiveté demeure un incident à qualifier, sans sanction automatique programmée : cette qualification au dossier ne remet pas en cause l’alerte de délai validée. Sources : Code de procédure civile, art. 1136-3 ; Code civil, art. 515-11 ; Code civil, art. 515-10 ; Code civil, art. 515-9 ; Code civil, art. 515-13 ; Code civil, art. 515-13-1."
+   }
+  },
+  {
+   "id": "FAM-16",
+   "domaine": "Famille",
+   "titre": "Pension alimentaire impayée : le paiement direct ne reprend que les six derniers mois d'arriéré",
+   "niveau": "majeur",
+   "travaux": [],
+   "si": [
+    "pensions? alimentaires?|pension.{0,60}\\b(enfants?|fils|filles?|\\bex\\b|le pere|la mere|petits?)\\b|\\b(enfants?|fils|filles?|ex|pere|mere|petits?)\\b.{0,60}\\bpension\\b(?! de (retraite|reversion|invalidite))|contribution a l entretien|contribution aux charges du mariage|subsides",
+    "impay\\w*|arrier\\w*|(ne|n) .{0,25}(pay\\w*|vers\\w*|regl\\w*) (plus|pas|rien|jamais)|n (a|ont) (pas|plus|jamais|rien) (paye|verse|regle)|retards? de paiement|recouvr\\w*|paiement direct"
+   ],
+   "conditions": [
+    "La pension est fixée par un titre visé par le texte : décision judiciaire devenue exécutoire, convention homologuée, divorce par acte d'avocats déposé chez un notaire, acte notarié, convention rendue exécutoire par la caisse, accord contresigné revêtu de la formule exécutoire.",
+    "Au moins une échéance n'a pas été payée à son terme.",
+    "Le créancier agit lui-même, par un commissaire de justice, contre un tiers qui doit de l'argent au débiteur (employeur, banque…)."
+   ],
+   "exceptions": [
+    "Organisme débiteur des prestations familiales agissant pour le compte du créancier : termes échus dans la limite des cinq dernières années précédant la notification ; dans ce cas, le règlement s’effectue sur une période maximale de cinq ans, selon les conditions réglementaires, et non obligatoirement sur douze mois (article L. 213-4 du Code des procédures civiles d’exécution).",
+    "Accord verbal ou écrit simple entre les parents : ce n'est pas l'un des titres exigés ; il faut d'abord obtenir un titre (article L. 213-1 du même code)."
+   ],
+   "regle": "La demande de paiement direct est recevable dès qu'une échéance de pension alimentaire n'a pas été payée à son terme. Elle s'applique aux termes à échoir et, pour les termes échus, aux six derniers mois avant la notification de la demande de paiement direct, le règlement de ces sommes étant fait par fractions égales sur une période de douze mois.",
+   "articles": [
+    [
+     "Code des procédures civiles d'exécution",
+     "L213-4"
+    ],
+    [
+     "Code des procédures civiles d'exécution",
+     "L213-1"
+    ],
+    [
+     "Code civil",
+     "2224"
+    ],
+    [
+     "Code de la sécurité sociale",
+     "L582-1"
+    ],
+    [
+     "Code des procédures civiles d'exécution",
+     "L111-4"
+    ]
+   ],
+   "conduite": "Dresser un tableau des échéances dues et payées, mois par mois. Lancer vite le paiement direct pour l'avenir et les six derniers mois ; prévoir une autre mesure d'exécution pour l'arriéré plus ancien, ou passer par l'organisme débiteur des prestations familiales. Qualifier séparément les échéances périodiques et la dette globale visée par le titre ; vérifier prescription, interruptions et suspensions avant de déterminer les sommes recouvrables. Échéances nées après le titre : cinq ans, malgré le délai de dix ans pour exécuter le titre (avis du 4 juillet 2016, n° 16-70.004 ; 1re chambre civile, 8 juin 2016, n° 15-19.614 ; pour une pension, 2e chambre civile, 2 février 2012, n° 11-10.611). Sommes déjà échues et fixées par un titre relevant des 1° à 3° de L. 111-3 : délai d’exécution de dix ans, sauf prescription plus longue, selon L. 111-4. Pour les autres catégories de titres, ne pas appliquer automatiquement cette durée : vérifier leur régime. L'arrêt du 4 novembre 2015 (n° 14-11.881) ne vise que la dette globale d'arrérages capitalisés au jour de la décision rendant exécutoire un jugement étranger.",
+   "doute": "Si une intermédiation financière est en place, c'est l'organisme qui recouvre pour le compte du créancier : vérifier avant d'agir en parallèle. Rechercher aussi les actes ou paiements partiels qui ont pu interrompre la prescription.",
+   "verifier": [
+    "Le titre et son caractère exécutoire, la date de chaque échéance impayée, l'identité de l'employeur ou de la banque du débiteur, et l'existence d'une intermédiation financière."
+   ],
+   "version": "LEGIARTI000053281694",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Fiche entière relue et validée dans le champ de ses conditions : paiement direct demandé par le créancier lui-même. La distinction entre échéances périodiques nées après le titre et dette déjà fixée est confirmée ; il ne fallait pas supprimer indistinctement les cinq ans. Corrections : paiement échelonné sur cinq ans au maximum dans la branche spéciale de l’organisme, et limitation du délai d’exécution de L111-4 à ses catégories de titres. Le cas de l’organisme reste distinct du déclencheur et ne permet pas un double recouvrement. Les quatre décisions citées ont été relues intégralement. Sources : Code des procédures civiles d'exécution, art. L213-4 ; Code des procédures civiles d'exécution, art. L213-1 ; Code des procédures civiles d'exécution, art. L111-4 ; Code civil, art. 2224 ; Code de la sécurité sociale, art. L582-1 ; Cass., 4 juill. 2016, n° 16-70.004, publié au Bulletin ; Cass. 1re civ., 8 juin 2016, n° 15-19.614, publié au Bulletin ; Cass. 2e civ., 2 févr. 2012, n° 11-10.611 ; Cass. 1re civ., 4 nov. 2015, n° 14-11.881, publié au Bulletin."
+   }
+  },
+  {
+   "id": "PRP-09",
+   "domaine": "Procédure pénale",
+   "titre": "Ordonnance pénale : opposition dans les quarante-cinq jours pour un délit, trente jours pour une contravention",
+   "niveau": "critique",
+   "travaux": [],
+   "si": [
+    "ordonnances? penales?|condamn\\w*.{0,60}sans (audience|etre (juge|convoque|entendu)\\w*|passer devant)|juge\\w* sans (audience|etre convoque\\w*)|(amende|suspension).{0,80}(sans audience|sans etre passe)"
+   ],
+   "contredit": "(appel|faire appel).{0,40}ordonnance penale",
+   "conditions": [
+    "Le client a reçu une ordonnance pénale, rendue sans audience.",
+    "Il est identifié si elle porte sur un délit ou sur une contravention.",
+    "La date d'envoi et la date de notification de l'ordonnance sont connues."
+   ],
+   "exceptions": [
+    "S'il ne résulte pas de l'avis de réception que le prévenu a reçu la lettre, l'opposition reste recevable trente jours à compter du jour où il a eu connaissance de la condamnation, ainsi que du délai et des formes de l'opposition (articles 495-3 et 527).",
+    "Partie civile, lorsque l'ordonnance statue sur ses intérêts : opposition aux dispositions civiles dans les quarante-cinq jours de la notification (article 495-3-1).",
+    "Ordonnance à laquelle il a été renoncé à s'opposer après opposition : nouvelle opposition irrecevable (articles 495-4 et 528)."
+   ],
+   "regle": "Pour un délit, le prévenu dispose de quarante-cinq jours à compter de la notification de l'ordonnance pénale pour former opposition : ce délai court de la date d'envoi de la lettre recommandée, ou du jour de la notification faite par le procureur ou son délégué. S'il ne résulte pas de l'avis de réception que le prévenu a reçu la lettre, l'opposition reste recevable trente jours après qu'il a eu connaissance de la condamnation, du délai et des formes de l'opposition. Pour une contravention, il dispose de trente jours à compter de la date d'envoi de la lettre ou du jour où le procureur a porté l'ordonnance à sa connaissance.",
+   "articles": [
+    [
+     "Code de procédure pénale",
+     "495-3"
+    ],
+    [
+     "Code de procédure pénale",
+     "527"
+    ],
+    [
+     "Code de procédure pénale",
+     "R41-8"
+    ],
+    [
+     "Code de procédure pénale",
+     "R45"
+    ],
+    [
+     "Code de procédure pénale",
+     "R41-4"
+    ]
+   ],
+   "conduite": "Former opposition par lettre au greffe du tribunal expédiée dans le délai (le cachet de la poste fait foi) ou par déclaration au greffe, avec la lettre de notification ou ses références. Avant d'agir, avertir le client du risque : l'affaire revient en audience publique et, pour un délit, le tribunal peut prononcer une peine d'emprisonnement si elle est encourue. L'opposition au délit peut être limitée aux dispositions pénales ou civiles s'il a été statué sur une demande de la victime. Sans opposition, l'ordonnance pénale est exécutée comme un jugement : examiner aussi les conséquences sur le permis et le casier.",
+   "doute": "Demander l'enveloppe, l'avis de réception et l'ordonnance. Pour un délit envoyé par lettre recommandée, partir de la date d'envoi (article R. 41-4), puis vérifier si la réception est établie : à défaut, examiner la branche de la connaissance effective, et distinguer l'échéance légale de l'échéance conservatoire. Une notification sans les informations exigées par l'article 495-3, notamment la durée du délai, est irrégulière et ne fait pas courir le délai (12 novembre 2014, n° 13-88.109).",
+   "verifier": [
+    "Ordonnance pénale avec sa qualification (délit ou contravention). Date d'envoi, avis de réception ou procès-verbal de notification."
+   ],
+   "version": "LEGIARTI000038312535",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Fiche entière relue et validée après retrait de la référence n°11-84.460, non retrouvée lors du contrôle : la règle d’envoi est directement établie par R41-4. Les quarante-cinq jours du délit, les trente jours contraventionnels, la connaissance effective, l’information régulière, les formes de l’opposition, la partie civile et la renonciation ont été contrôlés. L’arrêt du 12 novembre 2014 a été relu intégralement ; la correction par rapport à l’audit sur le départ à l’envoi était justifiée. Sources : Code de procédure pénale, art. 495-3 ; Code de procédure pénale, art. R41-4 ; Code de procédure pénale, art. 527 ; Code de procédure pénale, art. R41-8 ; Code de procédure pénale, art. R45 ; Code de procédure pénale, art. 495-3-1 ; Code de procédure pénale, art. 495-4 ; Code de procédure pénale, art. 528 ; Cass., 12 nov. 2014, n° 13-88.109, publié au Bulletin."
+   }
   }
  ]
 }
