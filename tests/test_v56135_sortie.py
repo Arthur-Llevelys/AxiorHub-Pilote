@@ -125,6 +125,9 @@ class Remarques(unittest.TestCase):
         t, partis = S.remarques('Le contrat est rompu. Avant l’assignation, organiser et prouver une tentative de conciliation. Les sommes restent dues.')
         self.assertEqual((t, len(partis)), ('Le contrat est rompu. Les sommes restent dues.', 1))
 
+    def test_un_argument_reste_sans_parler_de_notre_dossier(self):
+        self.assertEqual(S.remarques('Il n’est pas établi dans les pièces que l’absence ait désorganisé le magasin.'), ('Il n’est pas établi que l’absence ait désorganisé le magasin.', []))
+
     def test_une_demande_ne_disparait_jamais(self):
         """W06 : toute la demande au titre de l'article 700 et des dépens partait avec la remarque."""
         q = "Rédige nos conclusions pour Mme Lambert"
@@ -144,7 +147,7 @@ class Remarques(unittest.TestCase):
             self.assertEqual(S.remarques(t), (t, []))
 
     def test_l_etat_de_notre_dossier_n_est_pas_dans_l_acte(self):
-        for x in ('Aucune convention collective plus favorable n’est signalée dans le dossier.', 'Il n’est pas établi dans les pièces que l’absence ait désorganisé le magasin.', 'Aucune écriture de la défenderesse n’a été fournie au dossier.',
+        for x in ('Aucune convention collective plus favorable n’est signalée dans le dossier.', 'Aucune écriture de la défenderesse n’a été fournie au dossier.',
                   'Il n’est fait état d’aucun apport en nature dans les pièces fournies.'):
             t, partis = S.remarques('Le contrat est rompu. ' + x + ' Les sommes restent dues.')
             self.assertEqual((t, len(partis)), ('Le contrat est rompu. Les sommes restent dues.', 1), x)

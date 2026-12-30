@@ -152,10 +152,12 @@ _QUEUE_BLANC = re.compile(r"(\[À COMPL[ÉE]TER : [^\]\n]{3,}?)\s*[,;:—–-]\s
 # « [montant à chiffrer par l'avocat, à vérifier] » : un blanc écrit autrement ; le reste de la phrase, souvent une demande, est juste
 _BLANC_LIBRE = re.compile(r"\[(?!À COMPL[ÉE]TER)(?=[^\]\n]*%s(?: %s)?)[^\]\n]*\]" % (_DEMANDER, _A_QUI), re.I)
 _DEMANDE = re.compile(r"^\W*(?:(?:\d+[.)]|[a-z][.)])\s*)?(?:de )?(?:condamner|d[ée]bouter|juger|dire|ordonner|fixer|constater|prononcer|rejeter|d[ée]clarer|allouer)\b|\b(?:demande|sollicite|r[ée]clame|condamnation)\b", re.I)
+# « il n'est pas établi dans les pièces que l'absence ait désorganisé le magasin » : un argument ; seule la mention de notre dossier part
+_PAS_ETABLI = re.compile(r"(\bil n[’']est pas (?:[ée]tabli|d[ée]montr[ée]|prouv[ée]|justifi[ée])) (?:dans les pi[èe]ces(?: (?:du dossier|fournies|lues|jointes))?|au dossier|dans (?:le|notre) dossier)(?= qu)", re.I)
 _APPOSEE = re.compile(r",\s*(?P<quoi>montant|somme|date|dur[ée]e|taux|nom|adresse|point)?\s*%s %s[^,;.\n\]]*,?" % (_DEMANDER, _A_QUI), re.I)
 _PHRASE_INTERNE = re.compile(
     # l'état de notre dossier, écrit au destinataire ; « aucun décompte n'est fourni par le bailleur » est un argument, il reste
-    r"^\W*(?:aucune?\b|il n[’']est pas\b)(?:(?!\bpar (?:la|le|les|l[’'])\b)[^.\n]){0,120}?\b(?:signal|mentionn|indiqu|renseign|pr[ée]cis|[ée]tabli)\w*(?: \w+)? (?:dans les pi[èe]ces|dans (?:le|notre) dossier|au dossier)\b"
+    r"^\W*aucune?\b(?:(?!\bpar (?:la|le|les|l[’'])\b)[^.\n]){0,120}?\b(?:signal|mentionn|indiqu|renseign|pr[ée]cis|[ée]tabli)\w*(?: \w+)? (?:dans les pi[èe]ces|dans (?:le|notre) dossier|au dossier)\b"
     r"|^\W*il n[’']est fait [ée]tat d[^.\n]{0,100}\b(?:dans les pi[èe]ces|dans (?:le|notre) dossier|au dossier)\b"
     r"|^\W*(?:aucune? [ée]criture|(?:les )?derni[èe]res [ée]critures)\b[^.\n]{0,80}\b(?:fourni|communiqu|joint)\w*[^.\n]{0,20}\bdossier\b|"
     r"^\W*avant (?:l[’']assignation|la d[ée]livrance|l[’']audience|tout(?:e)? (?:d[ée]p[ôo]t|signature|envoi|saisine|notification)|(?:de |le )?d[ée]p(?:oser|[ôo]t)|signature|envoi)\b[^,\n]{0,40}, (?:il (?:faut|faudra|convient de) )?"
@@ -175,6 +177,7 @@ def remarques(texte, consigne=''):
     if re.search(r'\bhonoraires\b', str(consigne), re.I):      # la convention d'honoraires dit ce que l'avocat devra faire
         return texte, []
     texte = _DANS_BLANC.sub(lambda m: m[1].rstrip(' ,') + ']', texte)
+    texte = _PAS_ETABLI.sub(r'\1', texte)
     texte = _BLANC_LIBRE.sub(lambda m: A_COMPLETER % (_quoi(m[0]) if len(m[0]) < 160 else 'point à préciser'), texte)
     texte = _QUEUE_BLANC.sub(lambda m: m[1].rstrip(' ,;:—–-') + ']', texte)
     partis = []
