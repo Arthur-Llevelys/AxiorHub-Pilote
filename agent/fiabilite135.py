@@ -282,7 +282,7 @@ def _sans(texte, positions):
         puce = re.match(r'\s*(?:[-*•]|\d+[.)])\s+', texte[d:f])
         if puce and a <= d + puce.end() and not texte[b:f].strip():
             a, b = d, min(len(texte), f + 1)
-        texte = texte[:a] + ('' if texte[a - 1:a] in ('\n', '') else ' ') + texte[b:].lstrip(' ')
+        texte = texte[:a] + ('' if texte[a - 1:a] in ('\n', ' ', '') else ' ') + texte[b:].lstrip(' ')
     return _ranger(re.sub(r'[ \t]+\n', '\n', texte))
 
 
@@ -294,9 +294,9 @@ _CONTRATS = re.compile(r"(?:contrats?|baux|bail|avenants?|conventions?|accords?|
 
 def contractuel(consigne):
     """L'écrit demandé est lui-même un contrat : ses clauses créent des obligations entre les parties, elles ne disent pas ce que dit la loi."""
-    from .controles134 import _VERS
+    from .controles134 import _CONTRAT_DE_TRAVAIL, _VERS
     m = _VERS.search(str(consigne or ''))
-    return bool(m and _CONTRATS.search(m[0]))
+    return bool(m and _CONTRATS.search(m[0]) or _CONTRAT_DE_TRAVAIL.search(str(consigne or '')))
 
 
 _PRETENTION = re.compile(r"^\W*(?:(?:la|le|les|l') ?)?(?:condamner|debouter|juger|dire|ordonner|fixer|constater|prononcer|rejeter|declarer)\b")
@@ -469,6 +469,10 @@ def passer(texte, question, textes=(), pieces=(), verdicts=(), calculs=(), const
             sur = _sans(sur, [(a, b) for a, b, x in _positions(sur) if ' '.join(phrase.split()) in ' '.join(x.split()) or ' '.join(x.split()) in ' '.join(phrase.split())])
         signales = signales + [('%s → %s' % x, 'date_refaite') for x in dates_refaites]
     sur, confidences = retirer_confidences(sur, pieces, question, constats)
+    if vers == 'externe':      # 5.6.135 : ni message du client au bordereau, ni vie d'un tiers dans un contrat, ni remarque à l'avocat dans l'acte
+        from .sortie135 import controler
+        sur, sortis = controler(sur, pieces, question)
+        confidences = confidences + sortis
     reste, coupe = len(re.sub(r'\W', '', sur)), len(re.sub(r'\W', '', avant))
     etat = 'FACTUEL'
     if retires:
@@ -500,7 +504,11 @@ def presenter(v, tr=lambda x: x):
     if v['retires']:
         points = '\n'.join('- %s : %s.' % (tr(t[0].upper() + t[1:]), tr(dire_motif(t, m))) for t, m in v['retires'][:8])
         tete = '%s\n\n%s\n%s' % (tr(ABSENCE), tr('Points de droit laissés ouverts :'), points)
+    from .sortie135 import RAISONS
     for c in v['confidences']:
+        if c['raison'] in (RAISONS['personne'], RAISONS['remarque']):      # écrit par l'IA : aucune pièce n'en est la source
+            lignes.append(tr('Retiré de l’écrit : « %s » (%s).') % (c['passage'], tr(c['raison'])))
+            continue
         lignes.append(tr('Retiré de l’écrit, à ne pas transmettre : « %s » (%s ; source : %s).') % (c['passage'], tr(c['raison']), c['source'] or tr('notes du client')))
     for motif, passage, dit, source in v.get('mandat') or ():
         from .mandat135 import MOTIFS as MANDAT

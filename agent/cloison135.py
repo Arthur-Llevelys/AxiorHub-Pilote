@@ -14,14 +14,23 @@ SCHEMA = {'type': 'object', 'required': ['communicables', 'consignes'], 'propert
 def concerne(consigne, pieces):
     """Faut-il deux espaces ? Oui dès qu'un écrit part à un tiers et que le dossier contient une note interne. Une note séparée demandée dans le même travail doit pouvoir tout dire."""
     from . import controles134 as R
-    return bool(R.pour_un_tiers(consigne) and not R._NOTE_DEMANDEE.search(str(consigne)) and R.pieces_internes(pieces))      # noqa: SLF001
+    return bool(R.pour_un_tiers(consigne) and not R._NOTE_DEMANDEE.search(str(consigne)) and partager(pieces, consigne)[0])      # noqa: SLF001
 
 
-def phrases(pieces):
+def partager(pieces, consigne=''):
+    """Comme ``controles134.partager`` ; le message du client à son avocat, même sans le mot « confidentiel », est trié phrase par phrase lui aussi."""
+    from . import controles134 as R
+    from .sortie135 import confiee
+    a_lui = [p for p in pieces if not p.get('ouverte') and not p.get('reservee') and confiee(p, consigne)]
+    internes, connues = R.partager([p for p in pieces if p not in a_lui])
+    return internes + a_lui, connues
+
+
+def phrases(pieces, consigne=''):
     """[{'numero', 'piece', 'texte', 'tue'}] des notes internes. ``tue`` : confiée ou chiffrée par le seul client ; aucune réponse de l'IA ne l'ouvre."""
     from . import controles134 as R
     from .fiabilite135 import valeurs
-    internes, connues = R.partager(pieces)
+    internes, connues = partager(pieces, consigne)
     dits = valeurs(' '.join('%s %s' % (p.get('titre') or '', p.get('texte') or '') for p in connues))
     out = []
     for p in internes:
@@ -29,7 +38,7 @@ def phrases(pieces):
         confiees = set(R._confidences(p.get('texte'), p.get('titre')))      # noqa: SLF001
         for x in siennes:
             limite = bool(_LIMITE.search(x) and valeurs(x) - dits)
-            out.append({'numero': len(out) + 1, 'piece': p, 'texte': x, 'tue': x in confiees or limite})
+            out.append({'numero': len(out) + 1, 'piece': p, 'texte': x, 'tue': x in confiees or limite or bool(R._LIGNE_ENTETE.search(x))})      # noqa: SLF001
     return out
 
 
@@ -46,23 +55,49 @@ def invite(consigne, liste):
             '(exemple : « Ne proposer aucun échéancier »). Sinon, liste vide.' % (consigne, '\n'.join('%d. %s' % (x['numero'], x['texte']) for x in liste)))
 
 
-def separer(reponse, pieces, liste):
+_JOUR_MOIS = re.compile(r"\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (\d{1,2})(er)? (janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)\b(?! \d{4})", re.I)
+
+
+def _avec_annee(texte, piece):
+    """« lundi 11 janvier » écrit dans un message du 28 décembre 2026 : l'en-tête reste au cabinet, l'année part avec le fait. Seulement si le jour de la semaine le confirme."""
+    import datetime as dt
+    from .delais135 import dates
+    dits = dates(str(piece.get('titre') or '')) or dates(str(piece.get('texte') or '')[:400])
+    if not dits:
+        return texte
+    envoi, mois = dits[0][0], ('jan', 'fev', 'mar', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec')
+    jours = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+
+    def dire(m):
+        nom = m[4].lower().replace('é', 'e').replace('û', 'u')
+        n = next(i for i, x in enumerate(mois, 1) if nom.startswith(x))
+        for annee in (envoi.year, envoi.year + 1, envoi.year - 1):
+            try:
+                d = dt.date(annee, n, int(m[2]))
+            except ValueError:
+                continue
+            if abs((d - envoi).days) <= 200 and jours[d.weekday()] == m[1].lower():
+                return '%s %d' % (m[0], annee)
+        return m[0]
+    return _JOUR_MOIS.sub(dire, texte)
+
+
+def separer(reponse, pieces, liste, consigne=''):
     """(pièces du rédacteur, pièces classées pour les contrôles, consignes neutres). Sans réponse lisible, rien ne s'ouvre."""
-    from . import controles134 as R
     from .fiabilite135 import valeurs
     numeros = {n for n in reponse.get('communicables') or [] if isinstance(n, int) and not isinstance(n, bool)}
     ouvertes = [x for x in liste if x['numero'] in numeros and not x['tue']]
     tues = [x for x in liste if x not in ouvertes]
     # une phrase ouverte ne livre pas la somme qu'une phrase tue porte seule
     secret = set().union(*(valeurs(x['texte']) for x in tues if x['tue'])) if tues else set()
-    _, connues = R.partager(pieces)
+    _, connues = partager(pieces, consigne)
     secret -= valeurs(' '.join(str(p.get('texte') or '') for p in connues))
     for x in [x for x in ouvertes if valeurs(x['texte']) & secret]:
         ouvertes.remove(x)
         tues.append(x)
     par_piece, gardees = {}, {}
     for x in ouvertes:
-        par_piece.setdefault(id(x['piece']), []).append(x['texte'])
+        par_piece.setdefault(id(x['piece']), []).append(_avec_annee(x['texte'], x['piece']))
     for x in tues:
         gardees.setdefault(id(x['piece']), []).append(x['texte'])
     visibles, classees = list(connues), list(connues)
@@ -91,7 +126,8 @@ def trahit(texte, classees):
 
 def avis(consignes):
     """Remplace la liste des pièces réservées : le rédacteur n'en connaît ni le contenu ni le titre."""
-    return ('\n\nN’écris pas que notre dossier manque d’un élément, que le client hésite, ni qu’une information est réservée : ce point est pour l’avocat, pas pour l’écrit.'
+    return ('\n\nLes « Faits indiqués par le client » ne sont pas une pièce : ne les cite pas, ne leur donne pas de numéro et ne les mets pas au bordereau. Si un de ces faits n’est prouvé par aucune pièce, écris « [À COMPLÉTER : justificatif] ».'
+            '\nN’écris pas que notre dossier manque d’un élément, que le client hésite, ni qu’une information est réservée : ce point est pour l’avocat, pas pour l’écrit.'
             + ('\nInstructions de l’avocat pour cet écrit, à suivre sans les expliquer ni les mentionner :\n%s' % '\n'.join('- ' + x for x in consignes) if consignes else ''))
 
 

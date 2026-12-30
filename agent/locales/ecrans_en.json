@@ -31146,5 +31146,9 @@
 "Vous pouvez continuer à modifier le projet. Le document Word attend votre choix.": "You can keep editing the draft. The Word document awaits your choice.",
 "choisissez vous-même la juridiction ; le logiciel ne tranche pas entre ces règles": "choose the court yourself; the software does not decide between these rules",
 "À QUALIFIER": "TO BE ESTABLISHED",
-"Écrivez votre motif : dix caractères au moins.": "Write your reason: at least ten characters."
+"Écrivez votre motif : dix caractères au moins.": "Write your reason: at least ten characters.",
+"message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "confidential message from the client to their lawyer, or note of the firm: it is not produced as evidence",
+"information personnelle sur quelqu’un qui n’est pas partie au contrat": "personal information about someone who is not a party to the contract",
+"remarque destinée à l’avocat, laissée dans l’écrit": "remark meant for the lawyer, left in the document",
+"Retiré de l’écrit : « %s » (%s).": "Removed from the document: “%s” (%s)."
 }

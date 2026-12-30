@@ -31146,5 +31146,9 @@
 "Vous pouvez continuer à modifier le projet. Le document Word attend votre choix.": "Sie können den Entwurf weiter bearbeiten. Das Word-Dokument wartet auf Ihre Wahl.",
 "choisissez vous-même la juridiction ; le logiciel ne tranche pas entre ces règles": "wählen Sie das Gericht selbst; die Software entscheidet nicht zwischen diesen Regeln",
 "À QUALIFIER": "ZU KLÄREN",
-"Écrivez votre motif : dix caractères au moins.": "Schreiben Sie Ihre Begründung: mindestens zehn Zeichen."
+"Écrivez votre motif : dix caractères au moins.": "Schreiben Sie Ihre Begründung: mindestens zehn Zeichen.",
+"message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "vertrauliche Nachricht des Mandanten an seinen Anwalt oder Notiz der Kanzlei: wird nicht vorgelegt",
+"information personnelle sur quelqu’un qui n’est pas partie au contrat": "persönliche Information über jemanden, der nicht Vertragspartei ist",
+"remarque destinée à l’avocat, laissée dans l’écrit": "für den Anwalt bestimmte Bemerkung, im Schriftstück verblieben",
+"Retiré de l’écrit : « %s » (%s).": "Aus dem Schriftstück entfernt: „%s“ (%s)."
 }

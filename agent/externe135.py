@@ -220,14 +220,14 @@ def separer(desk, question, pieces):
     c = actif() or {}
     siennes = [{'id': 'consigne', 'titre': 'Note interne : consigne de l’avocat', 'texte': '\n'.join(c['gardees']), 'reservee': True}] if c.get('gardees') else []
     toutes = [*pieces, *siennes]
-    liste = N.phrases(toutes)
+    liste = N.phrases(toutes, question)
     if not liste:
         return {'visibles': pieces, 'classees': pieces, 'consignes': [], 'juge': None, 'lignes': []}
     for x in liste:      # ce que l'avocat a confié dans sa demande ne s'ouvre jamais
         x['tue'] = x['tue'] or x['piece'].get('id') == 'consigne'
     juge = ia_locale(desk)
     reponse = _objet(juge(SYSTEME, N.invite(question, liste[:N.MAX_PHRASES]), N.SCHEMA)) if juge else {}
-    visibles, classees, consignes = N.separer(reponse, toutes, liste)
+    visibles, classees, consignes = N.separer(reponse, toutes, liste, question)
     tues = [p for p in classees if p.get('reservee')]
     phrases = [x for p in tues for x in p['texte'].split('\n') if x.strip()]
     retenir(phrases, '\n'.join(p['texte'] for p in visibles))

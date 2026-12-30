@@ -126,6 +126,17 @@ class Travail(Externe):
         self.assertIn('6 000 euros', rendu)      # montré à l'avocat, jamais envoyé
         self.assertTrue(any('communicables' in json.dumps(p, ensure_ascii=False) for c, p in test_v540.FakeHTTP.payloads if c == '/api/chat'))
 
+    def test_le_courriel_du_client_au_cabinet_est_trie_lui_aussi(self):
+        """Rien, dans son titre, ne dit qu'il est confidentiel : il était transmis en entier."""
+        courriel = {'id': 'P2', 'source': 's2', 'titre': 'Courriel de la cliente', 'texte': 'De : Rose Lambert <rose@courrier.test>\nÀ : cabinet@avocat.test\n\nMaître,\n\nLe toit fuit depuis mars. J’ai signé sans lire le devis.'}
+        facture = {'id': 'P1', 'source': 's1', 'titre': 'Facture Vernaudon', 'texte': FACTURE}
+        ouverte = {'id': 'C1', 'source': 's2', 'titre': 'Faits indiqués par le client', 'texte': 'Le toit fuit depuis mars.', 'ouverte': True}
+        lu = '\n'.join(p['titre'] + p['texte'] for p in A._visibles([facture, courriel], {'visibles': [facture, ouverte]}, DEMANDE))
+        self.assertIn('Le toit fuit', lu)
+        self.assertIn('10 000,00', lu)
+        for tu in ('sans lire', 'rose@', 'Courriel'):
+            self.assertNotIn(tu, lu)
+
     def test_ia_locale_absente_toutes_les_notes_restent(self):
         self.d.setting(E.PLAFOND, 5)
         fil = self.poser()

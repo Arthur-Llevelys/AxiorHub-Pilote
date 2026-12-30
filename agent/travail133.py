@@ -605,8 +605,8 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         if consignes or R.pour_un_tiers(consigne):
             avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
     elif N.concerne(consigne, pieces):      # 5.6.135 : à partir d'ici, tout ce qui écrit ou corrige ne connaît que ce qui peut sortir ; ``classees`` ne sert qu'aux contrôles
-        liste = N.phrases(pieces)
-        pieces, classees, consignes = N.separer(_objet(appeler(SYSTEME, N.invite(consigne, liste[:N.MAX_PHRASES]), N.SCHEMA)), pieces, liste)
+        liste = N.phrases(pieces, consigne)
+        pieces, classees, consignes = N.separer(_objet(appeler(SYSTEME, N.invite(consigne, liste[:N.MAX_PHRASES]), N.SCHEMA)), pieces, liste, consigne)
         avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
     avis += J.pour_rediger(N.points_du_redacteur(points, classees) if classees is not pieces else points, consigne)
     preuves = []

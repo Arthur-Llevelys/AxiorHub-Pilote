@@ -206,7 +206,14 @@ def controler_reponse(texte, sources_recuperees, contexte=()):
     connues = Connues(list(sources_recuperees or ()) + list(contexte or ()))
     debuts = _bornes(texte)
     refs, phrases = [], {}
-    for r in detecter(texte):
+    trouvees = detecter(texte)
+    codes = {}
+    for r in trouvees:
+        if r['type'] == 'article' and r.get('code'):
+            codes.setdefault(r['numero'], {})[r['code']] = r
+    for r in trouvees:
+        if r['type'] == 'article' and not r.get('code') and len(codes.get(r['numero'], ())) == 1:      # 5.6.135 : « article 700 », nommé avec son code ailleurs dans le même écrit
+            r = {**next(iter(codes[r['numero']].values())), **{k: r[k] for k in ('brut', 'debut', 'fin')}}
         motif = connues.motif(r)
         d, f = _phrase(texte, debuts, r['debut'])
         item = {'cle': r['cle'], 'type': r['type'], 'type_libelle': TYPES.get(r['type'], r['type']), 'brut': _court(r['brut'], 160),
@@ -266,12 +273,13 @@ def resume_carte(controle):
             'a_relire': list(c.get('a_relire') or [])[:30], 'non_verifie': list(c.get('non_verifie') or [])[:30]}
 
 
-def annoter_reponse(result, sources, contexte=()):
+def annoter_reponse(result, sources, contexte=(), marquer=True):
     """Réponse de l'assistant (``{'answer', 'limits', ...}``) : phrases marquées « [À relire] » et références non rattachées ajoutées aux
-    limites (« Ce qui n'a pas pu être vérifié : … »). Rend le contrôle. Ne retire rien du texte."""
+    limites (« Ce qui n'a pas pu être vérifié : … »). Rend le contrôle. Ne retire rien du texte. ``marquer`` : faux, seules les limites le disent."""
     controle = controler_reponse(result.get('answer'), sources, contexte)
     if controle['non_verifie']:
-        result['answer'] = controle['texte_marque']
+        if marquer:
+            result['answer'] = controle['texte_marque']
         result['limits'] = list(result.get('limits') or []) + ['%s : %s.' % (TITRE_NON_VERIFIE, x['libelle']) for x in controle['non_verifie']]
     return controle
 

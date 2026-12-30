@@ -31146,5 +31146,9 @@
 "Vous pouvez continuer à modifier le projet. Le document Word attend votre choix.": "Puede seguir modificando el borrador. El documento de Word espera su elección.",
 "choisissez vous-même la juridiction ; le logiciel ne tranche pas entre ces règles": "elija usted mismo el tribunal; el programa no decide entre estas reglas",
 "À QUALIFIER": "POR DETERMINAR",
-"Écrivez votre motif : dix caractères au moins.": "Escriba su motivo: al menos diez caracteres."
+"Écrivez votre motif : dix caractères au moins.": "Escriba su motivo: al menos diez caracteres.",
+"message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "mensaje confidencial del cliente a su abogado, o nota del despacho: no se aporta como prueba",
+"information personnelle sur quelqu’un qui n’est pas partie au contrat": "información personal sobre alguien que no es parte del contrato",
+"remarque destinée à l’avocat, laissée dans l’écrit": "observación destinada al abogado, dejada en el escrito",
+"Retiré de l’écrit : « %s » (%s).": "Retirado del escrito: «%s» (%s)."
 }

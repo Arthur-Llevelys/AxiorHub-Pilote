@@ -116,13 +116,19 @@ def corriger(texte, lus, faits, jour=None):
     for phrase, d, justes in fausses(texte, lus, faits, jour):
         if len(justes) == 1:
             juste = next(iter(justes))
-            neuf, n = re.subn(_ecritures(d), dire(juste), texte, flags=re.I)
-            if n:
+            neuf = _dans(texte, phrase, _ecritures(d), dire(juste))      # la phrase fausse seulement : la même date, ailleurs, peut être un fait
+            if neuf != texte:
                 texte = neuf
                 refaites.append((dire(d), dire(juste)))
                 continue
         restent.append((phrase, d))
     return texte, refaites, restent
+
+
+def _dans(texte, phrase, motif, neuf):
+    """Remplace ``motif`` dans cette phrase du texte, et nulle part ailleurs."""
+    mots = r'\s+'.join(re.escape(m) for m in phrase.split())
+    return re.sub(mots, lambda m: re.sub(motif, neuf, m[0], flags=re.I), texte)
 
 
 def terme_de_piece(phrase, faits):

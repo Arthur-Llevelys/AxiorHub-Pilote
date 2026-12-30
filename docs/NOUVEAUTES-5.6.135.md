@@ -40,6 +40,11 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **« Vérifier avant remise » compare le message et ses pièces aux notes du dossier** et vous montre le passage en cause.
 - Si vous demandez dans le même travail une lettre et une note séparée pour vous, l'IA doit tout lire : la relecture des confidences se fait alors après.
 - « Répondez à moi seule », « je n'ai pas osé le dire devant les autres » : tout le message est alors confié, pas seulement cette phrase.
+- **Le courriel que votre client vous adresse est confidentiel**, même si rien ne le dit. Il est trié phrase par phrase, il ne figure plus au bordereau et il n'est plus cité.
+  Les pièces suivantes sont renumérotées, dans la liste et dans le texte. Le courriel de l'adversaire, lui, reste une pièce.
+- **Un contrat ne parle plus d'une personne qui n'y est pas partie** : le licenciement ou la santé d'un autre salarié en est retiré. Le salarié remplacé y reste nommé.
+- **Les remarques que l'IA vous adressait ne restent plus dans l'acte** (« montant à demander à l'avocat ») : un blanc à compléter les remplace, et la remarque vous est montrée à part.
+  Les phrases sur l'état de votre dossier (« aucune convention n'est signalée dans le dossier ») et la marque « [À relire] » n'y figurent plus non plus.
 - Les statuts, les actes de cession et les procès-verbaux sont des écrits destinés à d'autres : ils suivent la même séparation, même si la demande ne dit pas « rédige ».
 
 ## Le droit est lu avant d'être écrit

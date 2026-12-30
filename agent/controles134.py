@@ -320,13 +320,16 @@ _INTERROGE = re.compile(r"^\W*(?:bonjour\W+)?(?:quel(?:le)?s?|que|qu[’']|combi
 _ORDRE = re.compile(r"\b(?:r[ée]dige[rz]?|[ée]cri(?:s|vez)|pr[ée]pare[rz]?|r[ée]pon(?:ds|dez)|propose[rz]?|dresse[rz]?|fais|faites|g[ée]n[èe]re[rz]?|draft|write|prepare)\b", re.I)
 
 
+_CONTRAT_DE_TRAVAIL = re.compile(r"\b(?:r[ée]dig|pr[ée]par|[ée]tabli|fai|dress|[ée]cri|g[ée]n[èe]r)\w*(?:-moi)? (?:moi )?(?:le|un|son|ce|leur|notre) (?:projet de )?(?:cdd|cdi)\b", re.I)
+
+
 def destination(consigne):
     """'externe' : l'écrit part à un tiers, ou est fait pour ; 'interne' : note, analyse, réponse à l'avocat ; 'inconnue' : écrit sans destinataire reconnu, qui reste au cabinet."""
     q = re.sub(r"^\W*r[ée]pon(?:ds|dez|dre) (?:à|a) (?:ma|mes|cette|ces|la) questions?\b", '', str(consigne or ''), flags=re.I)
     q = _FAIRE_APPEL.sub(' ', q)
     if _INTERROGE.search(q) and not _ORDRE.search(q):
         return 'interne'      # « Quel délai pour répondre à une mise en demeure ? » : la réponse est pour l'avocat
-    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ACTE_ECRIT.search(q) or (_SANS_VERBE.search(q) and not q.rstrip().endswith('?')) or (
+    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ACTE_ECRIT.search(q) or _CONTRAT_DE_TRAVAIL.search(q) or (_SANS_VERBE.search(q) and not q.rstrip().endswith('?')) or (
             _ACTE_SEUL.search(q) and not _RELIRE.search(q) and not q.rstrip().endswith('?')):
         return 'externe'
     return 'inconnue' if _ECRIRE.search(q) and not _POUR_LE_CABINET.search(q) else 'interne'

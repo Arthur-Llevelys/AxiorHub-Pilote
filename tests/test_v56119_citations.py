@@ -281,5 +281,28 @@ class Seuil(Base):
             self.assertIn(code, C.MESSAGES)
 
 
+
+class ArticleRepris(unittest.TestCase):
+    """5.6.135 : un article nommé avec son code, puis repris seul, n'est pas une référence inconnue."""
+    SOURCE = [{'reference': 'Article 700 du Code de procédure civile', 'excerpt': 'Le juge condamne la partie perdante.'}]
+
+    def test_code_nomme_ailleurs_dans_l_ecrit(self):
+        from agent.citations56119 import controler_reponse
+        r = controler_reponse("Selon l'article 700 du Code de procédure civile, il paie. Une somme est due au titre de l'article 700.", self.SOURCE)
+        self.assertEqual(r['non_verifie'], [])
+
+    def test_deux_codes_ou_aucun_le_doute_reste(self):
+        from agent.citations56119 import controler_reponse
+        for t in ("L'article 700 du Code de procédure civile et l'article 700 du Code civil existent. L'article 700 s'applique.", "Une somme est due au titre de l'article 700."):
+            self.assertTrue(controler_reponse(t, self.SOURCE)['non_verifie'], t)
+
+    def test_un_acte_ne_porte_pas_la_marque(self):
+        from agent.citations56119 import annoter_reponse
+        r = {'answer': "Une somme est due au titre de l'article 700.", 'limits': []}
+        annoter_reponse(r, self.SOURCE, marquer=False)
+        self.assertNotIn('À relire', r['answer'])
+        self.assertEqual(len(r['limits']), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

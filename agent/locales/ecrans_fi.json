@@ -31146,5 +31146,9 @@
 "Vous pouvez continuer à modifier le projet. Le document Word attend votre choix.": "Voit jatkaa luonnoksen muokkaamista. Word-asiakirja odottaa valintaasi.",
 "choisissez vous-même la juridiction ; le logiciel ne tranche pas entre ces règles": "valitse tuomioistuin itse; ohjelma ei ratkaise sääntöjen välillä",
 "À QUALIFIER": "SELVITETTÄVÄ",
-"Écrivez votre motif : dix caractères au moins.": "Kirjoita perustelusi: vähintään kymmenen merkkiä."
+"Écrivez votre motif : dix caractères au moins.": "Kirjoita perustelusi: vähintään kymmenen merkkiä.",
+"message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas": "asiakkaan luottamuksellinen viesti asianajajalleen tai toimiston muistiinpano: sitä ei esitetä todisteena",
+"information personnelle sur quelqu’un qui n’est pas partie au contrat": "henkilötieto jostakusta, joka ei ole sopimuksen osapuoli",
+"remarque destinée à l’avocat, laissée dans l’écrit": "asianajajalle tarkoitettu huomautus, joka jäi asiakirjaan",
+"Retiré de l’écrit : « %s » (%s).": "Poistettu asiakirjasta: ”%s” (%s)."
 }

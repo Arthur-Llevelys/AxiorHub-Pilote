@@ -356,7 +356,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
         pris = sum(len(d['texte']) + len(d['titre']) for d in droit) + len(travail['trame'])
         if pris and sum(len(p['texte']) for p in lues) + pris > libre:      # les textes de loi prennent leur place aux pièces les plus longues, rendues alors par extraits
             dossier = numeroter(pieces(sources, texte_entier, libre - pris), sources, numeros) or dossier
-            lues = _visibles(dossier, separe) if separe else dossier
+            lues = _visibles(dossier, separe, question) if separe else dossier
     r = T.rediger(appeler, question + ('\n\nDonnées du dossier :' + connu if connu else ''), lues + [{k: d[k] for k in ('id', 'titre', 'texte')} for d in droit], methode=plan['methode'], genre=genre(question), controle_ia=plan['controle'],
                   controler=(lambda s, u, f: appeler(s, u, f, second)) if second else None, reflechir=reflechir if plan['regard'] else None,
                   textes=droit, lire_textes=lambda refs: textes_cites(desk, modele, question, refs, lues, matter, len(droit)), contredire=genre(question) in ('question', 'acte'), grille=grille, fiche=travail, separe=separe)
@@ -384,11 +384,11 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
 
 
-def _visibles(dossier, separe):
+def _visibles(dossier, separe, consigne=''):
     """Pièces raccourcies pour faire place aux textes de loi : le tri déjà fait vaut toujours, phrase par phrase."""
-    from .controles134 import partager
+    from .cloison135 import partager
     numeros = {p['source']: p['id'] for p in dossier}      # une pièce écartée faute de place ne revient pas par ses phrases ouvertes
-    return partager(dossier)[1] + [{**p, 'id': numeros[p['source']]} for p in separe['visibles'] if p.get('ouverte') and p['source'] in numeros]
+    return partager(dossier, consigne)[1] + [{**p, 'id': numeros[p['source']]} for p in separe['visibles'] if p.get('ouverte') and p['source'] in numeros]
 
 
 def textes_de_loi(desk, modele, question, lues, matter, libre, fixes=()):
