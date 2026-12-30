@@ -125,6 +125,15 @@ class Remarques(unittest.TestCase):
         t, partis = S.remarques('Le contrat est rompu. Avant l’assignation, organiser et prouver une tentative de conciliation. Les sommes restent dues.')
         self.assertEqual((t, len(partis)), ('Le contrat est rompu. Les sommes restent dues.', 1))
 
+    def test_une_demande_ne_disparait_jamais(self):
+        """W06 : toute la demande au titre de l'article 700 et des dépens partait avec la remarque."""
+        q = "Rédige nos conclusions pour Mme Lambert"
+        t, partis = S.remarques('- Condamner la société à payer la somme de [montant à chiffrer par l’avocat, à vérifier] euros au titre de l’article 700 du Code de procédure civile et aux dépens ;', q)
+        self.assertEqual((t, partis), ('- Condamner la société à payer la somme de [À COMPLÉTER : montant] euros au titre de l’article 700 du Code de procédure civile et aux dépens ;', []))
+        d = 'Condamner la société aux dépens, l’avocat devra le confirmer.'
+        t, partis = S.remarques(d, q)
+        self.assertEqual((t, partis[0]['reste']), (d, True))
+
     def test_ce_qui_est_retire_est_montre(self):
         v = passer('Le contrat est rompu. Avant l’assignation, organiser et prouver une tentative de conciliation. Les sommes restent dues.', ASSIGNER, [], DOSSIER)
         _, lignes = presenter(v)

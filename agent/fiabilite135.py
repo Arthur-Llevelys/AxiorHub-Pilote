@@ -507,7 +507,7 @@ def presenter(v, tr=lambda x: x):
     from .sortie135 import RAISONS
     for c in v['confidences']:
         if c['raison'] in (RAISONS['personne'], RAISONS['remarque']):      # écrit par l'IA : aucune pièce n'en est la source
-            lignes.append(tr('Retiré de l’écrit : « %s » (%s).') % (c['passage'], tr(c['raison'])))
+            lignes.append(tr('À corriger avant tout envoi : « %s » (%s).' if c.get('reste') else 'Retiré de l’écrit : « %s » (%s).') % (c['passage'], tr(c['raison'])))
             continue
         lignes.append(tr('Retiré de l’écrit, à ne pas transmettre : « %s » (%s ; source : %s).') % (c['passage'], tr(c['raison']), c['source'] or tr('notes du client')))
     for motif, passage, dit, source in v.get('mandat') or ():

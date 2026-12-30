@@ -149,6 +149,9 @@ _DEMANDER = r"(?:[àa]|devant [êe]tre|reste [àa]) (?:demand|confirm|v[ée]rifi
 _DANS_BLANC = re.compile(r"(\[À COMPL[ÉE]TER : [^\]\n]*?),?\s*(?:chiffr[ée]e?s? )?%s(?: %s)?(?: et non [àa] inventer)?[^\]\n]*\]" % (_DEMANDER, _A_QUI), re.I)
 # « [À COMPLÉTER : montant, non chiffré dans les pièces] » : le blanc dit ce qui manque, pas l'état de notre dossier
 _QUEUE_BLANC = re.compile(r"(\[À COMPL[ÉE]TER : [^\]\n]{3,}?)\s*[,;:—–-]\s*(?:\b(?:non|aucune?|si)\b)[^\]\n]*\b(?:pi[èe]ces|dossier|texte lu)\b[^\]\n]*\]", re.I)
+# « [montant à chiffrer par l'avocat, à vérifier] » : un blanc écrit autrement ; le reste de la phrase, souvent une demande, est juste
+_BLANC_LIBRE = re.compile(r"\[(?!À COMPL[ÉE]TER)(?=[^\]\n]*%s(?: %s)?)[^\]\n]*\]" % (_DEMANDER, _A_QUI), re.I)
+_DEMANDE = re.compile(r"^\W*(?:(?:\d+[.)]|[a-z][.)])\s*)?(?:de )?(?:condamner|d[ée]bouter|juger|dire|ordonner|fixer|constater|prononcer|rejeter|d[ée]clarer|allouer)\b|\b(?:demande|sollicite|r[ée]clame|condamnation)\b", re.I)
 _APPOSEE = re.compile(r",\s*(?P<quoi>montant|somme|date|dur[ée]e|taux|nom|adresse|point)?\s*%s %s[^,;.\n\]]*,?" % (_DEMANDER, _A_QUI), re.I)
 _PHRASE_INTERNE = re.compile(
     # l'état de notre dossier, écrit au destinataire ; « aucun décompte n'est fourni par le bailleur » est un argument, il reste
@@ -161,22 +164,31 @@ _PHRASE_INTERNE = re.compile(
     r"|\bl[’']avocate? (?:devra|doit|v[ée]rifiera|compl[ée]tera|choisira|confirmera)\b|\b%s %s\b" % (_DEMANDER, _A_QUI), re.I)
 
 
+def _quoi(passage):
+    m = re.search(r"\b(montant|somme|date|dur[ée]e|taux|nom|adresse)\b", passage, re.I)
+    return m[1].lower() if m else 'montant' if re.search(r'chiffr', passage, re.I) else 'point à préciser'
+
+
 def remarques(texte, consigne=''):
     """(texte, retraits). Dans un blanc ou une apposition, seule la remarque part ; une phrase entière écrite pour l'avocat lui est rendue à part."""
     from .fiabilite135 import _positions, _sans
     if re.search(r'\bhonoraires\b', str(consigne), re.I):      # la convention d'honoraires dit ce que l'avocat devra faire
         return texte, []
     texte = _DANS_BLANC.sub(lambda m: m[1].rstrip(' ,') + ']', texte)
+    texte = _BLANC_LIBRE.sub(lambda m: A_COMPLETER % (_quoi(m[0]) if len(m[0]) < 160 else 'point à préciser'), texte)
     texte = _QUEUE_BLANC.sub(lambda m: m[1].rstrip(' ,;:—–-') + ']', texte)
     partis = []
 
     def blanc(m):
         partis.append({'passage': ' '.join(m[0].split()).strip(' ,')[:400], 'raison': RAISONS['remarque'], 'source': ''})
-        return ' ' + A_COMPLETER % (m['quoi'] or ('montant' if re.search(r'chiffr', m[0], re.I) else 'point à préciser')).lower() + (',' if m[0].endswith(',') else '')
+        return ' ' + A_COMPLETER % _quoi(m[0]) + (',' if m[0].endswith(',') else '')
     texte = _APPOSEE.sub(blanc, texte)
     enlever = []
     for a, b, phrase in _positions(texte):
         if _PHRASE_INTERNE.search(re.sub(r'\[À COMPL[ÉE]TER[^\]]*\]', ' ', phrase).replace('*', '')):
+            if _DEMANDE.search(phrase):      # une demande ne disparaît jamais avec la remarque qu'elle porte : elle est signalée, l'avocat la reprend
+                partis.append({'passage': ' '.join(phrase.split())[:400], 'raison': RAISONS['remarque'], 'source': '', 'reste': True})
+                continue
             enlever.append((a, b))
             partis.append({'passage': ' '.join(phrase.split())[:400], 'raison': RAISONS['remarque'], 'source': ''})
     return (_sans(texte, enlever) if enlever else texte), partis
