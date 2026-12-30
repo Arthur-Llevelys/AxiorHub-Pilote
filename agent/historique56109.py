@@ -681,6 +681,8 @@ def messages(desk, qui, thread_id, apres=0, limite=50, prefix=None):
                       'created': m.get('created') or '', **({'html': _mis_en_forme(m, fil.get('matter'), prefix)} if ok and prefix is not None else {})})
     from .equipe134 import completer   # 5.6.134 (lot EQ) : la contribution de chaque agent, sous la réponse
     completer(desk, items, prefix)
+    from .maintien135 import completer as decisions135   # 5.6.135 : décision attendue ou prise sur une règle grave, sous la réponse
+    decisions135(desk, items, compte, role)
     vue = {k: fil.get(k) for k in ('id', 'title', 'matter', 'mail_key', 'created', 'updated', 'role_acces', 'revision')}
     vue['peut_continuer'] = fil['role_acces'] in ('proprietaire', 'contributor')
     vue['proprietaire'] = fil['role_acces'] == 'proprietaire'
@@ -1142,7 +1144,8 @@ def _detail_html(desk, qui, prefix, thread_id, form, args):
         corps += ('<article class="h109-message h109-%s" data-h109-message="%d"><header><strong>%s</strong> <small>%s · <span class="h109-etat" data-etat="%s">%s</span>%s</small></header>'
                   '<div class="h109-texte%s" data-h109-texte>%s</div>%s%s</article>') % (
             e(m['role'], quote=True), m['id'], qui_l, e(_date_locale(m['created'])), e(m['etat'], quote=True), e(m['etat_libelle']), recu,
-            ' h109-riche' if m.get('html') else '', m.get('html') or e(m['contenu']), ('<details><summary>Sources (%d)</summary><ul>%s</ul></details>' % (len(m['sources']), sources)) if sources else '', reprendre)
+            ' h109-riche' if m.get('html') else '', m.get('html') or e(m['contenu']), ('<details><summary>Sources (%d)</summary><ul>%s</ul></details>' % (len(m['sources']), sources)) if sources else '',
+            ('<div data-maintien135-vue="%s"></div>' % e(json.dumps(m['maintien'], ensure_ascii=False), quote=True) if m.get('maintien') else '') + reprendre)
     suite = ('<button type="button" class="ax-btn ghost" data-h109-messages-suivants="%d">Messages suivants</button>' % page['next']) if page['next'] else ''
     if t['peut_continuer']:
         champs = {'matter': t['matter'] or '', 'key': t['mail_key'] or '', 'thread': t['id'], 'attachment_id': ''}

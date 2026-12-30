@@ -115,5 +115,27 @@ class FaussesAlertes(unittest.TestCase):
         self.assertFalse(V.origine_montant('4 601', ['2 150', '2 150', '300']))
 
 
+class DatesQuiNeSontPasDesDelais(unittest.TestCase):
+    """Dossiers W02, W12 et W16 : une date de pièce, une date de loi ou un départ supposé ne font pas retirer la phrase."""
+
+    def test_date_de_loi(self):
+        from agent import delais135 as L
+        self.assertEqual(L.fausses('À défaut de délai de paiement, vous vous exposez à la résiliation, selon l’article 24 de la loi n° 89-462 du 6 juillet 1989.', [], ['Bail du 1er mars 2024.']), [])
+        self.assertEqual(len(L.fausses('Selon la loi du 6 juillet 1989, le délai expire le 12 mars 2027.', ['délai de deux mois'], ['Lettre du 3 décembre 2026.'])), 1)
+
+    def test_depart_suppose(self):
+        from agent import delais135 as L
+        lu = ['Le délai de prévenance ne peut être inférieur à deux semaines après un mois de présence.', 'quatorze jours']
+        self.assertEqual(L.fausses('Si vous remettez la lettre le 4 janvier 2027, le délai de 14 jours expire le 18 janvier 2027.', lu, ['Embauche du 5 octobre 2026.']), [])
+        self.assertEqual(len(L.fausses('Si vous remettez la lettre le 4 janvier 2027, le délai de 14 jours expire le 25 janvier 2027.', lu, ['Embauche du 5 octobre 2026.'])), 1)
+
+    def test_date_ecrite_dans_le_titre_d_une_piece(self):
+        from agent import fiabilite135 as F
+        lettre = 'Le délai de livraison du bon de commande du 4 septembre 2026 est dépassé.\n\nVous n’avez pas livré la cuisine commandée.'
+        v = F.passer(lettre, 'Rédige la lettre au vendeur', [], [{'titre': 'Bon de commande du 4 septembre 2026', 'texte': 'Vendeur : société fictive. Prix 8 900 euros.'}], [], [], [])
+        self.assertIn('4 septembre 2026', v['texte'])
+        self.assertNotIn('date_non_calculee', [m for _, m in v['retires']])
+
+
 if __name__ == '__main__':
     unittest.main()

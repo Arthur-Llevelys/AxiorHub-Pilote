@@ -20,7 +20,11 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
   Chaque réflexe a ses conditions, ses exceptions et ses articles.
 - **Un réflexe ne sert qu'une fois validé par un avocat.** Les autres sont livrés en attente, sans effet.
 - **Un piège n'est retenu que si l'article a été lu et que le fait figure dans vos pièces.** Sinon il reste « à vérifier ».
-- **Le logiciel peut vous contredire.** Si les mots de votre demande heurtent une règle grave, le document Word attend votre décision : « je confirme » ou « je maintiens » le libère.
+- **Le logiciel peut vous contredire.** Si les mots de votre demande heurtent une règle grave, le document Word attend votre décision. Le projet reste lisible et modifiable.
+  Vous choisissez sous la réponse : suivre la règle, ou maintenir votre instruction après un récapitulatif, un motif écrit et une confirmation.
+  L'alerte reste en rouge, votre décision et son motif sont gardés au dossier, et rien n'en est écrit dans l'acte. Un maintien n'est jamais présenté comme une validation juridique.
+- **La date d'une pièce ou d'une loi n'est plus prise pour une date limite inventée** : la phrase qui la contient n'est plus retirée de votre lettre.
+- **Un fait qui manque est « à qualifier »** : le logiciel demande l'information au lieu d'affirmer que le tribunal est incompétent. Si deux règles désignent des tribunaux différents, il vous laisse choisir.
 - Après la rédaction, l'IA contrôle que chaque règle retenue est bien appliquée. Elle corrige une fois ; ce qui reste vous est signalé, avec sa gravité.
 - **Quand la loi change, le réflexe s'arrête** : si l'article lu n'est plus la version relue par l'avocat, le logiciel le dit et ne conclut pas.
 - **Seize articles du RGPD sont livrés avec le logiciel**, au texte officiel : ils se lisent sans Internet.
@@ -103,6 +107,12 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 ## Un bouton de moins
 
 - « Prendre en charge » disparaît des réponses de l'assistant : le travail se faisait déjà sans ce clic.
+
+## Les premiers réflexes juridiques validés par un avocat
+
+- Douze points de contrôle sont actifs : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
+- Ils rappellent la règle avant la rédaction, puis vérifient l'acte. Les plus graves peuvent le suspendre.
+- Les autres restent sans effet tant qu'un avocat ne les a pas validés.
 
 ## Limites connues
 

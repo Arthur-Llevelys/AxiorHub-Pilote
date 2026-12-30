@@ -753,6 +753,8 @@ def _purger_fil(desk, tid):
     from .equipe134 import oublier
     from .migration_fils134 import effacer_ancienne_copie
     oublier(desk, tid)
+    from .maintien135 import oublier as oublier135
+    oublier135(desk, tid)
     effacer_ancienne_copie(desk, tid)                # 5.6.134 : discussions rangées dans PostgreSQL : la copie gardée dans la base intégrée l'oublie aussi
     if desk.db.in_transaction:                       # la mémoire du modèle d'abord : coupé ici, l'effacement est refait en entier au passage suivant
         desk.db.commit()

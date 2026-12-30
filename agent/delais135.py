@@ -20,6 +20,9 @@ EVENEMENTS = (
     ('la découverte', r'decouver\w+|connaissance|connu\w*|connaitre'), ('le jugement ou la décision', r'jugement\w*|prononce\w*|decision\w*|arret|ordonnance'),
     ('la réception des travaux', r'travaux'), ('la publication', r'publi\w+'), ('le décès', r'deces|decedee?s?'))
 _LIMITE = re.compile(r"\b(?:date limite|dernier jour|expir\w*|prescri\w*|forclos\w*|forclusion|delai|deadline)\b")
+# « loi du 6 juillet 1989 » : la date d'un texte n'est jamais une date limite
+_TEXTE = re.compile(r"\b(?:loi|decret|ordonnance|arrete|directive|reglement|code)\b[^.;,]{0,40}\bdu (?:lundi |mardi |mercredi |jeudi |vendredi )?$")
+_SUPPOSE = re.compile(r"\b(?:si|en cas de|a supposer|en supposant|par exemple)\b")
 _DECOMPTE = re.compile(r"\b(?:a compter|a partir|depuis|suivant|courir|court|compte[rz]?|part|apres|from|ab dem)\b")
 
 
@@ -96,11 +99,12 @@ def fausses(texte, lus, faits, jour=None):
         if not ds or not _LIMITE.search(_plat(phrase)):
             continue
         la = durees(phrase) & sures or sures
-        departs = connues | ({jour} if jour else set())
+        p = _plat(phrase)
+        departs = connues | ({jour} if jour else set()) | ({x for x, _, _ in ds[:1]} if _SUPPOSE.search(p[:ds[0][1]]) else set())      # « si vous remettez la lettre le 4 janvier, fin le 18 » : le départ est supposé, le terme se vérifie
         possibles = {t for d in departs for t in termes(d, la)}
         possibles |= {reporte(t) for t in possibles} | {t + dt.timedelta(days=n) for t in possibles for n in (-1, 1)}      # un bail de neuf ans du 1er avril finit le 31 mars
-        for d, _, _ in ds:
-            if d not in connues and d != jour and d not in possibles:
+        for d, debut, _ in ds:
+            if d not in departs and d not in possibles and not _TEXTE.search(p[:debut]):
                 ici = {x for x, _, _ in ds if x in connues}
                 out.append((phrase, d, {t for x in ici for t in termes(x, durees(phrase) & sures)}))
     return out

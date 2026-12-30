@@ -463,7 +463,7 @@ def passer(texte, question, textes=(), pieces=(), verdicts=(), calculs=(), const
     if not contractuel(question):      # 5.6.135 (CAL-2) : une date limite se recalcule, ou elle part
         from . import delais135
         lus = [str(d['texte']) for d in preuves(textes)]
-        sur, dates_refaites, restent = delais135.corriger(sur, lus, [str(p.get('texte') or '') for p in pieces] + [str(question)] + [str(c) for c in calculs], _aujourdhui())
+        sur, dates_refaites, restent = delais135.corriger(sur, lus, ['%s\n%s' % (p.get('titre') or '', p.get('texte') or '') for p in pieces] + [str(question)] + [str(c) for c in calculs], _aujourdhui())
         for phrase, d in restent:
             retires.append((delais135.dire(d), 'date_non_calculee'))
             sur = _sans(sur, [(a, b) for a, b, x in _positions(sur) if ' '.join(phrase.split()) in ' '.join(x.split()) or ' '.join(x.split()) in ' '.join(phrase.split())])
@@ -1040,6 +1040,7 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     v = passer(texte, question, textes, pieces, verdicts, calculs, constats)
     from . import alje135
     alertes = alje135.alertes(controle.get('alje') or [], question) if controle else []      # 5.6.135 (ALJE) : ce que la demande ou le projet heurte, du plus grave au moins grave
+    autres_ok = v['word']      # la décision de l'avocat sur une règle grave ne lève que cette suspension-là
     if any(a['bloque'] for a in alertes):
         v['etat'], v['word'] = 'BLOQUE_GRAVE', False
     montre, lignes = presenter(v, tr)
@@ -1058,8 +1059,8 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     tete = montre[:len(montre) - len(v['texte'])].strip() if v['retires'] and not v['vide'] else (montre if v['retires'] else '')
     if alertes:
         result['alje135'] = alertes
-        _noter(desk, 'alje135', {'alertes': len(alertes), 'suspendu': any(a['bloque'] for a in alertes), 'maintenu': bool(alje135.MAINTENU.search(alje135.norme(question)))})
-    result['verrou135'] = {'etat': v['etat'], 'destination': v['destination'], 'word': v['word'], 'tete': tete, 'empreinte': empreinte(result['answer'])}
+        _noter(desk, 'alje135', {'alertes': len(alertes), 'suspendu': any(a['bloque'] for a in alertes), 'maintenu': any(a.get('maintenu') for a in alertes)})
+    result['verrou135'] = {'etat': v['etat'], 'destination': v['destination'], 'word': v['word'], 'autres_ok': autres_ok, 'tete': tete, 'empreinte': empreinte(result['answer'])}
     _noter(desk, 'verrou135', {'etat': v['etat'], 'retires': len(v['retires']), 'signales': len(v['signales']), 'confidences': len(v['confidences'])})
     if not voix:
         from .ia_travaux134 import manque

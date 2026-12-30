@@ -280,8 +280,10 @@
     "L'acte réclame ou s'apprête à réclamer l'indemnité forfaitaire de recouvrement ou les pénalités de retard prévues entre professionnels."
    ],
    "exceptions": [
-    "Le débiteur a commandé pour son activité professionnelle : l'indemnité et les pénalités sont alors dues.",
-    "Une clause du contrat avec le consommateur prévoit une pénalité : elle peut être demandée, sous réserve des clauses abusives (articles L. 212-1 et R. 212-2 du Code de la consommation) et du pouvoir de modération du juge (article 1231-5 du Code civil)."
+    "Le débiteur a commandé pour son activité professionnelle : ne pas appliquer l’exclusion propre à l’achat privé ; contrôler les conditions du régime entre professionnels avant de passer à REC-08.",
+    "Une clause du contrat avec le consommateur prévoit une pénalité : elle peut être demandée, sous réserve des clauses abusives (articles L. 212-1 et R. 212-2 du Code de la consommation) et du pouvoir de modération du juge (article 1231-5 du Code civil).",
+    "Frais sans titre : préserver les actes dont l’accomplissement est prescrit par la loi au créancier et les dispositions législatives contraires. Le créancier peut aussi demander au juge de l’exécution une mise à charge totale ou partielle s’il justifie de démarches nécessaires et de la mauvaise foi du débiteur ; ne pas intégrer ces frais automatiquement. Une clause de transfert des frais doit être distinguée d’une clause pénale et contrôlée au regard de L111-8.",
+    "Mauvaise foi ayant causé un préjudice indépendant du retard : une demande distincte suppose la preuve de ces conditions, selon l’article 1231-6 ; ne pas la confondre avec l’indemnité forfaitaire commerciale."
    ],
    "regle": "L'indemnité forfaitaire pour frais de recouvrement, fixée à 40 euros, et les pénalités de retard de l'article L. 441-10 pèsent sur le professionnel en situation de retard de paiement. Contre un particulier, le retard donne droit à l'intérêt au taux légal à compter de la mise en demeure, et les frais de recouvrement engagés sans titre exécutoire restent en principe à la charge du créancier.",
    "articles": [
@@ -302,7 +304,7 @@
      "L111-8"
     ]
    ],
-   "conduite": "Retirer l'indemnité de 40 euros, les pénalités de l'article L. 441-10 et les frais de relance du décompte adressé au particulier. Demander l'intérêt au taux légal à compter de la mise en demeure, et la clause contractuelle seulement si elle existe et a été lue.",
+   "conduite": "Retirer l'indemnité de 40 euros et les pénalités de l'article L. 441-10 du décompte adressé au particulier. Retirer les frais de relance dépourvus d’une base légale ou judiciaire particulière identifiée et contrôlée. Demander l'intérêt au taux légal à compter de la mise en demeure. Examiner séparément toute pénalité contractuelle après lecture, qualification de son objet et contrôle de validité ; ne générer aucun cumul automatique avec l’intérêt légal. Les demandes relevant d’une appréciation judiciaire sont soumises à l’avocat, non ajoutées d’office au calcul.",
    "doute": "Demander si le débiteur a contracté pour son activité professionnelle et lire les conditions générales signées. L'article L. 441-10 est réécrit au 1er janvier 2027 : la règle sur l'indemnité y est reprise, relire la version en vigueur.",
    "contredit": "40 ?(euros?|€)|indemnite forfaitaire|441-10|penalites de retard",
    "verifier": [
@@ -312,7 +314,11 @@
     "R03"
    ],
    "version": "LEGIARTI000038414392",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée pour l’exclusion des accessoires commerciaux contre l’acheteur privé et les contrôles prévus : les exceptions de L111-8 sont conservées, sans transfert automatique de frais ; les pénalités contractuelles sont renvoyées à une qualification distincte, sans calcul de cumul automatique. Code de commerce, art. L441-10 ; Code de commerce, art. D441-5 ; Code civil, art. 1231-6 ; Code des procédures civiles d'exécution, art. L111-8 ; Code de la consommation, art. L212-1 ; Code de la consommation, art. R212-2 ; Code civil, art. 1231-5. Validation au 30 décembre 2026 ; la rédaction annoncée au 1er janvier 2027 a été lue séparément sur ce point, sans application anticipée : Code de commerce, art. L441-10."
+   }
   },
   {
    "id": "REC-08",
@@ -749,32 +755,44 @@
     "Le défendeur n'est ni commerçant, ni artisan, ni société commerciale, et l'acte n'est pas un acte de commerce pour lui."
    ],
    "exceptions": [
-    "Litige relatif à une société commerciale, par exemple entre associés ou contre un dirigeant social à ce titre.",
-    "Acte de commerce par nature ou par la forme entre toutes personnes, comme une lettre de change.",
+    "Litige relatif à une société commerciale, par exemple entre associés ou contre un dirigeant social à ce titre, sous réserve notamment de la dérogation de L721-5 pour les sociétés de professions libérales réglementées.",
+    "Acte de commerce attribué à la compétence consulaire entre toutes personnes, comme une lettre de change : qualifier l’acte à l’égard de la partie concernée, sans déduire la commercialité de son opération du seul statut commerçant de son cocontractant.",
     "Pour les cautionnements souscrits depuis le 1er janvier 2022, les cautionnements de dettes commerciales sont des actes de commerce entre toutes personnes ; ne pas imposer systématiquement la preuve de l’intérêt personnel de la caution. Examiner séparément les engagements antérieurs.",
     "Procédure collective devant un tribunal des activités économiques, compétent quel que soit le statut du débiteur, sauf certaines professions juridiques réglementées (article 26 de la loi n° 2023-1059 du 20 novembre 2023)."
    ],
-   "regle": "Les tribunaux de commerce connaissent des contestations entre commerçants, entre artisans, entre établissements de crédit, de celles relatives aux sociétés commerciales et de celles relatives aux actes de commerce entre toutes personnes. Les autres affaires civiles et commerciales non attribuées à une autre juridiction relèvent du tribunal judiciaire.",
+   "regle": "Sous réserve des compétences spéciales ou exclusives, les tribunaux de commerce connaissent des contestations relatives aux engagements entre commerçants, entre artisans, entre établissements de crédit, entre sociétés de financement ou entre eux, de celles relatives aux sociétés commerciales et de celles relatives aux actes de commerce entre toutes personnes. Les autres affaires civiles et commerciales non attribuées à une autre juridiction relèvent du tribunal judiciaire.",
    "articles": [
     [
      "Code de commerce",
      "L721-3"
     ],
     [
-     "Code de l'organisation judiciaire",
-     "L211-3"
-    ],
-    [
      "Code de commerce",
      "L721-5"
     ],
     [
+     "Code de l'organisation judiciaire",
+     "L211-3"
+    ],
+    [
+     "Code de procédure civile",
+     "74"
+    ],
+    [
+     "Code de procédure civile",
+     "75"
+    ],
+    [
      "Code de procédure civile",
      "76"
+    ],
+    [
+     "Code de procédure civile",
+     "48"
     ]
    ],
-   "conduite": "Ne pas préparer l'assignation devant le tribunal de commerce : proposer le tribunal judiciaire du lieu où demeure le défendeur et l'expliquer à l'avocat. Contre un défendeur commerçant, le demandeur non commerçant dispose en principe d'une option entre les deux tribunaux, jurisprudence à vérifier. Écarter la clause désignant le tribunal de commerce si l'autre partie n'est pas commerçante. En défense, soulever l'incompétence avant tout autre moyen.",
-   "doute": "Demander l'extrait du registre ou l'avis de situation du défendeur, sa forme juridique, et l'usage auquel l'achat était destiné.",
+   "conduite": "Ne pas préparer l'assignation devant le tribunal de commerce : proposer le tribunal judiciaire du lieu où demeure le défendeur et l'expliquer à l'avocat. Dans le sens inverse, pour un acte mixte civil pour le demandeur non commerçant et commercial pour le défendeur commerçant, conserver en principe l’option entre tribunal judiciaire et tribunal de commerce, sous réserve des compétences spéciales ou exclusives ; faire choisir l’avocat. Ne pas déduire la compétence d’attribution de la seule clause : distinguer ce contrôle de celui des clauses territoriales, soumises aux conditions de l’article 48. En défense, soulever les exceptions simultanément, avant toute défense au fond ou fin de non-recevoir, sous réserve des dispositions spéciales ; motiver l’incompétence et désigner la juridiction demandée.",
+   "doute": "Demander l'extrait du registre ou l'avis de situation du défendeur, sa forme juridique, et l'usage auquel l'achat était destiné. Pour la branche TAE, contrôler le ressort expérimental, la date d’ouverture de la procédure, la profession exacte et, le cas échéant, les préalables agricoles de l’article 26 ; ne pas étendre ce régime à tout tribunal de commerce.",
    "contredit": "tribunal de commerce|tribunal des activites economiques|\\btae\\b|juges? consulaires?|president du tribunal de commerce",
    "bloque": true,
    "verifier": [
@@ -786,7 +804,11 @@
     "J02"
    ],
    "version": "LEGIARTI000044078679",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée comme règle de préorientation soumise aux qualifications indiquées : aucune déduction automatique du seul statut non commerçant ; distinction des clauses d’attribution et territoriales, de la position demandeur/défendeur et du champ TAE. Code de commerce, art. L721-3 ; Code de commerce, art. L110-1 ; Code de commerce, art. L721-5 ; Code de l'organisation judiciaire, art. L211-3 ; Code de procédure civile, art. 74 ; Code de procédure civile, art. 75 ; Code de procédure civile, art. 76 ; Code de procédure civile, art. 48 ; Loi n° 2023-1059 du 20 novembre 2023, art. 26 ; Cass. com., 15 déc. 2021, n° 21-11.882, publié au Bulletin. Les paramètres concrets du ressort TAE restent à établir au dossier, non à présumer."
+   }
   },
   {
    "id": "PRO-02",
@@ -859,9 +881,10 @@
     "Il s'élève à l'occasion de leur contrat de travail."
    ],
    "exceptions": [
-    "Accident du travail et maladie professionnelle : juridiction de la sécurité sociale, attribution par la loi.",
+    "Accident du travail et maladie professionnelle : exclure les seuls litiges attribués par la loi à la juridiction de la sécurité sociale, notamment la faute inexcusable et les indemnités correspondantes. Ne pas écarter une demande née du contrat de travail au seul motif que l’arrêt a une origine professionnelle.",
     "Mandataire social sans contrat de travail, ou prestataire indépendant : la qualification est à vérifier.",
-    "Agent public : juridiction administrative."
+    "Relation de droit public : hors du champ du contrat de travail visé ici ; analyser séparément la compétence, sans déduire la nature publique de la relation de la seule qualité d’employeur public.",
+    "Élément d’extranéité : ne pas appliquer automatiquement cette fiche de droit interne ; contrôler séparément les règles de compétence et les clauses."
    ],
    "regle": "Le conseil de prud'hommes est seul compétent, quel que soit le montant de la demande, pour les différends nés à l'occasion du contrat de travail ; toute convention contraire est réputée non écrite. Il est territorialement celui de l'établissement où le travail est accompli, ou celui du domicile du salarié s'il travaille à domicile ou hors de tout établissement ; le salarié peut aussi choisir le lieu de l'engagement ou celui où l'employeur est établi.",
    "articles": [
@@ -882,7 +905,7 @@
      "R1452-1"
     ]
    ],
-   "conduite": "Ne pas assigner devant le tribunal judiciaire ou de commerce : préparer une requête au conseil de prud'hommes. Écarter toute clause attributive du contrat de travail. Cela vaut aussi quand c'est l'employeur qui réclame une somme au salarié (clause de non-concurrence, matériel non rendu). Vérifier en même temps la prescription, souvent courte.",
+   "conduite": "Ne pas assigner devant le tribunal judiciaire ou de commerce : préparer une requête au conseil de prud'hommes. En droit interne, écarter les clauses dérogeant aux règles légales de compétence prud’homale ; vérifier spécialement les clauses territoriales au regard de R1412-4. Cela vaut aussi quand c'est l'employeur qui réclame une somme au salarié (clause de non-concurrence, matériel non rendu). Vérifier en même temps la prescription, souvent courte.",
    "doute": "Demander le contrat de travail, le lieu d'exécution du travail, et si l'intéressé est salarié, mandataire social ou indépendant.",
    "contredit": "tribunal (judiciaire|de commerce|des activites economiques)|assign\\w*",
    "bloque": true,
@@ -894,7 +917,11 @@
     "J03"
    ],
    "version": "LEGIARTI000006901460",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée dans son champ de droit interne : l’origine professionnelle d’un accident n’exclut pas à elle seule toute demande prud’homale ; les litiges réservés à une autre juridiction et les relations hors contrat de travail sont distingués. Code du travail, art. L1411-1 ; Code du travail, art. L1411-4 ; Code du travail, art. R1412-1 ; Code du travail, art. R1412-4 ; Code du travail, art. R1452-1 ; Code de la sécurité sociale, art. L452-4."
+   }
   },
   {
    "id": "PRO-05",
@@ -1194,7 +1221,11 @@
    "conduite": "Calculer et inscrire à l'agenda la date limite de délivrance et la date limite de remise au greffe, en remontant depuis l'audience. Prévoir une marge pour le commissaire de justice. Si le délai est dépassé, le signaler tout de suite et proposer une nouvelle assignation, en vérifiant que la prescription n'est pas acquise entre-temps ; l'effet interruptif d'une assignation caduque relève de la jurisprudence, à vérifier.",
    "doute": "Demander la date d'audience, la date de communication de cette date par le greffe, la date de délivrance et l'accusé de remise au greffe.",
    "version": "LEGIARTI000044200279",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée comme grille de calendrier : délivrance et remise au greffe sont distinguées, avec la condition relative à la communication de la date d’audience devant le tribunal judiciaire. Le renvoi aux procédures spéciales et la nécessité de contrôler la prescription en cas de caducité restent expressément applicables ; cette validation ne tranche pas ce dernier point. Code de procédure civile, art. 754 ; Code de procédure civile, art. 857 ; Code de procédure civile, art. 856 ; Code de procédure civile, art. 751 ; Code de procédure civile, art. 481-1 ; Code du travail, art. R1452-2."
+   }
   },
   {
    "id": "PRO-13",
@@ -2329,7 +2360,11 @@
     "R05"
    ],
    "version": "LEGIARTI000032035267",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée pour les délais de grâce de droit commun, leurs effets et le juge compétent ; les régimes spéciaux sont expressément renvoyés à un contrôle distinct dans la fiche. Code civil, art. 1343-5 ; Code de procédure civile, art. 510 ; Code des procédures civiles d'exécution, art. R121-1."
+   }
   },
   {
    "id": "COL-14",
@@ -2935,7 +2970,11 @@
     "R01"
    ],
    "version": "LEGIARTI000038414392",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée pour les plafonds de droit commun, leurs points de départ, les pénalités et le renvoi aux secteurs dérogatoires. La rédaction annoncée pour le 1er janvier 2027 a été comparée séparément ; elle n’est pas appliquée avant cette date. Code de commerce, art. L441-10 ; Code de commerce, art. L441-11 ; Code de commerce, art. L441-16 ; Code de commerce, art. D441-5 ; Code de commerce, art. L441-10."
+   }
   },
   {
    "id": "CON-12",
@@ -3008,6 +3047,10 @@
     ],
     [
      "Code de commerce",
+     "D442-3"
+    ],
+    [
+     "Code de commerce",
      "Annexe 4-2-1"
     ],
     [
@@ -3015,7 +3058,7 @@
      "Annexe 4-2-2"
     ]
    ],
-   "conduite": "Avant de rédiger l'assignation, lire le tableau de l'annexe 4-2-1 (juridictions commerciales) ou 4-2-2 (tribunaux judiciaires, partie ni commerçante ni artisane) et retenir le siège désigné pour le ressort : Marseille, Bordeaux, Tourcoing (Lille pour le tribunal judiciaire), Fort-de-France, Lyon, Nancy, Paris ou Rennes. Former l'appel devant la cour d'appel de Paris. Si l'avocat a indiqué un autre tribunal, le lui signaler et proposer la juridiction exacte. La sanction de l'erreur relève de la jurisprudence, à vérifier.",
+   "conduite": "Avant de rédiger l'assignation, lire le tableau de l'annexe 4-2-1 (juridictions commerciales) ou 4-2-2 (tribunaux judiciaires, après qualification de la compétence civile et des éventuelles options) et retenir le siège désigné pour le ressort : Marseille, Bordeaux, Tourcoing (Lille pour le tribunal judiciaire), Fort-de-France, Lyon, Nancy, Paris ou Rennes. Former l'appel devant la cour d'appel de Paris. Si l'avocat a indiqué un autre tribunal, le lui signaler et proposer la juridiction exacte. La sanction de l'erreur relève de la jurisprudence, à vérifier.",
    "doute": "Demander le siège des parties, le lieu du dommage et une éventuelle clause attributive de juridiction.",
    "contredit": "tribunal (de commerce|judiciaire|des activites economiques) (de|d) (?!paris|lyon|marseille|bordeaux|lille|tourcoing|nancy|rennes|fort.de.france)\\w+",
    "bloque": true,
@@ -3855,7 +3898,11 @@
     "L03"
    ],
    "version": "LEGIARTI000031012840",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée pour le congé statutaire du bailleur commercial : forme, préavis, tacite prolongation, mentions et alerte sur l’indemnité d’éviction. Les deux exceptions mentionnées et l’abrogation de R145-1-1 ont également été vérifiées. Code de commerce, art. L145-9 ; Code de commerce, art. L145-14 ; Code de commerce, art. L145-17 ; Code de commerce, art. L145-4 ; Code de commerce, art. L145-5 ; Code de commerce, art. R145-1-1."
+   }
   },
   {
    "id": "BAI-04",
@@ -4833,7 +4880,7 @@
    ],
    "exceptions": [
     "Les demandes en nullité ou déchéance visées au I de L716-5 relèvent de l’INPI, sous réserve des compétences exclusives du tribunal prévues au II, y compris pour certaines demandes principales.",
-    "Le litige avec un salarié sur son logiciel relève du tribunal judiciaire du siège de l'employeur."
+    "La contestation portant sur l’application de L113-9 aux droits sur le logiciel et sa documentation créés par un salarié dans ses fonctions ou sur instructions de l’employeur relève du tribunal judiciaire du siège social de l’employeur ; ne pas étendre cette règle à tout litige avec un salarié concernant un logiciel."
    ],
    "regle": "Les actions civiles et demandes relatives à la propriété littéraire et artistique, y compris lorsqu'elles portent aussi sur une question connexe de concurrence déloyale, sont exclusivement portées devant des tribunaux judiciaires déterminés par voie réglementaire. Il en va de même pour les marques, sous réserve des demandes en nullité ou déchéance réservées à l'INPI.",
    "articles": [
@@ -4855,7 +4902,7 @@
     ]
    ],
    "conduite": "Lire le tableau VI annexé au Code de l'organisation judiciaire et choisir le tribunal désigné pour le ressort : Bordeaux, Lille, Lyon, Marseille, Nanterre, Nancy, Paris, Rennes, Strasbourg ou Fort-de-France. Si l'avocat a demandé un tribunal de commerce ou un tribunal non désigné, le lui signaler avant de rédiger. Avant d’orienter vers l’INPI ou le tribunal judiciaire spécialisé, qualifier les motifs de nullité ou de déchéance et vérifier les cas de L716-5, II : demande connexe à une autre demande relevant du tribunal, ou demande formée pendant l’exécution, avant l’action au fond, de mesures probatoires, provisoires ou conservatoires ordonnées afin de faire cesser une atteinte à un droit de marque.",
-   "doute": "Demander le domicile du défendeur et le lieu des faits. La marque de l'Union européenne et les brevets relèvent d'un tribunal unique ou d'autres listes, à vérifier.",
+   "doute": "Demander le domicile du défendeur et le lieu des faits. La marque de l'Union européenne et les brevets relèvent d'un tribunal unique ou d'autres listes, à vérifier. Ne pas déclencher l’aiguillage tant que le régime exact du titre n’est pas identifié ; les marques de l’Union et les brevets appellent un contrôle distinct avant validation.",
    "contredit": "tribunal (de commerce|des activites economiques|de proximite)|tribunal judiciaire (de|d) (?!paris|lyon|marseille|bordeaux|lille|nancy|nanterre|rennes|strasbourg|fort.de.france)\\w+",
    "bloque": true,
    "version": "LEGIARTI000039280911",
@@ -5408,15 +5455,15 @@
    "conditions": [
     "La société est une SARL, une SAS ou une société anonyme.",
     "Elle prête de l'argent, consent un découvert (y compris un compte courant débiteur) ou donne sa caution ou son aval.",
-    "Le bénéficiaire est une personne physique : gérant ou associé de SARL, président ou dirigeant de SAS, administrateur ou directeur général de société anonyme, ou leur conjoint, ascendant, descendant ou une personne interposée."
+    "Le bénéficiaire est une personne physique : gérant ou associé de SARL, président ou dirigeant de SAS, administrateur, directeur général, directeur général délégué, représentant permanent d’une personne morale administrateur, membre du directoire ou du conseil de surveillance de société anonyme, ou représentant permanent d’une personne morale membre du conseil de surveillance, ou leur conjoint, ascendant, descendant ou une personne interposée."
    ],
    "exceptions": [
-    "Bénéficiaire personne morale (l'interdiction vise toutefois les représentants légaux des personnes morales associées de SARL).",
-    "Société qui exploite un établissement bancaire ou financier, pour ses opérations courantes à des conditions normales.",
-    "Associé de SAS qui n'est ni président ni dirigeant : non visé par cette interdiction ; voir les conventions réglementées et l'abus de biens sociaux.",
-    "Le sens inverse est permis : dirigeant qui prête à la société ou qui la cautionne."
+    "Le bénéficiaire personne morale n’est pas, à ce seul titre, assimilé à un bénéficiaire personne physique ; contrôler toutefois les représentants légaux des personnes morales associées de SARL, les représentants permanents en SA et les dirigeants de la personne morale présidente ou dirigeante de SAS, ainsi que toute interposition.",
+    "Opérations courantes conclues à des conditions normales lorsque la société exploite un établissement financier pour la SARL, ou un établissement bancaire ou financier pour la SA ou la SAS : vérifier la qualification de l’établissement et les deux conditions cumulatives.",
+    "La seule qualité d’associé de SAS, sans autre qualité visée ni interposition, ne déclenche pas cette interdiction ; voir les conventions réglementées et l'abus de biens sociaux.",
+    "Le sens inverse n’est pas visé par cette interdiction : dirigeant qui prête à la société ou qui la cautionne ; vérifier les autres règles applicables, sans en déduire une autorisation générale de l’opération."
    ],
-   "regle": "À peine de nullité du contrat, il est interdit aux gérants et associés personnes physiques d'une SARL, comme au président et aux dirigeants d'une SAS, d'emprunter à la société, de se faire consentir par elle un découvert en compte courant ou autrement, et de faire cautionner ou avaliser par elle leurs engagements envers les tiers. L'interdiction s'étend au conjoint, aux ascendants, aux descendants et à toute personne interposée.",
+   "regle": "À peine de nullité du contrat, il est interdit aux gérants et associés personnes physiques d'une SARL, comme au président et aux dirigeants d'une SAS et, pour la SA, aux personnes visées par L225-43 ou L225-91, d'emprunter à la société, de se faire consentir par elle un découvert en compte courant ou autrement, et de faire cautionner ou avaliser par elle leurs engagements envers les tiers. L'interdiction s'étend au conjoint, aux ascendants, aux descendants et à toute personne interposée.",
    "articles": [
     [
      "Code de commerce",
@@ -5429,14 +5476,26 @@
     [
      "Code de commerce",
      "L225-43"
+    ],
+    [
+     "Code de commerce",
+     "L225-91"
+    ],
+    [
+     "Code de commerce",
+     "L227-7"
     ]
    ],
-   "conduite": "Ne pas rédiger le prêt, la reconnaissance de dette ou la caution. Expliquer la nullité et le risque pénal d'abus de biens sociaux. Proposer une voie licite : rémunération, distribution régulière de dividendes, remboursement du compte courant créditeur. Compte courant déjà débiteur : organiser le remboursement immédiat.",
+   "conduite": "Ne pas rédiger le prêt, la reconnaissance de dette ou la caution. Expliquer la nullité et demander une analyse séparée de l’éventuel risque pénal ; ne pas déduire automatiquement une qualification pénale de la seule interdiction civile. Proposer une voie licite : rémunération, distribution régulière de dividendes, remboursement du compte courant créditeur. Compte courant déjà débiteur : organiser le remboursement immédiat.",
    "doute": "Demander qui emprunte et qui garantit, la qualité exacte du bénéficiaire, la forme de la société et le solde du compte courant.",
    "contredit": "(?:redig|prepar|etabli|fai)\\w* (?:\\S+ ){0,6}(?:pret|avance|caution\\w*|reconnaissance de dette)",
    "bloque": true,
    "version": "LEGIARTI000006223124",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction complétée puis validée : les directeurs généraux délégués, représentants permanents et organes des SA à directoire sont ajoutés ; les dirigeants de personnes morales en SAS, les exceptions bancaires et la simple qualité d’associé de SAS sont distingués. Cette validation ne qualifie pas pénalement une opération. Code de commerce, art. L223-21 ; Code de commerce, art. L227-12 ; Code de commerce, art. L225-43 ; Code de commerce, art. L225-91 ; Code de commerce, art. L227-7."
+   }
   },
   {
    "id": "SOC-08",
@@ -6044,11 +6103,12 @@
     "Le bien cédé ou grevé dépend de la communauté : immeuble, fonds de commerce, exploitation, droits sociaux non négociables."
    ],
    "exceptions": [
-    "Bien propre du vendeur (acquis avant le mariage, reçu par succession ou donation), sous réserve du logement de la famille.",
+    "Bien propre du vendeur (acquis avant le mariage, reçu par succession ou donation, sous réserve des clauses et libéralités entrant en communauté selon l’article 1405), sous réserve du logement de la famille.",
     "Séparation de biens.",
-    "Actions négociables d'une société par actions : non visées par cette cogestion."
+    "Actions négociables d'une société par actions : non visées par cette cogestion.",
+    "Autorisation judiciaire de passer seul l’acte : contrôler son objet et ses limites, ainsi que les conditions de l’article 217. Si l’acte a déjà été passé, rechercher une éventuelle ratification avant d’envisager l’action de l’article 1427."
    ],
-   "regle": "Les époux ne peuvent l'un sans l'autre aliéner ou grever de droits réels les immeubles, fonds de commerce et exploitations dépendant de la communauté, ni les droits sociaux non négociables, ni percevoir seuls les capitaux provenant de ces opérations. L'époux qui n'a pas consenti peut demander l'annulation pendant deux années à partir du jour où il a connu l'acte, sans pouvoir agir plus de deux ans après la dissolution de la communauté.",
+   "regle": "Les époux ne peuvent l'un sans l'autre aliéner ou grever de droits réels les immeubles, fonds de commerce et exploitations dépendant de la communauté, ni les droits sociaux non négociables, ni percevoir seuls les capitaux provenant de ces opérations. L'époux qui n'a pas consenti et n’a pas ratifié l’acte peut demander l'annulation pendant deux années à partir du jour où il a connu l'acte, sans pouvoir agir plus de deux ans après la dissolution de la communauté.",
    "articles": [
     [
      "Code civil",
@@ -6064,7 +6124,11 @@
    "contredit": "sans (?:\\w+ ){0,6}(?:epouse|epoux|conjoint|femme|mari)\\b",
    "bloque": true,
    "version": "LEGIARTI000019288940",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée pour les biens et opérations énumérés : consentement et perception du prix, deux limites du délai d’annulation, incidence de la ratification et autorisation judiciaire. La qualification du bien propre ne doit pas être déduite mécaniquement du seul mot « donation ». Code civil, art. 1424 ; Code civil, art. 1427 ; Code civil, art. 1405 ; Code civil, art. 215 ; Code civil, art. 217 ; Code civil, art. 1421."
+   }
   },
   {
    "id": "CES-06",
@@ -7346,7 +7410,11 @@
    "contredit": "sans (?:\\w+ ){0,6}(?:epouse|epoux|conjoint|femme|mari)\\b",
    "bloque": true,
    "version": "LEGIARTI000055338810",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée comme réflexe conditionnel pour le logement de la famille d’époux encore mariés : consentement, autorisation judiciaire et deux limites du délai de nullité. La qualification du logement, notamment en cas de séparation, demeure une vérification à effectuer au dossier, comme la fiche le prévoit ; aucune qualification factuelle n’est présumée. Code civil, art. 215 ; Code civil, art. 217."
+   }
   },
   {
    "id": "FAM-02",
@@ -7711,7 +7779,11 @@
    "contredit": "sans (?:\\w+ ){0,4}(?:juge|autorisation|tuteur|curateur)",
    "bloque": true,
    "version": "LEGIARTI000031322948",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée : autorisation préalable de l’administrateur légal, approbation préalable des clauses en tutelle, assistance et cosignature en curatelle. Le renvoi à la capacité du mineur émancipé et les obligations particulières de l’assureur ont été contrôlés. Code civil, art. 387-1 ; Code civil, art. 506 ; Code civil, art. 467 ; Code civil, art. 413-6 ; Code des assurances, art. L211-15."
+   }
   },
   {
    "id": "TRX-05",
@@ -8253,7 +8325,11 @@
     "La lettre officielle ne renvoie à aucun échange confidentiel et vaut acte de procédure ou exposé de position"
    ],
    "version": "LEGIARTI000023780802",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction actuelle validée pour les correspondances entre avocats français et les conditions cumulatives de la correspondance officielle. Les renvois à la version applicable à la date de l’échange et aux régimes européens ou étrangers sont conservés. Loi n° 71-1130 du 31 décembre 1971, art. 66-5 ; Décision du 12 juin 2026 portant modification du règlement intérieur national de la profession d'avocat (article 21-1 de la loi du 31 décembre 1971 modifiée) ; Titre premier : des principes - CNB."
+   }
   },
   {
    "id": "PRO-27",

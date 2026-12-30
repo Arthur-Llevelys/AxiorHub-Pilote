@@ -352,6 +352,7 @@
           x.notes ? [el('div', { 'class': 'eq134-texte', translate: 'no', text: x.notes })] : []));
       }))));
     }
+    if (m.maintien && window.axiorhubMaintien135) art.appendChild(window.axiorhubMaintien135.bloc(m.maintien));      // 5.6.135 : règle grave, décision de l'avocat
     if (m.sources && m.sources.length) {
       var ul = el('ul', { 'class': 'c111-sources', 'aria-label': 'Sources' });
       m.sources.forEach(function (s) {

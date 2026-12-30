@@ -84,4 +84,73 @@ def p135t_travaux(banc, s):
     s.propre('Travaux fréquents')
 
 
-PARCOURS = (('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)
+def p135m_maintien(banc, s):
+    """Règle grave sous une réponse : règle, faits et conditions lisibles ; maintenir exige un motif et une confirmation ; l'alerte reste ensuite."""
+    import json
+    import parcours_p109h as H
+    from parcours_delai import facteur
+    from parcours_p134 import _poser134, _reponse134
+    from agent import maintien135
+    p, sortie, attente = s.page, Path(banc.sortie), int(20000 * facteur())
+    dossier = H._nav().MATTERS[0][0]
+    _reponse134(banc)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    _, travail = _poser134(banc, s, 'Quels points du dossier appellent une réponse ?', attente)
+    verifier(banc.travailler() >= 1, 'P135m : aucun travail exécuté')
+    alerte = {'id': 'PRO-01', 'niveau': 'critique', 'titre': 'Tribunal de commerce saisi contre un défendeur qui n’est pas commerçant', 'passage': 'M. Fictif, retraité', 'probleme': 'Le défendeur a acheté pour son usage privé.',
+              'regle': 'Le tribunal de commerce juge les litiges entre commerçants.', 'source': 'article L721-3 du Code de commerce', 'conditions': ['Le tribunal de commerce est envisagé.', 'Le défendeur n’est pas commerçant.'],
+              'a_confirmer': 'Un extrait du registre montre la qualité du défendeur.', 'suivie': True, 'maintenu': False, 'bloque': True}
+    with banc.desk() as d:
+        args = json.loads(d.db.execute('SELECT args FROM jobs WHERE id=?', (travail,)).fetchone()[0])
+        demande, fil = d.db.execute("SELECT id,thread_id FROM assistant_messages WHERE job_id=? AND role='user'", (travail,)).fetchone()[:]
+        reponse = d.db.execute("SELECT id FROM assistant_messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (fil,)).fetchone()[0]
+        d.db.execute('UPDATE assistant_threads SET matter=? WHERE id=?', (dossier, fil))
+        maintien135.retenir(d, {'matter': dossier, 'auteur': args.get('auteur'), 'fil133': fil, 'message133': demande}, fil, demande, reponse, 'Prépare l’assignation', 'Projet fictif.', {'alje135': [alerte]})
+    bloc = p.locator('.mt135')
+
+    def ouvrir():
+        s.aller('/assistant?vue=historique&thread=' + fil)
+        p.wait_for_selector('.mt135', timeout=attente)
+        bloc.scroll_into_view_if_needed()
+    ouvrir()
+    dit = bloc.inner_text()
+    for attendu in ('Document Word suspendu', 'Alerte critique', 'L721-3', 'usage privé', 'Le défendeur n’est pas commerçant', 'extrait du registre', 'continuer à modifier le projet'):
+        verifier(attendu in dit, 'P135m : « %s » absent : %s' % (attendu, dit[:500]))
+    s.capture(sortie / 'P135m-attente.png')
+    p.set_viewport_size({'width': 380, 'height': 820})
+    ouvrir()
+    bloc.get_by_role('button', name='Maintenir malgré l’alerte').click()
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P135m : défilement horizontal (380 px)')
+    bloc.locator('.mt135-confirmer').scroll_into_view_if_needed()
+    s.capture(sortie / 'P135m-380.png')
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    confirmer = bloc.get_by_role('button', name='Confirmer le maintien')
+    with p.expect_response(lambda r: 'maintien/decider' in r.url, timeout=attente) as recu:      # sans motif : refus lisible, rien n'est pris
+        confirmer.click()
+    verifier(recu.value.status == 400, 'P135m : maintien sans motif accepté (%s)' % recu.value.status)
+    p.wait_for_function("() => /dix caractères/.test(document.querySelector('.mt135-dire').textContent)", timeout=attente)
+    s.erreurs[:] = [x for x in s.erreurs if '400' not in x]      # le refus voulu ci-dessus (seul toléré)
+    bloc.get_by_label('Votre motif').fill('Accord écrit de l’adversaire sur la compétence.')
+    bloc.locator('input[type=checkbox]').check()
+    bloc.scroll_into_view_if_needed()
+    s.capture(sortie / 'P135m-confirmation.png')
+    with p.expect_response(lambda r: 'maintien/decider' in r.url, timeout=attente) as recu:
+        confirmer.click()
+    verifier(recu.value.status == 200, 'P135m : maintien refusé (%s) %s' % (recu.value.status, recu.value.text()[:300]))
+    p.wait_for_selector('.mt135-maintenue', timeout=attente)
+    with banc.desk() as d:
+        verifier(d.db.execute("SELECT COUNT(*) FROM jobs WHERE kind='travail133'").fetchone()[0] == 1, 'P135m : un seul nouveau travail attendu')
+        d.db.execute("DELETE FROM jobs WHERE kind='travail133'")
+        d.db.commit()
+    ouvrir()
+    dit = bloc.inner_text()
+    for attendu in ('Maintien malgré alerte', 'Alerte critique', 'Accord écrit de l’adversaire', 'ne vaut pas validation juridique'):
+        verifier(attendu in dit, 'P135m : « %s » absent après la décision : %s' % (attendu, dit[:500]))
+    verifier('conforme' not in dit.lower() and bloc.locator('button').count() == 0, 'P135m : statut ou geste inattendu après la décision')
+    s.capture(sortie / 'P135m-maintenu.png')
+    _sombre(banc, s, 'P135m-sombre.png')
+    s.propre('Règle grave : maintien motivé')
+
+
+PARCOURS = (('P135m', 'Règle grave : suspension, maintien motivé, alerte conservée', p135m_maintien), ('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)

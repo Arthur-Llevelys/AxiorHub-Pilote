@@ -235,6 +235,7 @@
         (d.items || []).forEach(function (m) {
           var a = el('article', null, 'h109-message h109-' + m.role);
           a.append(el('p', (m.role === 'user' ? 'Vous' : 'Assistant — à relire') + ' · ' + dateLocale(m.created) + ' · ' + m.etat_libelle, 'h109-meta'), texteDe(m));
+          if (m.maintien && window.axiorhubMaintien135) a.append(window.axiorhubMaintien135.bloc(m.maintien));   // 5.6.135
           if (m.role === 'user' && !m.masque && d.thread.peut_continuer) {
             var r = el('button', 'Reprendre cette instruction', 'h109-reprendre'); r.type = 'button';
             r.addEventListener('click', function () { var t = document.getElementById('ws-ai-question'); if (t) { t.value = m.contenu; t.dispatchEvent(new Event('input', { bubbles: true })); t.focus(); } });
@@ -412,6 +413,7 @@
         (d.items || []).forEach(function (m) {
           var a = el('article', null, 'h109-message h109-' + m.role);
           a.append(el('p', (m.role === 'user' ? 'Vous' : 'Assistant — à relire') + ' · ' + dateLocale(m.created) + ' · ' + m.etat_libelle, 'h109-meta'), texteDe(m));
+          if (m.maintien && window.axiorhubMaintien135) a.append(window.axiorhubMaintien135.bloc(m.maintien));
           boite.append(a);
         });
         if (d.next) { b.dataset.h109MessagesSuivants = d.next; b.disabled = false; } else { b.remove(); }

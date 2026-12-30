@@ -108,6 +108,10 @@ def actif(desk):
 
 def depuis_l_agent(desk, args, route, matter, fil, message, question):
     """Texte d'attente si le travail est mis en file, sinon None (réponse habituelle)."""
+    from .maintien135 import reponse_breve
+    breve = reponse_breve(desk, fil, question)      # 5.6.135 : « je maintiens » se décide sous la réponse suspendue
+    if breve:
+        return breve
     from . import fils134
     from .moteur56118 import est_local
     from .rapide5680 import is_voice
@@ -567,8 +571,8 @@ def executer(desk, args):
     question, matter = ligne['content'], str(args.get('matter') or '')
     membres5650.set_viewer(args.get('masques') or ())
     membres5650.set_ai_denied(args.get('vue_ia') or ())
-    from . import externe135 as E
-    dehors = False
+    from . import alje135, externe135 as E, maintien135
+    dehors, maintenues = False, []
     try:
         cfg = {**E.sans_relais(config(desk, args.get('purpose') or 'assistant')), 'external_context': {'matter': matter}}      # 5.6.135 : local, il reste local ; externe, il ne change pas de service
         dehors, dite, gardees = E.externe(cfg), question, []
@@ -579,6 +583,7 @@ def executer(desk, args):
                 _dire(desk, fil, dire)
                 return {'status': 'echec', 'motif': 'externe135_non_permis', 'message': dire}
             dite, gardees, _ = E.consigne(question)
+        maintenues.append(alje135.MAINTENUES.set(maintien135.regles_maintenues(desk, args)))      # 5.6.135 : règles écartées par décision motivée de l'avocat, pour ce travail seulement
         with E.cadre(desk, cfg, 'travail133:%s:%s' % (fil, message), gardees):
             r = chat(desk, {**{k: args.get(k) for k in ('matter', 'attachment_id', 'attachment_ids', 'page_context', 'auteur') if args.get(k)}, 'key': '', 'question': dite,
                             'rapide': True, 'purpose': args.get('purpose') or 'assistant', 'fil113': fil, TRAVAIL: True}, DAV(desk.c['nextcloud']), Model(cfg), None, return_result=True)
@@ -592,6 +597,8 @@ def executer(desk, args):
             return {'status': 'echec', 'motif': code, 'message': message}
         raise
     finally:
+        for jeton in maintenues:
+            alje135.MAINTENUES.reset(jeton)
         membres5650.clear()
     texte, suite, verrou = str(r['answer']), [], r.get('verrou135') or {}
     if r.get('calculs133'):      # la preuve des dates et des montants : ce que le programme a calculé, pas l'IA
@@ -605,7 +612,7 @@ def executer(desk, args):
         doc = _word(desk, {'id': message, 'dossier': matter}, question, texte, str(args.get('auteur') or args.get('demandeur') or ''))
         if doc:
             suite.insert(0, doc)
-    _dire(desk, fil, '\n\n'.join([affiche] + suite), r.get('sources') or [])
+    maintien135.retenir(desk, args, fil, message, _dire(desk, fil, '\n\n'.join([affiche] + suite), r.get('sources') or []), question, texte, r, bool(r.get('travail133')) and inchange135(verrou, texte))
     desk.audit('approfondi133_rendu', {'dossier': matter, 'sources': len(r.get('sources') or []), 'complet': bool(r.get('travail133'))})
     return {'status': 'done', 'thread_id': fil, 'message': tr('Travail prêt dans la discussion.')}
 

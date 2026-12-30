@@ -132,10 +132,20 @@ class Alertes(unittest.TestCase):
         texte = '\n'.join(J.lignes(a))
         for attendu in ('Document Word suspendu', 'CRITIQUE', 'Article L218-2 du Code de la consommation', '12 janvier 2027', 'le projet suit la règle'):
             self.assertIn(attendu, texte)
-        a = J.alertes(p, 'Je maintiens : ' + DEMANDE)
-        self.assertEqual((len(a), a[0]['bloque']), (1, False))      # l'alerte reste, l'acte n'est plus suspendu
+        self.assertTrue(J.alertes(p, 'Je maintiens : ' + DEMANDE)[0]['bloque'])      # 5.6.135 : l'écrire dans la demande ne lève rien
+        jeton = J.MAINTENUES.set(frozenset({'T-01'}))      # la décision motivée de l'avocat, elle, lève la suspension ; l'alerte reste
+        try:
+            a = J.alertes(p, DEMANDE)
+            self.assertEqual((len(a), a[0]['bloque'], a[0]['maintenu']), (1, False, True))
+            self.assertIn('MAINTIEN MALGRÉ ALERTE', J.lignes(a)[0])
+            self.assertIn('suis la demande', J.pour_rediger(p, DEMANDE))
+            self.assertEqual(J.a_controler(p), [])      # le contrôle d'après ne remet pas la règle écartée dans le projet
+        finally:
+            J.MAINTENUES.reset(jeton)
         self.assertFalse(J.alertes(p, 'Je confirme. ' + DEMANDE)[0]['bloque'])
-        self.assertIn('suis la demande', J.pour_rediger(p, 'Je maintiens : ' + DEMANDE))
+        self.assertNotIn('suis la demande', J.pour_rediger(p, 'Je maintiens : ' + DEMANDE))
+        p[0]['applique'] = False      # « je confirme » accepte un projet conforme ; un projet qui ne l'est pas reste suspendu
+        self.assertTrue(J.alertes(p, 'Je confirme. ' + DEMANDE)[0]['bloque'])
         self.assertIn('pas à la demande', J.pour_rediger(p, 'Je confirme. ' + DEMANDE))
 
     def test_regle_appliquee_pas_d_alerte(self):
@@ -221,6 +231,44 @@ class Bibliotheque(unittest.TestCase):
                 for demande, piece in cas:
                     with self.subTest(r['id'], demande=demande[:60]):
                         self.assertEqual(bool(J.declenches(demande, [{'titre': '', 'texte': piece}], travail, [r])), attendu)
+
+
+class Validation(unittest.TestCase):
+    """5.6.135 : seules les fiches validées par un avocat agissent ; chacune porte son nom, la date et le périmètre écrit de sa main."""
+    VALIDEES = {'COL-13', 'CON-11', 'BAI-03', 'FAM-01', 'TRX-04', 'PRO-26', 'PRO-12', 'PRO-01', 'PRO-04', 'SOC-07', 'CES-05', 'REC-07'}
+
+    def test_seules_les_fiches_validees_agissent(self):
+        with patch.dict('os.environ', {J.ESSAI: ''}):
+            self.assertEqual({r['id'] for r in J.actifs()}, self.VALIDEES)
+        for r in J.REFLEXES:
+            v = r.get('valide')
+            self.assertTrue(v is None or (v.get('par') and v.get('date') and v.get('perimetre')), r['id'])
+
+    def test_elles_se_declenchent_sans_mode_d_essai(self):
+        essais = json.loads((Path(__file__).parent / 'reflexes135_essais.json').read_text(encoding='utf-8'))
+        with patch.dict('os.environ', {J.ESSAI: ''}):
+            travaux = {r['id']: (r.get('travaux') or [''])[0] for r in J.REFLEXES}
+            for ident in sorted(self.VALIDEES):
+                for attendu, cas in ((True, essais[ident]['oui']), (False, essais[ident]['non'])):
+                    for demande, piece in cas:
+                        vus = {r['id'] for r in J.declenches(demande, [{'titre': '', 'texte': piece}], travaux.get(ident, ''))}
+                        self.assertEqual(ident in vus, attendu, (ident, demande))
+                        self.assertLessEqual(vus, self.VALIDEES)
+
+
+class Arbitrage(unittest.TestCase):
+    def test_deux_juridictions_differentes_l_avocat_choisit(self):
+        def p(ident, etat='reuni'):
+            return {'id': ident, 'etat': etat, 'reflexe': {**BIENNALE, 'id': ident, 'titre': 'Règle ' + ident}, 'extrait': 'x', 'application': 'y', 'demande_contraire': False, 'applique': True}
+        self.assertEqual(J.arbitrage([p('PRO-01'), p('PRO-05')]), [])      # deux chemins vers le même tribunal
+        self.assertEqual(J.arbitrage([p('PRO-01'), p('PRO-04', 'incertain')]), [])
+        a = J.arbitrage([p('PRO-01'), p('PRO-04')])
+        self.assertIn('Règle PRO-01 ; Règle PRO-04', J.lignes(a)[0])
+        self.assertFalse(a[0]['bloque'])
+
+    def test_un_fait_manquant_est_a_qualifier(self):
+        ligne = J.lignes(J.alertes(qualifies(point('incertain'))))[0]
+        self.assertTrue(ligne.startswith('À QUALIFIER'), ligne)
 
 
 if __name__ == '__main__':

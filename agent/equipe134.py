@@ -1196,7 +1196,10 @@ def executer(desk, args):
     if inchange:
         texte = affiche = tr('Ces changements ne modifient aucune phrase du document déjà rendu.')
     doc = '' if inchange or not verrou.get('word', True) or not A.inchange135(verrou, texte) else A._word(desk, {'id': travail['message'], 'dossier': matter}, question, texte, travail['owner'])      # noqa: SLF001
-    _clore(desk, ident, 'fait', A._dire(desk, fil, '\n\n'.join([affiche] + ([doc] if doc else []) + suite), r.get('sources') or []))      # noqa: SLF001
+    numero = A._dire(desk, fil, '\n\n'.join([affiche] + ([doc] if doc else []) + suite), r.get('sources') or [])      # noqa: SLF001
+    _clore(desk, ident, 'fait', numero)
+    from .maintien135 import retenir      # 5.6.135 : un point critique attend la décision de l'avocat, sous cette réponse
+    retenir(desk, {**args, 'auteur': travail['owner']}, fil, demande_id, numero, question, texte, r, not inchange and A.inchange135(verrou, texte))
     desk.audit('equipe134_rendu', {'dossier': matter, 'travail': ident})
     return {'status': 'done', 'thread_id': fil, 'message': tr('Travail prêt dans la discussion.')}
 

@@ -12057,6 +12057,30 @@ html.mc127-plein-actif .ax-sidebar,html.mc127-plein-actif .ax-topbar{visibility:
 @media (max-width: 26.5rem) {
   #ws-ai-dock .ws-ai-sendrow.v119-rangee .v119-icone, #ws-ai-dock .ws-ai-sendrow.v119-rangee .ax119f-roue { min-width: 1.875rem; padding: 0 .125rem; width: auto; }
 }
+/* ==== v56135-maintien.css ==== */
+/* 5.6.135 : décision sur une règle grave (« je maintiens »), sous la réponse de l'assistant */
+.mt135 { border: 1px solid var(--ax-line, #d9dde3); border-left: 4px solid var(--ax-danger, #b42318); border-radius: 8px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin: 12px 0; min-width: 0; overflow-wrap: anywhere; padding: 12px 14px; }
+.mt135 p, .mt135 ul { margin: 0; }
+.mt135 ul { padding-left: 20px; }
+.mt135-tete { color: var(--ax-danger, #b42318); font-weight: 700; }
+.mt135-suivie { border-left-color: var(--ax-line, #d9dde3); }
+.mt135-suivie .mt135-tete { color: inherit; }
+.mt135-alerte { display: grid; gap: 6px; }
+.mt135-alerte strong { color: var(--ax-danger, #b42318); }
+.mt135-suivie .mt135-alerte strong { color: inherit; }
+.mt135-alerte summary { cursor: pointer; padding: 6px 0; }
+.mt135-alerte details > div { margin: 0 0 8px; }
+.mt135-titre { font-size: .9em; font-weight: 600; }
+.mt135-note { font-size: .92em; }
+.mt135-gestes { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.mt135-gestes[hidden], .mt135-confirmer[hidden] { display: none; }
+.mt135-confirmer { display: grid; gap: 8px; }
+.mt135-confirmer textarea { box-sizing: border-box; font: inherit; width: 100%; }
+.mt135-confirmer label { font-weight: 600; }
+.mt135-confirmer .mt135-lu { align-items: flex-start; display: flex; font-weight: 400; gap: 8px; min-height: 24px; }
+.mt135-dire:empty { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mt135 { --ax-danger: #ff8a80; } }
+:root[data-theme="dark"] .mt135 { --ax-danger: #ff8a80; }
 /* ==== v56134-lecture.css ==== */
 /* AxiorHub 5.6.134 — la réponse au premier plan : une seule taille de texte pour la lecture, une largeur lisible, le reste en retrait.
    Concerne la carte d'une mission (volet et page Missions) et la page Assistant. */
