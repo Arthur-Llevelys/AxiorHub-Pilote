@@ -123,7 +123,8 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 
 ## Les premiers réflexes juridiques validés par un avocat
 
-- Douze points de contrôle sont actifs : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
+- Vingt-cinq points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
+- Treize autres : débiteur en procédure collective (poursuites arrêtées, déclaration de créance, relevé de forclusion, paiement des dettes antérieures, contrats en cours, assignation par un créancier, intérêts), saisie sans titre exécutoire, contestation d'une saisie de compte, délai de recours, prescription entre professionnels, juridictions désignées pour les pratiques restrictives, les marques et le droit d'auteur.
 - Ils rappellent la règle avant la rédaction, puis vérifient l'acte. Les plus graves peuvent le suspendre.
 - Les autres restent sans effet tant qu'un avocat ne les a pas validés.
 

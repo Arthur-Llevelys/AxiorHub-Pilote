@@ -1064,6 +1064,10 @@
    [
     "Envoyer l'huissier récupérer l'argent",
     "Le débiteur a signé une reconnaissance de dette et vend ses biens."
+   ],
+   [
+    "Peut-on saisir son compte ?",
+    "Notre client n'a qu'une facture et une mise en demeure."
    ]
   ],
   "non": [
@@ -1074,6 +1078,10 @@
    [
     "Rédiger une clause de saisine du médiateur",
     "Les parties conviennent d'une médiation préalable."
+   ],
+   [
+    "Quel tribunal saisir ?",
+    "Facture impayée de 9 000 euros entre deux sociétés."
    ]
   ]
  },

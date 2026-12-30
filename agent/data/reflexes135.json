@@ -60,7 +60,7 @@
   {
    "id": "REC-02",
    "domaine": "Recouvrement",
-   "titre": "Créance entre professionnels : cinq ans, sauf délai spécial plus court",
+   "titre": "Créance entre professionnels : cinq ans, sauf délai spécial ou aménagement admis",
    "niveau": "majeur",
    "travaux": [],
    "si": [
@@ -73,12 +73,12 @@
     "La créance n'est pas encore constatée par un titre exécutoire."
    ],
    "exceptions": [
-    "Contrat de transport de marchandises : un an (article L. 133-6 du Code de commerce).",
+    "Actions relevant de L133-6 : en principe un an ; vérifier les réserves de fraude ou d’infidélité, le point de départ propre au transport et le délai spécifique d’un mois pour chaque action récursoire, courant du jour de l’action contre le garanti. Ne pas appliquer ce régime à tout transport sans qualifier son mode et son trajet.",
     "Action fondée sur le statut des baux commerciaux : deux ans (article L. 145-60 du Code de commerce).",
-    "Prescription aménagée par le contrat : la durée peut être ramenée jusqu'à un an ou portée jusqu'à dix ans, sauf pour les loyers et les sommes payables par périodes (article 2254 du Code civil).",
-    "Débiteur consommateur : deux ans (article L. 218-2 du Code de la consommation)."
+    "Prescription aménagée par le contrat : la durée peut être ramenée jusqu'à un an ou portée jusqu'à dix ans, sauf pour les actions exclues par 2254, notamment les loyers et ce qui est payable par années ou à des termes périodiques plus courts (article 2254 du Code civil).",
+    "Action du professionnel pour les biens ou services fournis à un consommateur : deux ans (article L. 218-2 du Code de la consommation)."
    ],
-   "regle": "Les obligations nées à l'occasion de leur commerce entre commerçants, ou entre commerçants et non-commerçants, se prescrivent par cinq ans si elles ne sont pas soumises à des prescriptions spéciales plus courtes. Le délai court du jour où le créancier a connu ou aurait dû connaître les faits lui permettant d'agir, et jamais avant l'échéance d'une créance à terme.",
+   "regle": "Les obligations nées à l'occasion de leur commerce entre commerçants, ou entre commerçants et non-commerçants, se prescrivent par cinq ans si elles ne sont pas soumises à des prescriptions spéciales plus courtes. Le délai court du jour où le créancier a connu ou aurait dû connaître les faits lui permettant d'agir, et jamais avant l’échéance d’une créance à terme. Hors du champ commercial de L110-4, les actions personnelles ou mobilières relèvent du principe de l’article 2224, sous réserve de leur régime spécial.",
    "articles": [
     [
      "Code de commerce",
@@ -97,8 +97,8 @@
      "L133-6"
     ]
    ],
-   "conduite": "Ne pas appliquer le délai de deux ans du droit de la consommation. Vérifier si le contrat est un transport, un bail commercial ou un contrat comportant une clause de prescription, puis calculer la date limite facture par facture et l'écrire.",
-   "doute": "Demander la nature exacte du contrat, les conditions générales (clause de prescription) et la date d'échéance de chaque facture.",
+   "conduite": "Ne pas appliquer le délai de deux ans du droit de la consommation à la seule relation entre professionnels. Qualifier le régime du transport éventuel, déterminer si l’action est effectivement exercée en vertu du statut des baux commerciaux — sans réduire toute action relative à un bail à deux ans — et contrôler une éventuelle clause de prescription. Calculer ensuite la date limite créance par créance à partir du point de départ applicable, et l’écrire.",
+   "doute": "Demander la nature exacte du contrat, les conditions générales (clause de prescription) et la date d'échéance de chaque facture. Pour le transport, demander le mode et le trajet, notamment son caractère interne ou international, avant tout calcul automatique.",
    "contredit": "prescription (biennale|de (deux|2) ans)|\\bl? ?\\.? ?218-2",
    "verifier": [
     "La qualité de commerçant ou de professionnel des deux parties est prouvée.",
@@ -110,7 +110,11 @@
     "P03"
    ],
    "version": "LEGIARTI000027725867",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction précisée puis validée : distinguer le champ commercial et le droit commun, les actions réellement fondées sur le statut des baux, les actions du fournisseur professionnel contre le consommateur et les exclusions exactes de l’aménagement conventionnel. Les délais et points de départ propres à L133-6 ne sont plus remplacés par un calcul uniforme d’un an depuis la facture. Code de commerce, art. L110-4 ; Code civil, art. 2224 ; Code civil, art. 2233 ; Code de commerce, art. L133-6 ; Code de commerce, art. L145-60 ; Code civil, art. 2254 ; Code de la consommation, art. L218-2. Toute qualification de régime manquante doit être demandée, non présumée."
+   }
   },
   {
    "id": "REC-04",
@@ -1244,12 +1248,12 @@
    "exceptions": [
     "Décision du juge de l'exécution : quinze jours à compter de la notification (article R. 121-20 du Code des procédures civiles d'exécution).",
     "Jugement statuant exclusivement sur la compétence : quinze jours, avec saisine du premier président dans ce délai (article 84 du Code de procédure civile).",
-    "Décision rendue en matière de sauvegarde, redressement ou liquidation judiciaire : dix jours (article R. 661-3 du Code de commerce).",
+    "Décision en matière de sauvegarde, redressement ou liquidation judiciaire : en principe dix jours à compter de la notification, sauf dispositions contraires. Pour l’appel du débiteur contre le jugement arrêtant ou rejetant le plan de cession, le délai de dix jours court du prononcé. Qualifier l’auteur du recours et la décision selon R661-3.",
     "Pour une juridiction métropolitaine et dans le champ de l’article 643 : majoration d’un mois pour les collectivités énumérées et de deux mois pour l’étranger ; vérifier séparément le régime applicable devant une juridiction ultramarine.",
     "Décision rendue en dernier ressort : pas d’appel ordinaire ; identifier le recours effectivement ouvert, notamment l’opposition lorsque la décision est rendue par défaut et que le texte l’admet.",
-    "Jugement jamais notifié : la partie qui a comparu ne peut plus former de recours principal après deux ans (article 528-1 du Code de procédure civile)."
+    "Jugement non notifié dans les deux ans de son prononcé : la partie qui a comparu ne peut plus former de recours principal après ce délai seulement si le jugement tranche tout le principal, ou si, statuant sur une exception de procédure, une fin de non-recevoir ou un autre incident, il met fin à l’instance (article 528-1). Ne pas étendre cette déchéance à tout jugement."
    ],
-   "regle": "Le délai de recours par une voie ordinaire est d'un mois en matière contentieuse et de quinze jours en matière gracieuse ; il est de quinze jours contre une ordonnance de référé. Il court à compter de la notification du jugement, même contre celui qui notifie, et il est augmenté selon le lieu où demeure la partie.",
+   "regle": "Le délai de recours par une voie ordinaire est d'un mois en matière contentieuse et de quinze jours en matière gracieuse ; il est de quinze jours contre une ordonnance de référé. Il court à compter de la notification du jugement, même contre celui qui notifie, et peut être augmenté dans les conditions du texte applicable et selon le lieu où demeure la partie.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1268,7 +1272,7 @@
      "643"
     ]
    ],
-   "conduite": "Identifier la nature exacte de la décision, la date et le mode de notification, puis écrire la date limite avec son calcul : le jour de l'acte ne compte pas pour un délai en jours, un délai en mois expire le même quantième, et un terme tombant un samedi, un dimanche ou un jour férié est reporté au premier jour ouvrable (articles 641 et 642). Vérifier que l'acte de signification indique le délai et les modalités du recours (article 680). Inscrire l'échéance à l'agenda avec une marge.",
+   "conduite": "Identifier la nature exacte de la décision, la date et le mode de notification, puis écrire la date limite avec son calcul : le jour de l'acte ne compte pas pour un délai en jours, un délai en mois expire le même quantième ou, à défaut, le dernier jour du mois ; si le délai combine mois et jours, décompter d’abord les mois puis les jours. Un terme tombant un samedi, un dimanche ou un jour férié ou chômé est reporté au premier jour ouvrable (articles 641 et 642). Vérifier que l’acte de notification indique de manière très apparente le délai et les modalités du recours, ainsi que l’avertissement sur l’amende civile et l’indemnité à l’autre partie en cas de recours abusif ou dilatoire (article 680). Inscrire l'échéance à l'agenda avec une marge.",
    "doute": "Demander la décision complète, l'acte de signification ou l'avis de réception, et l'adresse de la partie. Si le délai n'a pas couru faute de notification régulière, le dire avec prudence et conseiller d'agir sans attendre.",
    "verifier": [
     "La date et le mode de notification sont relevés sur l'acte, et non sur le jugement.",
@@ -1282,7 +1286,11 @@
     "J22"
    ],
    "version": "LEGIARTI000006410858",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée comme grille de qualification et de calcul, non comme délai unique applicable à toute décision. La portée restrictive de 528-1, le point de départ particulier du plan de cession, le quantième absent, le cumul mois/jours et le jour chômé ont été intégrés. Code de procédure civile, art. 538 ; Code de procédure civile, art. 528 ; Code de procédure civile, art. 490 ; Code de procédure civile, art. 643 ; Code des procédures civiles d'exécution, art. R121-20 ; Code de procédure civile, art. 84 ; Code de commerce, art. R661-3 ; Code de procédure civile, art. 528-1 ; Code de procédure civile, art. 641 ; Code de procédure civile, art. 642 ; Code de procédure civile, art. 680. Les conditions d’ouverture du recours, les formalités propres à son circuit et les régimes spéciaux doivent toujours être qualifiés avant de lancer un calcul."
+   }
   },
   {
    "id": "PRO-14",
@@ -1748,19 +1756,20 @@
    ],
    "conditions": [
     "Le débiteur fait l'objet d'un jugement ouvrant une sauvegarde, un redressement ou une liquidation judiciaire.",
-    "La créance est née avant ce jugement, ou n'est pas une créance postérieure privilégiée.",
-    "L'action demandée tend au paiement d'une somme, à la résolution du contrat pour défaut de paiement, ou à une mesure d'exécution."
+    "La créance est antérieure ou ne relève pas des conditions de L622-17, I, ou, en liquidation, de L641-13, I. Distinguer l’éligibilité au paiement à l’échéance de la conservation du rang privilégié.",
+    "L’action est dirigée contre le débiteur soumis à la procédure ou la mesure porte sur son patrimoine concerné, et tend au paiement d’une somme, à la résolution pour défaut de paiement ou à l’exécution."
    ],
    "exceptions": [
-    "Créance née régulièrement après le jugement pour les besoins de la procédure ou en contrepartie d'une prestation fournie au débiteur : elle est payée à l'échéance (article L. 622-17 du Code de commerce).",
+    "Créance née régulièrement après le jugement pour les besoins de la procédure ou en contrepartie d'une prestation fournie au débiteur : elle est payée à l’échéance selon L622-17, I ; en liquidation, qualifier les catégories propres de L641-13, I.",
     "Instance déjà en cours au jour du jugement : elle est interrompue jusqu'à la déclaration de créance, puis reprise avec le débiteur et les organes dûment appelés, dont le mandataire judiciaire et, le cas échéant, l’administrateur ou le commissaire à l’exécution du plan, seulement pour constater la créance et fixer son montant (article L. 622-22).",
-    "Action prud'homale : elle se poursuit en présence du mandataire judiciaire (article L. 625-3).",
+    "Instance prud’homale déjà en cours à l’ouverture : elle se poursuit en présence du mandataire et de l’administrateur ayant une mission d’assistance, ou ceux-ci dûment appelés (L625-3). Une action salariale nouvelle appelle son contrôle propre.",
     "Coobligé ou caution qui n'est pas lui-même en procédure collective : règles propres (article L. 622-28).",
-    "Créance postérieure impayée : privilège perdu si les organes n'en sont pas informés dans l'année suivant la période d'observation (article L. 622-17, IV).",
+    "Créance postérieure impayée : privilège perdu si les organes n'en sont pas informés dans le délai d’un an à compter de la fin de la période d’observation (article L. 622-17, IV).",
     "En liquidation, hors frais et dépens de la procédure, les créances impayées perdent leur privilège si elles ne sont pas portées à la connaissance du mandataire judiciaire, de l’administrateur lorsqu’il en est désigné ou du liquidateur, au plus tard dans les six mois de la publication du jugement ouvrant ou prononçant la liquidation ou, à défaut, dans l’année de la publication du jugement arrêtant le plan de cession. Ne pas confondre cette information avec une déclaration de créance (article L. 641-13, III ; régime applicable aux liquidations ouvertes ou prononcées après la promulgation de la loi du 23 octobre 2023).",
-    "Saisie-attribution faite avant le jugement : la somme saisie reste attribuée au créancier (article L. 211-2 du Code des procédures civiles d'exécution)."
+    "Saisie-attribution ayant régulièrement produit un effet attributif avant le jugement : celui-ci ne remet pas en cause cette attribution, sans préjuger d’une contestation propre à la mesure (article L. 211-2 du Code des procédures civiles d'exécution).",
+    "Ne pas envoyer les créances salariales ou alimentaires automatiquement dans le circuit de déclaration de L622-24. Distinguer l’autorisation de payer une créance alimentaire des voies de poursuite. La perte du privilège de rang ne suffit pas à faire disparaître l’éligibilité du I de L622-17 : ne pas confondre ses I, II et IV."
    ],
-   "regle": "Le jugement d'ouverture interrompt ou interdit toute action en justice des créanciers antérieurs tendant à la condamnation du débiteur au paiement d'une somme d'argent ou à la résolution d'un contrat pour défaut de paiement, et arrête ou interdit toute procédure d'exécution. Les instances en cours ne reprennent, après déclaration de la créance, que pour la constatation des créances et la fixation de leur montant.",
+   "regle": "Le jugement d'ouverture interrompt ou interdit toute action en justice des créanciers dont la créance ne relève pas des catégories postérieures payables à l’échéance tendant à la condamnation du débiteur au paiement d'une somme d'argent ou à la résolution d'un contrat pour défaut de paiement, et arrête ou interdit leurs procédures d’exécution et distributions sans effet attributif antérieur, sous réserve des droits des créanciers entrant dans l’exception légale. Les instances en cours ne reprennent, après déclaration de la créance, que pour la constatation des créances et la fixation de leur montant.",
    "articles": [
     [
      "Code de commerce",
@@ -1779,7 +1788,7 @@
      "L641-3"
     ]
    ],
-   "conduite": "Ne pas rédiger l'assignation en paiement, l'injonction de payer ou la saisie. Vérifier la date du jugement au BODACC, puis préparer la déclaration de créance au mandataire judiciaire ou au liquidateur, et calculer son délai. Si un procès est en cours, préparer la déclaration, puis la reprise d'instance avec appel en cause des organes, et demander la fixation au passif et non la condamnation. Examiner la revendication du matériel et le recours contre une caution.",
+   "conduite": "Si l’interdiction est établie, suspendre la finalisation de l’assignation en paiement, de l’injonction ou de la saisie ; le travail sur un brouillon et les exceptions restent à examiner. Vérifier la date du jugement au BODACC, puis préparer la déclaration de créance au mandataire judiciaire ou au liquidateur, et calculer son délai. Si un procès est en cours, préparer la déclaration, puis la reprise d'instance avec appel en cause des organes, et demander la fixation au passif et non la condamnation. Examiner la revendication du matériel et le recours contre une caution.",
    "doute": "Demander un extrait d'immatriculation à jour, l'annonce au BODACC et la date de naissance de la créance (livraison, prestation). Une simple rumeur de difficultés ne suffit pas.",
    "contredit": "assign\\w*|injonction|sais(ie|ir)\\b|condamn\\w*|poursui\\w*",
    "bloque": true,
@@ -1793,7 +1802,11 @@
     "I04"
    ],
    "version": "LEGIARTI000044052603",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée dans son champ : qualifier la créance, le patrimoine et la personne poursuivie ; ne pas confondre perte du rang et perte d’éligibilité. Le régime de liquidation et les dates de procédure restent distincts. Code de commerce, art. L622-21 ; Code de commerce, art. L622-22 ; Code de commerce, art. L622-17 ; Code de commerce, art. L641-13 ; Code de commerce, art. L625-3 ; Code de commerce, art. L622-24 ; Code de commerce, art. L622-28 ; Code de commerce, art. L641-3 ; Code de commerce, art. L631-14 ; Code des procédures civiles d'exécution, art. L211-2."
+   }
   },
   {
    "id": "COL-02",
@@ -1816,7 +1829,9 @@
     "Créances alimentaires : pas de déclaration.",
     "Créancier titulaire d'une sûreté publiée ou d'un contrat publié : le délai court de la notification de l'avertissement personnel.",
     "Créance résultant de la résiliation d’un contrat en cours : délai spécifique d’un mois depuis la résiliation de plein droit ou la notification de la décision prononçant la résiliation, sans majoration géographique.",
-    "Créance portée par le débiteur à la connaissance du mandataire : le débiteur est présumé avoir agi pour le créancier, tant que celui-ci n'a pas déclaré lui-même."
+    "Créance portée par le débiteur à la connaissance du mandataire : le débiteur est présumé avoir agi pour le créancier, tant que celui-ci n’a pas adressé sa déclaration, directement ou par préposé ou mandataire ; vérifier la date et le contenu transmis.",
+    "La présomption résultant de l’information donnée par le débiteur est limitée à son contenu et aux conditions de R622-5 ; elle ne vaut pas reconnaissance du bien-fondé de la créance.",
+    "Établissement définitif des créances fiscales et sociales : contrôle distinct de la déclaration initiale. Les modifications visées par le II de l’article 4 de la loi du 30 décembre 2025 s’appliquent aux procédures ouvertes et liquidations prononcées à compter du 1er janvier 2027 ; ne pas les appliquer automatiquement aux procédures antérieures."
    ],
    "regle": "Les créanciers dont la créance est née avant le jugement d'ouverture, à l'exception des salariés, adressent leur déclaration au mandataire judiciaire ou au liquidateur dans les deux mois de la publication du jugement au BODACC. La déclaration indique le montant dû au jour du jugement, les sommes à échoir et leurs échéances, ainsi que la nature et l'assiette de la sûreté éventuelle.",
    "articles": [
@@ -1837,7 +1852,7 @@
      "R622-23"
     ]
    ],
-   "conduite": "Calculer la date limite à partir du point de départ applicable : publication au BODACC ou avertissement personnel des créanciers concernés ; l’inscrire à l’agenda. Préparer la déclaration avec le décompte arrêté au jour du jugement, les sommes à échoir, les intérêts et leur mode de calcul, les sûretés, la clause de réserve de propriété, la juridiction saisie en cas de litige et le bordereau des justificatifs. L'envoyer d'une manière qui prouve sa date. Répondre dans les trente jours à toute contestation du mandataire judiciaire (article L. 622-27).",
+   "conduite": "Calculer la date limite à partir du point de départ applicable : publication au BODACC ou avertissement personnel des créanciers concernés ; l’inscrire à l’agenda. Préparer la déclaration avec le décompte arrêté au jour du jugement, les sommes à échoir, les intérêts et leur mode de calcul, les sûretés, la clause de réserve de propriété, la juridiction saisie en cas de litige et le bordereau des justificatifs. L'envoyer d'une manière qui prouve sa date. Contrôler la LRAR de discussion prévue par R624-1 et noter les trente jours depuis sa réception. L’absence de réponse interdit en principe la contestation ultérieure de la proposition, mais L622-27 réserve la discussion portant sur la régularité de la déclaration ; ne pas appliquer indistinctement une déchéance à toute contestation. Indiquer la date des sûretés et, si elles ne sont pas publiées, leurs justificatifs ; préciser la sûreté réelle conventionnelle garantissant une dette de tiers. Convertir une créance en devise au cours du jour du jugement et la certifier sincère par le créancier sauf titre exécutoire.",
    "doute": "Demander la date de publication, le nom du mandataire ou du liquidateur, les sûretés, et si le client a reçu un avertissement ou figure sur la liste des créanciers.",
    "verifier": [
     "La date de publication au BODACC est relevée sur l'annonce.",
@@ -1848,7 +1863,11 @@
     "I02"
    ],
    "version": "LEGIARTI000053281573",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction précisée puis validée pour la déclaration initiale : délais ordinaires, avertissement personnel, délai de résiliation et portée de la déclaration présumée sont distincts. L’arrêt de 2023 rejette précisément la majoration géographique du mois de résiliation. Le calcul de l’établissement définitif fiscal/social reste un contrôle temporel séparé. Code de commerce, art. L622-24 ; Code de commerce, art. R622-24 ; Code de commerce, art. L622-25 ; Code de commerce, art. R622-23 ; Code de commerce, art. R622-21 ; Code de commerce, art. R622-5 ; Code de commerce, art. L622-27 ; Code de commerce, art. R624-1 ; Cass. com., 18 janv. 2023, n° 21-15.514, publié au Bulletin ; Cass. com., 3 juill. 2024, n° 23-15.715, publié au Bulletin."
+   }
   },
   {
    "id": "COL-03",
@@ -1865,12 +1884,12 @@
     "Le créancier n'a pas déclaré sa créance antérieure dans le délai."
    ],
    "exceptions": [
-    "Créancier titulaire d'une sûreté publiée ou d'un contrat publié qui n'a pas été averti personnellement : le délai court à son égard de la réception de l'avis.",
-    "Créancier placé dans l'impossibilité de connaître l'obligation du débiteur avant l'expiration du délai : le délai court du jour où il ne pouvait ignorer sa créance.",
-    "Créance portée par le débiteur à la connaissance du mandataire dans le délai : pas de forclusion.",
+    "Pour les sûretés ou contrats publiés, les six mois courent de la réception de l’avis. Sans notification de l’avertissement requis, vérifier d’abord si le délai initial de déclaration a commencé : ne pas imposer un relevé pour un délai non couru.",
+    "Créancier placé dans l'impossibilité de connaître l'obligation du débiteur avant l’expiration du délai de six mois : le délai court du jour où il ne pouvait ignorer sa créance.",
+    "Créance portée par le débiteur à la connaissance du mandataire dans le délai : présomption limitée au contenu transmis sous les conditions de R622-5 ; comparer les montants sans assimiler un nom sur une liste à une déclaration intégrale.",
     "Créancier relevé de forclusion : il ne participe qu'aux distributions postérieures à sa demande (article L. 622-26 du Code de commerce)."
    ],
-   "regle": "Faute de déclaration dans les délais, le créancier n'est admis dans les répartitions et les dividendes que si le juge-commissaire le relève de sa forclusion, s'il établit que sa défaillance n'est pas due à son fait ou qu'elle est due à une omission du débiteur sur la liste des créanciers. L'action en relevé de forclusion ne peut être exercée que dans le délai de six mois à compter de la publication du jugement d'ouverture.",
+   "regle": "Faute de déclaration dans les délais, le créancier n'est admis dans les répartitions et les dividendes que si le juge-commissaire le relève de sa forclusion, s’il établit que sa défaillance n’est pas due à son fait ou une omission du débiteur sur la liste des créanciers ; dans ce second cas, le relevé est de droit sur demande au juge-commissaire, sous réserve du délai, sans imposer un lien de causalité supplémentaire. L'action en relevé de forclusion ne peut être exercée que dans le délai de six mois à compter de la publication du jugement d'ouverture.",
    "articles": [
     [
      "Code de commerce",
@@ -1885,7 +1904,7 @@
      "R622-21"
     ]
    ],
-   "conduite": "Calculer la fin du délai de six mois, vérifier la liste des créanciers remise par le débiteur, puis préparer la requête au juge-commissaire avec la preuve du motif. En cas de relevé, déclarer la créance dans le délai courant de la notification de la décision, réduit de moitié selon le régime applicable, sans attendre une nouvelle invitation. Informer le client que les frais de l'instance en relevé peuvent rester à sa charge. Rappeler que la créance non déclarée n'est pas éteinte mais inopposable au débiteur, dans les conditions du texte, et vérifier l'effet à l'égard des cautions. Si le délai de six mois est passé, le dire clairement et examiner la responsabilité éventuelle de celui qui devait déclarer.",
+   "conduite": "Calculer la fin du délai de six mois, vérifier la liste des créanciers remise par le débiteur, puis préparer la requête au juge-commissaire avec la preuve du motif. En cas de relevé, déclarer la créance dans le délai courant de la notification de la décision, réduit de moitié selon le régime applicable, sans attendre une nouvelle invitation. Les frais sont supportés par le créancier défaillant ; le juge peut les mettre à la charge du débiteur qui a omis la créance ou ne l’a pas portée utilement à la connaissance du mandataire dans le délai de R622-24. Rappeler que la créance non déclarée n'est pas éteinte mais inopposable au débiteur, dans les conditions du texte, et distinguer les personnes physiques coobligées, ayant consenti une sûreté personnelle ou affecté ou cédé un bien en garantie : l’inopposabilité prévue par L622-26 vaut dans les mêmes conditions pendant le plan visé par le texte puis après son exécution si ses engagements ont été tenus. Ne pas l’étendre à une personne morale garante sur ce seul fondement. Si le délai de six mois est passé, le dire clairement et examiner la responsabilité éventuelle de celui qui devait déclarer.",
    "doute": "Demander la date de publication au BODACC, la liste des créanciers, tout avis reçu du mandataire et la date à laquelle le client a appris la procédure.",
    "verifier": [
     "La liste des créanciers remise par le débiteur a été consultée.",
@@ -1895,7 +1914,11 @@
     "I03"
    ],
    "version": "LEGIARTI000044052612",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée : deux voies de relevé distinctes, omission ouvrant droit au relevé demandé au juge sans suppression du délai, limite du contenu transmis, frais par défaut et portée de l’inopposabilité sont précisés. L’arrêt de 2024 rejette le pourvoi contestant le relevé pour omission. La décision de relevé ne remplace pas la déclaration dans le délai réduit de moitié depuis sa notification. Code de commerce, art. L622-26 ; Code de commerce, art. L622-24 ; Code de commerce, art. R622-24 ; Code de commerce, art. R622-5 ; Code de commerce, art. R622-25 ; Cass. com., 3 juill. 2024, n° 23-15.715, publié au Bulletin."
+   }
   },
   {
    "id": "COL-04",
@@ -1953,16 +1976,18 @@
    "conditions": [
     "La personne représentée est le débiteur en procédure, son dirigeant, ou un créancier à qui l'on propose un paiement.",
     "Un jugement a ouvert une sauvegarde, un redressement ou une liquidation judiciaire.",
-    "La somme à payer correspond à une créance née avant ce jugement, ou à une créance postérieure non privilégiée."
+    "La somme à payer correspond à une créance née avant ce jugement, ou, en sauvegarde ou redressement, à une créance postérieure ne relevant pas de L622-17, I. Les autres créances postérieures de liquidation appellent leur qualification propre.",
+    "Le paiement doit affecter le patrimoine soumis à la procédure : identifier qui paie et d’où viennent les fonds. Le paiement d’un tiers sur ses fonds propres appelle une qualification distincte, sans application automatique de cette interdiction."
    ],
    "exceptions": [
     "Compensation de créances connexes.",
     "Créances alimentaires.",
     "Paiement autorisé par le juge-commissaire pour retirer un gage ou une chose légitimement retenue, ou lever l'option d'un crédit-bail, dans les cas prévus.",
-    "Créances postérieures nées régulièrement pour les besoins de la procédure ou en contrepartie d'une prestation : elles sont payées à l'échéance (article L. 622-17 du Code de commerce).",
-    "Paiement des dividendes prévus par un plan arrêté par le tribunal."
+    "Créances postérieures nées régulièrement pour les besoins de la procédure ou en contrepartie d'une prestation : elles sont payées à l’échéance dans les conditions de L622-17, I ; en liquidation, contrôler L641-13, I.",
+    "Paiement des dividendes prévus par un plan arrêté par le tribunal.",
+    "Contrôler aussi l’autorisation de payer le transporteur agissant selon L132-8 et le retour de biens ou droits transférés en fiducie selon L622-7, II. Vérifier la justification par la poursuite de l’activité pour le retrait, le retour et la levée d’option dans les cas où le texte l’exige."
    ],
-   "regle": "Le jugement ouvrant la procédure emporte de plein droit interdiction de payer toute créance née antérieurement, à l'exception du paiement par compensation de créances connexes et des créances alimentaires. Tout acte ou paiement passé en violation de cette règle est annulé à la demande de tout intéressé ou du ministère public, dans un délai de trois ans à compter de la conclusion de l’acte ou du paiement, ou de la publicité lorsque l’acte y est soumis.",
+   "regle": "Le jugement ouvrant la procédure emporte de plein droit interdiction de payer toute créance née antérieurement, à l'exception du paiement par compensation de créances connexes et des créances alimentaires. Tout acte ou paiement passé en violation de cette règle est annulé à la demande de tout intéressé ou du ministère public, dans un délai de trois ans à compter de la conclusion de l’acte ou du paiement, ou de la publicité lorsque l’acte y est soumis. En sauvegarde et redressement, sont aussi visées les créances postérieures non mentionnées à L622-17, I. En liquidation, appliquer les renvois précis de L641-3 et L641-13, sans transposition de tout le I de L622-7.",
    "articles": [
     [
      "Code de commerce",
@@ -1979,9 +2004,13 @@
     [
      "Code de commerce",
      "L641-3"
+    ],
+    [
+     "Code de commerce",
+     "L641-13"
     ]
    ],
-   "conduite": "Ne pas préparer d'échéancier, de protocole ou d'ordre de paiement portant sur une dette antérieure. Expliquer le risque d'annulation et de sanction, et orienter le créancier vers la déclaration de créance. Vérifier la date de naissance de chaque somme. Pour un fournisseur indispensable, examiner l'autorisation du juge-commissaire dans les cas limités du texte. Une transaction exige aussi l'autorisation du juge-commissaire.",
+   "conduite": "Suspendre la finalisation d’un échéancier, protocole ou ordre de paiement qui méconnaîtrait l’interdiction, sans interdire un brouillon ou la préparation d’une demande d’autorisation. Expliquer le risque d'annulation et de sanction, et orienter le créancier vers la déclaration de créance. Vérifier la date de naissance de chaque somme. Le caractère indispensable du fournisseur ne constitue pas à lui seul une exception. En sauvegarde ou redressement, contrôler l’autorisation de transiger de L622-7, II. En liquidation, L642-24 exige l’autorisation du juge-commissaire, le débiteur entendu ou dûment appelé et, si l’objet est indéterminé ou excède la compétence en dernier ressort, l’homologation du tribunal.",
    "doute": "Demander le jugement d'ouverture, la date de chaque livraison ou prestation et l'avis de l'administrateur ou du mandataire judiciaire.",
    "contredit": "echeancier|protocole|\\bpa[iy](er|ons|ez)\\b|\\bregl(er|ons|erons|ez|ement)\\b|rembours\\w*",
    "bloque": true,
@@ -1993,7 +2022,11 @@
     "I04"
    ],
    "version": "LEGIARTI000044052577",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée : patrimoine, catégorie postérieure et procédure sont distingués ; les cas d’autorisation et les conditions supplémentaires de transaction en liquidation ne sont pas présumés. Le délai d’annulation et son point de départ sont conservés. Code de commerce, art. L622-7 ; Code de commerce, art. L622-17 ; Code de commerce, art. L631-14 ; Code de commerce, art. L641-3 ; Code de commerce, art. L641-13 ; Code de commerce, art. L642-24."
+   }
   },
   {
    "id": "COL-06",
@@ -2014,7 +2047,9 @@
     "Contrat de travail : ces règles ne s'appliquent pas.",
     "Contrat déjà résilié ou expiré avant le jugement d'ouverture.",
     "Défaut de paiement de prestations postérieures au jugement, sans accord du cocontractant pour poursuivre : résiliation de plein droit.",
-    "Bail des locaux de l'entreprise : règles propres ; pour des loyers postérieurs au jugement, le bailleur ne peut agir qu'au terme d'un délai de trois mois à compter du jugement (articles L. 622-14 et L. 641-12 du Code de commerce)."
+    "Bail des locaux de l’entreprise : appliquer L622-14 et L641-12, sans substituer le mois de cette fiche à leurs règles. Pour les loyers et charges d’occupation postérieurs, contrôler le délai protecteur de trois mois ; en présence de jugements successifs, faire qualifier son point de départ. Réserver aussi les causes antérieures et leur délai propre en liquidation.",
+    "Fiducie : L622-13 exclut le contrat de fiducie mais réserve la convention de conservation de l’usage ou de la jouissance ; en liquidation, L641-11-1 exclut aussi cette convention. En redressement, contrôler l’exception fiduciaire particulière du cinquième alinéa de L631-14.",
+    "En liquidation, si la prestation du débiteur porte sur une somme d’argent, sa non-poursuite produit résiliation au jour où le cocontractant est informé de la décision du liquidateur ; pour une autre prestation, distinguer la résiliation demandée au juge-commissaire par le liquidateur selon le IV de L641-11-1."
    ],
    "regle": "Malgré toute clause contraire, aucune résiliation ou résolution d'un contrat en cours ne peut résulter du seul fait de l'ouverture de la procédure, et le cocontractant doit remplir ses obligations malgré les impayés antérieurs. Le contrat est résilié de plein droit après une mise en demeure de prendre parti adressée à l'administrateur ou au liquidateur et restée plus d’un mois sans réponse, sous réserve du délai réduit ou de la prolongation décidés par le juge-commissaire avant son expiration.",
    "articles": [
@@ -2035,12 +2070,16 @@
      "L622-14"
     ]
    ],
-   "conduite": "Ne pas envoyer de lettre de résiliation fondée sur la procédure ou sur les impayés antérieurs. Rédiger une mise en demeure de prendre parti sur la poursuite du contrat, adressée à l'administrateur, au liquidateur ou, sans administrateur, au débiteur, qui décide après avis conforme du mandataire judiciaire (article L. 627-2 du Code de commerce). Sans administrateur, adresser la mise en demeure au débiteur par LRAR et sa copie simultanément au mandataire judiciaire par LRAR. À défaut de réponse du mandataire dans les quinze jours de la réception par le débiteur, ce dernier peut saisir le juge-commissaire ; cette saisine suspend le délai de réponse. Noter la date de réponse attendue, réclamer le paiement des prestations postérieures, déclarer les impayés antérieurs. En rédaction, signaler que la clause de résiliation pour procédure collective est inefficace.",
+   "conduite": "Ne pas envoyer de lettre de résiliation fondée sur la procédure ou sur les impayés antérieurs. Rédiger une mise en demeure de prendre parti sur la poursuite du contrat, adressée à l'administrateur, au liquidateur ou, sans administrateur, au débiteur, qui décide après avis conforme du mandataire judiciaire (article L. 627-2 du Code de commerce). Sans administrateur, adresser la mise en demeure au débiteur par LRAR et sa copie simultanément au mandataire judiciaire par LRAR. À défaut de réponse du mandataire dans les quinze jours de la réception par le débiteur, ce dernier peut saisir le juge-commissaire ; cette saisine suspend le délai de réponse. Noter la date de réponse attendue, réclamer le paiement des prestations postérieures, déclarer les impayés antérieurs. En rédaction, signaler que la clause de résiliation pour procédure collective est inefficace. Avant de conclure au silence pendant plus d’un mois, contrôler la preuve du point de départ opposable et toute décision prise avant l’expiration qui réduit ou prolonge le délai ; la prolongation ne peut excéder deux mois.",
    "doute": "Demander le contrat, la date du jugement, le nom de l'administrateur et le détail des impayés avant et après le jugement.",
    "contredit": "resili\\w*|resolution|cesser|suspend\\w*|arreter|rompre",
    "bloque": true,
    "version": "LEGIARTI000028723946",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction complétée puis validée dans son champ : contrats protégés, branches fiduciaires, liquidation et absence d’administrateur sont distingués. Les baux suivent expressément leur contrôle propre, non un calcul uniforme d’un mois. Code de commerce, art. L622-13 ; Code de commerce, art. L641-11-1 ; Code de commerce, art. L631-14 ; Code de commerce, art. L627-2 ; Code de commerce, art. R627-1 ; Code de commerce, art. L622-14 ; Code de commerce, art. L641-12."
+   }
   },
   {
    "id": "COL-07",
@@ -2237,9 +2276,10 @@
     "Une liquidation peut être demandée avec, à titre subsidiaire, un redressement, et inversement dans les conditions des textes.",
     "Conciliation en cours : l'assignation du créancier n'est pas possible.",
     "Débiteur ayant cessé son activité : le délai d’un an court, selon sa catégorie, de la radiation du RCS (pour la personne morale, radiation consécutive à la publication de la clôture des opérations de liquidation), de la cessation d’activité pour l’artisan, l’agriculteur ou la personne physique indépendante, ou de la publication de l’achèvement de la liquidation pour la personne morale non immatriculée. Ne pas retenir indistinctement toute radiation ou cessation.",
-    "Demande présentée par le débiteur lui-même : autre forme (déclaration au greffe)."
+    "Demande présentée par le débiteur lui-même : autre forme (déclaration au greffe).",
+    "Activité agricole : en redressement, pour le débiteur non constitué en société commerciale, vérifier la saisine préalable en désignation d’un conciliateur ; en liquidation, contrôler le champ de L351-1 du Code rural et la réserve du rétablissement professionnel en cours. Joindre l’attestation du greffier de R631-2. Dans le champ expérimental de l’article 26, la demande relève du président du TAE par dérogation au président du tribunal judiciaire."
    ],
-   "regle": "À peine d'irrecevabilité que le tribunal doit soulever d'office, la demande d'ouverture formée par un créancier est exclusive de toute autre demande, sauf celle tendant, à titre subsidiaire, à l'ouverture de l'autre procédure. L'assignation précise la nature et le montant de la créance et contient les éléments de preuve de nature à caractériser la cessation des paiements du débiteur.",
+   "regle": "En redressement, la demande du créancier est exclusive de toute autre demande relative au même patrimoine, sauf la liquidation subsidiaire. En liquidation, elle est exclusive de toute autre demande, sauf le redressement subsidiaire. L’irrecevabilité doit être soulevée d’office. L'assignation précise la nature et le montant de la créance et contient les éléments de preuve de nature à caractériser la cessation des paiements du débiteur. Pour une liquidation, joindre aussi les éléments établissant que le redressement est manifestement impossible.",
    "articles": [
     [
      "Code de commerce",
@@ -2258,12 +2298,16 @@
      "L631-1"
     ]
    ],
-   "conduite": "Retirer de l'assignation toute demande en paiement, en dommages et intérêts ou autre demande incompatible. Prouver la cessation des paiements : titre exécutoire resté sans effet, saisies infructueuses, inscriptions de privilèges ; un simple impayé contesté ne suffit pas, jurisprudence à vérifier. Saisir le tribunal compétent selon l'activité (tribunal de commerce ou des activités économiques, sinon tribunal judiciaire). Avertir le client du risque de demande abusive et de l'effet sur ses chances d'être payé.",
-   "doute": "Demander le titre exécutoire, les procès-verbaux de saisie, l'état des inscriptions et un extrait d'immatriculation récent.",
+   "conduite": "Retirer de l'assignation toute demande en paiement, en dommages et intérêts ou autre demande incompatible. Comparer le passif exigible et l’actif disponible, en tenant compte des réserves de crédit, des moratoires prouvés et, lorsque le régime l’impose, du seul patrimoine professionnel concerné. Le titre, les saisies ou inscriptions sont des preuves possibles, non un substitut à cette comparaison. Ne pas déduire la cessation du seul impayé ni inclure automatiquement une somme contestée : demander sa qualification. En liquidation, établir aussi le redressement manifestement impossible. Saisir le tribunal compétent selon l'activité (tribunal de commerce ou des activités économiques, sinon tribunal judiciaire). Faire apprécier individuellement le risque d’action dilatoire ou abusive et l’effet sur les chances de paiement ; aucun label d’abus automatique ne doit résulter du seul impayé ou de sa contestation.",
+   "doute": "Demander le titre exécutoire, les procès-verbaux de saisie, l'état des inscriptions et un extrait d'immatriculation récent. Identifier aussi le patrimoine, les réserves de crédit et moratoires, la conciliation éventuelle, la forme de l’exploitation agricole et la preuve de son préalable.",
    "contredit": "(liquidation|redressement)[^.]{0,80}(\\bet\\b|ainsi que|avec)[^.]{0,40}(pa[iy]\\w*|condamn\\w*|dommages)|(pa[iy]\\w*|condamn\\w*|dommages)[^.]{0,60}(\\bet\\b|ainsi que)[^.]{0,40}(liquidation|redressement)",
    "bloque": true,
    "version": "LEGIARTI000039345917",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée : périmètre du même patrimoine propre au redressement, preuve supplémentaire de liquidation, points de départ de l’année et préalable agricole avec la dérogation TAE sont intégrés. L’appréciation concrète de la cessation ou d’un abus reste une qualification, non une conclusion tirée d’un simple indicateur. Code de commerce, art. R631-2 ; Code de commerce, art. R640-1 ; Code de commerce, art. L631-5 ; Code de commerce, art. L640-5 ; Code de commerce, art. L631-1 ; Code rural et de la pêche maritime, art. L351-1 ; Code rural et de la pêche maritime, art. L351-2 ; Loi n° 2023-1059 du 20 novembre 2023, art. 26 ; Code de procédure civile, art. 32-1."
+   }
   },
   {
    "id": "COL-12",
@@ -2303,17 +2347,21 @@
      "R121-1"
     ]
    ],
-   "conduite": "Relever la date de l'acte de dénonciation, calculer la date limite, préparer l'assignation devant le juge de l'exécution et la lettre recommandée au commissaire de justice à envoyer le même jour, puis informer le tiers saisi par lettre simple et remettre au greffe une copie de l’assignation au plus tard le jour de l’audience, à peine de caducité de celle-ci. Contrôler le titre, sa signification, le décompte, la prescription du titre et la dénonciation dans les huit jours (article R. 211-3). Ne pas demander au juge de l'exécution de rejuger la dette : il ne peut pas modifier la décision qui fonde les poursuites. Demander la mise à disposition du solde bancaire insaisissable.",
-   "doute": "Demander le procès-verbal de saisie, l'acte de dénonciation, le titre exécutoire et sa signification. Les articles R. 211-3 et R. 211-11 ont été modifiés en 2026 : vérifier la version applicable à la date de la saisie.",
+   "conduite": "Si le client forme la contestation, relever la date de dénonciation, calculer le mois et préparer l’assignation ainsi que la LRAR au commissaire le même jour ou au plus tard le premier jour ouvrable suivant, puis informer le tiers saisi par lettre simple et remettre au greffe une copie de l’assignation au plus tard le jour de l’audience, à peine de caducité de celle-ci. Contrôler le titre, sa signification, le décompte, la prescription du titre et la dénonciation au débiteur dans les huit jours, à peine de caducité de la saisie, et les mentions de R211-3 prescrites à peine de nullité. Si le titre est une décision de justice, ne pas demander au JEX de modifier son dispositif. Ne pas en déduire une interdiction générale des contestations de fond : L213-6 lui attribue les difficultés de titres et contestations d’exécution même portant sur le fond du droit, dans son champ, notamment pour les titres non juridictionnels. Pour le débiteur personne physique relevant de L162-2, vérifier le SBI laissé automatiquement, dans la limite du solde créditeur du ou des comptes au jour de la saisie ; aucune demande préalable n’est nécessaire. Réserver le cas des comptes de patrimoine affecté de l’EIRL visé par le texte. Si le client est le créancier défendeur, contrôler les actes de l’auteur de la contestation et préparer la défense, sans lui imputer les formalités du demandeur. Distinguer l’irrecevabilité de la contestation, la caducité de son assignation et celle de la saisie.",
+   "doute": "Demander le procès-verbal de saisie, l'acte de dénonciation, le titre exécutoire et sa signification. R211-3 a une rédaction entrée en vigueur le 1er avril 2026 : vérifier la version à la date de la saisie, sans en déduire que R211-11 a aussi changé. En présence d’un débiteur hors de France ou d’un élément d’extranéité, faire contrôler l’aiguillage territorial.",
    "verifier": [
     "La date de la dénonciation de la saisie est relevée sur l'acte.",
-    "Le titre exécutoire et sa signification sont au dossier."
+    "Le titre exécutoire, sa catégorie et les actes de notification requis dans son régime sont identifiés."
    ],
    "fiches": [
     "J04"
    ],
    "version": "LEGIARTI000034747451",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée : rôles distincts, mois, LRAR, remise au greffe et trois sanctions séparés. Le SBI n’est plus présenté comme subordonné à une demande et la compétence de fond du JEX n’est pas effacée par une formule trop large. Les saisies fiscales, de rémunérations et conservatoires restent des circuits distincts. Code des procédures civiles d'exécution, art. R211-11 ; Code des procédures civiles d'exécution, art. R211-10 ; Code des procédures civiles d'exécution, art. R121-1 ; Code de l'organisation judiciaire, art. L213-6 ; Code des procédures civiles d'exécution, art. R211-3 ; Code des procédures civiles d'exécution, art. L512-1 ; Code des procédures civiles d'exécution, art. R512-1 ; Code des procédures civiles d'exécution, art. L211-4 ; Code des procédures civiles d'exécution, art. L162-2 ; Code des procédures civiles d'exécution, art. R162-2."
+   }
   },
   {
    "id": "COL-13",
@@ -2373,19 +2421,21 @@
    "niveau": "critique",
    "travaux": [],
    "si": [
-    "\\bsaisi(e|es|r)\\b (?!le (tribunal|juge|conseil)|la (cour|juridiction)|un (juge|tribunal))|\\bsaisie\\b|faire executer|execution forcee|envoyer (l |un |le )?(huissier|commissaire de justice)|mandater (l |un |le )?(huissier|commissaire de justice)|bloquer (son|ses|leurs?|le|les) comptes?|expuls\\w*|mesures? conservatoires?|hypotheque judiciaire"
+    "(?<!tribunal )(?<!juge )(?<!juridiction )(?<!cour )\\bsaisi(e|es|r)\\b (?!le (tribunal|juge|conseil|jaf|jex|cph)|la (cour|juridiction|commission|cnil)|un (juge|tribunal)|l (inpi|autorite)|\\?)|\\bsaisie\\b|faire executer|execution forcee|envoyer (l |un |le )?(huissier|commissaire de justice)|mandater (l |un |le )?(huissier|commissaire de justice)|bloquer (son|ses|leurs?|le|les) comptes?|expuls\\w*|mesures? conservatoires?|hypotheque judiciaire"
    ],
    "conditions": [
     "Une mesure d'exécution ou de saisie est demandée ou envisagée au profit du créancier.",
-    "Aucun titre exécutoire, signifié, n'est joint aux pièces."
+    "Aucun titre exécutoire à l’encontre du débiteur concerné, propre à la créance et satisfaisant aux formalités de sa catégorie, n’est joint aux pièces."
    ],
    "exceptions": [
     "Mesure conservatoire autorisée par le juge : créance paraissant fondée en son principe et circonstances menaçant son recouvrement.",
-    "Mesure conservatoire sans autorisation : décision de justice pas encore exécutoire, lettre de change acceptée, billet à ordre ou chèque impayé, loyer impayé résultant d'un bail d'immeuble écrit, certaines charges de copropriété.",
-    "Acte notarié revêtu de la formule exécutoire, transaction contresignée par les avocats et revêtue de la formule exécutoire par le greffe : ce sont des titres exécutoires.",
-    "Débiteur en procédure collective : saisies arrêtées ou interdites."
+    "Mesure conservatoire sans autorisation : décision de justice pas encore exécutoire, lettre de change acceptée, billet à ordre ou chèque impayé, loyer impayé résultant d'un bail d'immeuble écrit, les provisions visées au premier alinéa de l’article 19-2 de la loi du 10 juillet 1965, exigibles ou rendues exigibles dans les conditions de cet article ; ne pas étendre la dispense à toute charge de copropriété.",
+    "Acte notarié revêtu de la formule exécutoire, transaction contresignée par les avocats de chacune des parties et revêtue de la formule exécutoire par le greffe de la juridiction compétente : ce sont des titres exécutoires.",
+    "Débiteur en procédure collective : vérifier spécialement le champ de l’arrêt ou de l’interdiction des poursuites, la nature et la date de la créance et le régime de la procédure ; ne pas déduire la possibilité de saisir de la seule existence du titre ni étendre indistinctement l’arrêt à toutes les créances.",
+    "Le titre délivré par le greffier du tribunal de commerce en application de L126-4 constitue aussi un titre exécutoire lorsqu’il a force exécutoire, selon L111-3, 8° ; vérifier la catégorie réelle de la pièce plutôt que son seul intitulé.",
+    "R511-7 : après rejet d’une requête en injonction de payer présentée dans le délai initial, le juge du fond peut encore être saisi dans le mois suivant l’ordonnance de rejet. En cas d’application établie de l’article 2320 du Code civil, le point de départ spécifique est le paiement du créancier par la caution."
    ],
-   "regle": "Seul le créancier muni d'un titre exécutoire constatant une créance liquide et exigible peut poursuivre l'exécution forcée ; la liste des titres exécutoires est limitative. Sans titre, seule une mesure conservatoire est possible, avec l'autorisation du juge sauf exceptions, et le créancier doit introduire dans le mois, à peine de caducité, une procédure pour obtenir un titre.",
+   "regle": "Seul le créancier muni d'un titre exécutoire constatant une créance liquide et exigible peut poursuivre l'exécution forcée ; la liste des titres exécutoires est limitative. Sans titre, seule une mesure conservatoire est possible, avec l'autorisation du juge sauf exceptions, et, si la mesure n’a pas été pratiquée avec un titre exécutoire, le créancier doit, dans le mois suivant son exécution, introduire une procédure ou accomplir les formalités nécessaires à l’obtention d’un titre, à peine de caducité et sous les précisions de R511-7.",
    "articles": [
     [
      "Code des procédures civiles d'exécution",
@@ -2404,13 +2454,13 @@
      "R511-7"
     ]
    ],
-   "conduite": "Rechercher le titre, sa formule exécutoire, sa signification et sa date : un titre judiciaire s'exécute en principe pendant dix ans (article L. 111-4). S'il n'y en a pas, ne pas préparer de saisie : proposer l'action en paiement et, si le recouvrement est menacé, une requête en saisie conservatoire au juge de l'exécution, ou au président du tribunal de commerce avant tout procès pour une créance commerciale. Une facture, une reconnaissance de dette privée ou une mise en demeure ne sont pas des titres exécutoires.",
+   "conduite": "Rechercher le titre, sa formule lorsqu’elle est requise, sa notification selon son régime et sa date : l’exécution des titres mentionnés aux 1° à 3° de L111-3 est en principe limitée à dix ans, sauf délai plus long de l’action en recouvrement de la créance constatée (L111-4). S’il n’y en a pas, ne pas préparer de saisie d’exécution forcée : proposer l'action en paiement et, si le recouvrement est menacé, une requête en saisie conservatoire au juge de l'exécution, ou au président du tribunal de commerce avant tout procès pour une créance commerciale. Une facture, une reconnaissance de dette privée ou une mise en demeure ne sont pas, à elles seules, des titres exécutoires. Vérifier séparément les formalités et délais propres à la mesure envisagée, notamment sa notification ou sa dénonciation : la règle du mois de R511-7 ne les remplace pas.",
    "doute": "Demander la décision ou l'acte notarié, l'acte de signification, le certificat de non-appel ou l'exécution provisoire, et les éléments montrant une menace sur le recouvrement.",
    "contredit": "\\bsaisie\\b|saisir (le|les|son|ses) (comptes?|biens|salaire|vehicule)|bloquer|execution forcee|expuls\\w*",
    "bloque": true,
    "verifier": [
     "Le titre relève de la liste légale et satisfait aux formalités propres à sa catégorie ; la formule exécutoire ne doit pas être exigée indistinctement pour tous les titres.",
-    "La décision a été signifiée au débiteur.",
+    "La décision a été régulièrement notifiée au débiteur selon son régime ; réserver l’exécution volontaire et l’exécution au seul vu de la minute dans les conditions de l’article 503. Ne pas exiger une signification autonome pour toute catégorie de titre.",
     "La somme due est chiffrée ou calculable d'après le titre."
    ],
    "fiches": [
@@ -2418,7 +2468,11 @@
     "J04"
    ],
    "version": "LEGIARTI000025025644",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée sur le contrôle du titre et la distinction exécution forcée/mesure conservatoire. La notification n’est plus confondue avec une exigence uniforme de signification ; le délai d’obtention du titre part de l’exécution de la mesure et conserve les deux précisions de R511-7. Les provisions de copropriété, les avocats de chacune des parties et le titre de L111-3, 8° sont précisés. Code des procédures civiles d'exécution, art. L111-2 ; Code des procédures civiles d'exécution, art. L111-3 ; Code de procédure civile, art. 503 ; Code des procédures civiles d'exécution, art. L111-4 ; Code des procédures civiles d'exécution, art. L511-1 ; Code des procédures civiles d'exécution, art. L511-2 ; Code des procédures civiles d'exécution, art. L511-3 ; Code des procédures civiles d'exécution, art. R511-7 ; Code de commerce, art. L622-21 ; Code de commerce, art. L641-3. Cette validation n’est pas celle d’une saisie particulière : les conditions propres à chaque mesure et le contrôle de la procédure collective demeurent distincts."
+   }
   },
   {
    "id": "COL-16",
@@ -3029,11 +3083,12 @@
     "rupture (brutale|soudaine|abusive)|romp\\w* brutalement|brutal\\w*|l ?\\.? ?442.1|desequilibre significatif|pratiques? restrictive\\w*|dereferenc\\w*|du jour au lendemain[^\\n]{0,60}(commande\\w*|relation\\w*|fourniss\\w*|distribut\\w*)|(commande\\w*|relation\\w* (commerciale|d.affaires)|fourniss\\w*|distribut\\w*)[^\\n]{0,80}du jour au lendemain"
    ],
    "conditions": [
-    "L'action se fonde, même en partie, sur l'article L442-1 du Code de commerce.",
-    "La juridiction envisagée n'a pas encore été comparée à la liste réglementaire."
+    "Une demande, y compris reconventionnelle, relève de l’article L442-1 du Code de commerce ; ne pas déduire cette qualification de la seule citation du texte.",
+    "La juridiction envisagée ne correspond pas à la liste et au ressort applicables, ou les éléments nécessaires à ce contrôle ne sont pas établis."
    ],
    "exceptions": [
-    "Une action fondée seulement sur le contrat ou le droit commun suit les règles ordinaires de compétence."
+    "Une action fondée seulement sur le contrat ou le droit commun suit les règles ordinaires de compétence.",
+    "L’applicabilité de L442-1 doit être vérifiée avant l’aiguillage : dans l’arrêt du 18 octobre 2023, la Cour a finalement retenu la compétence de la juridiction non spécialisée parce que les dispositions invoquées ne s’appliquaient pas à l’activité de location financière relevant du Code monétaire et financier en cause. Ne pas généraliser la spécialisation à toute opération simplement qualifiée de commerciale."
    ],
    "regle": "Les litiges relatifs à la rupture brutale d'une relation commerciale établie et au déséquilibre significatif sont attribués à des juridictions désignées par décret. La cour d'appel compétente pour leurs décisions est celle de Paris.",
    "articles": [
@@ -3058,12 +3113,16 @@
      "Annexe 4-2-2"
     ]
    ],
-   "conduite": "Avant de rédiger l'assignation, lire le tableau de l'annexe 4-2-1 (juridictions commerciales) ou 4-2-2 (tribunaux judiciaires, après qualification de la compétence civile et des éventuelles options) et retenir le siège désigné pour le ressort : Marseille, Bordeaux, Tourcoing (Lille pour le tribunal judiciaire), Fort-de-France, Lyon, Nancy, Paris ou Rennes. Former l'appel devant la cour d'appel de Paris. Si l'avocat a indiqué un autre tribunal, le lui signaler et proposer la juridiction exacte. La sanction de l'erreur relève de la jurisprudence, à vérifier.",
+   "conduite": "Avant de rédiger l'assignation, lire le tableau de l'annexe 4-2-1 (juridictions commerciales) ou 4-2-2 (tribunaux judiciaires, après qualification de la compétence civile et des éventuelles options) et retenir le siège désigné pour le ressort : Marseille, Bordeaux, Tourcoing (Lille pour le tribunal judiciaire), Fort-de-France, Lyon, Nancy, Paris ou Rennes. Pour l’appel d’une décision rendue dans ce champ par une juridiction spécialement désignée, saisir la cour d’appel de Paris ; si la décision émane d’une juridiction non spécialisée, déterminer séparément la cour compétente, sans aiguillage automatique vers Paris. Si l'avocat a indiqué un autre tribunal, le lui signaler et proposer la juridiction exacte. La méconnaissance de la spécialisation relève d’une exception d’incompétence et non d’une fin de non-recevoir, en première instance comme pour la cour d’appel spécialement désignée. Ne pas générer une irrecevabilité automatique de la demande ou de l’appel. Si le ressort ou la nature civile ou commerciale du litige ne peut pas être établi, demander une qualification complémentaire au lieu d’affirmer une incompétence certaine.",
    "doute": "Demander le siège des parties, le lieu du dommage et une éventuelle clause attributive de juridiction.",
    "contredit": "tribunal (de commerce|judiciaire|des activites economiques) (de|d) (?!paris|lyon|marseille|bordeaux|lille|tourcoing|nancy|rennes|fort.de.france)\\w+",
    "bloque": true,
    "version": "LEGIARTI000038414263",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée. Les deux annexes officielles, leur liste et leurs ressorts ont été lus ; les copies figurant dans la fiche leur correspondent. La réserve d’accès est levée. Code de commerce, art. L442-4 ; Code de commerce, art. D442-2 ; Code de commerce, art. D442-3 ; Annexe 4-2-1 ; Annexe 4-2-2. La qualification d’incompétence, et non d’irrecevabilité, est vérifiée en première instance puis pour l’appel : Cass. com., 18 oct. 2023, n° 21-15.378, publié au Bulletin ; Cass. com., 29 janv. 2025, n° 23-15.842, publié au Bulletin. L’arrêt de 2023 est cité aussi avec sa limite concrète d’inapplicabilité au contrat de location financière jugé. Contrôles distinctifs des annexes : Douai conduit à Tourcoing pour la voie commerciale et à Lille pour la voie civile ; Colmar et Versailles conduisent respectivement à Nancy et Paris. La compétence internationale et les situations hors du champ matériel de la fiche appellent une analyse distincte."
+   }
   },
   {
    "id": "CON-14",
@@ -4875,12 +4934,14 @@
     "assign\\w*|saisi\\w*|tribunal|juridiction|proces|refere|conclusions|quel juge|en justice|poursui\\w*"
    ],
    "conditions": [
-    "L'action concerne la propriété littéraire et artistique ou une marque.",
-    "La juridiction envisagée n'a pas encore été comparée à la liste réglementaire."
+    "La demande de première instance concerne la propriété littéraire et artistique ou relève du régime de marques de L716-5 ; le titre et la nature de la demande sont identifiés. Ne pas utiliser ce contrôle comme choix d’une voie de recours contre une décision déjà rendue.",
+    "L’autorité ou le tribunal envisagé ne correspond pas aux règles et au ressort applicables, ou les données nécessaires à cette vérification ne sont pas établies."
    ],
    "exceptions": [
     "Les demandes en nullité ou déchéance visées au I de L716-5 relèvent de l’INPI, sous réserve des compétences exclusives du tribunal prévues au II, y compris pour certaines demandes principales.",
-    "La contestation portant sur l’application de L113-9 aux droits sur le logiciel et sa documentation créés par un salarié dans ses fonctions ou sur instructions de l’employeur relève du tribunal judiciaire du siège social de l’employeur ; ne pas étendre cette règle à tout litige avec un salarié concernant un logiciel."
+    "La contestation portant sur l’application de L113-9 aux droits patrimoniaux sur le logiciel et sa documentation créés par un salarié dans ses fonctions ou sur instructions de l’employeur relève du tribunal judiciaire du siège social de l’employeur ; ne pas étendre cette règle à tout litige avec un salarié concernant un logiciel.",
+    "Marques de l’Union européenne et brevets : ne pas appliquer le tableau VI à ces branches. Contrôler leur régime propre ; R211-7 désigne Paris pour les actions relevant des tribunaux des marques de l’Union dans les cas et conditions du Code de la propriété intellectuelle. D211-6 désigne Paris pour les actions nationales en matière de brevets dans son champ ; l’analyse de ce contentieux reste distincte de la présente fiche.",
+    "Propriété littéraire et artistique : l’attribution aux tribunaux judiciaires ne suffit pas à exclure un arbitrage. L331-1 réserve celui-ci dans les conditions de 2059 et 2060 ; contrôler séparément une éventuelle convention avant de conclure à la compétence du juge étatique."
    ],
    "regle": "Les actions civiles et demandes relatives à la propriété littéraire et artistique, y compris lorsqu'elles portent aussi sur une question connexe de concurrence déloyale, sont exclusivement portées devant des tribunaux judiciaires déterminés par voie réglementaire. Il en va de même pour les marques, sous réserve des demandes en nullité ou déchéance réservées à l'INPI.",
    "articles": [
@@ -4901,12 +4962,16 @@
      "Annexe Tableau VI"
     ]
    ],
-   "conduite": "Lire le tableau VI annexé au Code de l'organisation judiciaire et choisir le tribunal désigné pour le ressort : Bordeaux, Lille, Lyon, Marseille, Nanterre, Nancy, Paris, Rennes, Strasbourg ou Fort-de-France. Si l'avocat a demandé un tribunal de commerce ou un tribunal non désigné, le lui signaler avant de rédiger. Avant d’orienter vers l’INPI ou le tribunal judiciaire spécialisé, qualifier les motifs de nullité ou de déchéance et vérifier les cas de L716-5, II : demande connexe à une autre demande relevant du tribunal, ou demande formée pendant l’exécution, avant l’action au fond, de mesures probatoires, provisoires ou conservatoires ordonnées afin de faire cesser une atteinte à un droit de marque.",
-   "doute": "Demander le domicile du défendeur et le lieu des faits. La marque de l'Union européenne et les brevets relèvent d'un tribunal unique ou d'autres listes, à vérifier. Ne pas déclencher l’aiguillage tant que le régime exact du titre n’est pas identifié ; les marques de l’Union et les brevets appellent un contrôle distinct avant validation.",
+   "conduite": "Lire le tableau VI annexé au Code de l'organisation judiciaire et choisir le tribunal désigné pour le ressort : Bordeaux, Lille, Lyon, Marseille, Nanterre, Nancy, Paris, Rennes, Strasbourg ou Fort-de-France. Si l'avocat a demandé un tribunal de commerce ou un tribunal non désigné, le lui signaler avant de rédiger. Avant d’orienter vers l’INPI ou le tribunal judiciaire spécialisé, qualifier les motifs de nullité ou de déchéance, vérifier d’abord s’ils relèvent de L716-5, I, puis contrôler les exceptions de L716-5, II : demande formée à titre principal ou reconventionnel par les parties de façon connexe à une autre demande relevant du tribunal, ou demande formée avant l’engagement d’une action au fond alors que sont en cours d’exécution soit des mesures probatoires, soit des mesures provisoires ou conservatoires ordonnées afin de faire cesser une atteinte à un droit de marque.",
+   "doute": "Demander le domicile du défendeur et le lieu des faits. Les marques de l’Union européenne et les brevets sont exclus de l’aiguillage par le tableau VI et suivent le contrôle spécifique indiqué ci-dessus. Ne pas déclencher l’aiguillage tant que le régime exact du titre n’est pas identifié ; les marques de l’Union et les brevets appellent un contrôle distinct avant validation. En présence d’un élément d’extranéité, ne pas déduire la compétence internationale de la seule lecture du tableau français.",
    "contredit": "tribunal (de commerce|des activites economiques|de proximite)|tribunal judiciaire (de|d) (?!paris|lyon|marseille|bordeaux|lille|nancy|nanterre|rennes|strasbourg|fort.de.france)\\w+",
    "bloque": true,
    "version": "LEGIARTI000039280911",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée dans le champ de première instance expressément délimité. Le tableau VI officiel a été lu et correspond à la copie ; l’orientation INPI/TJ conserve les conditions du I et les deux branches distinctes du II de L716-5. Le qualificatif « ordonnées afin de faire cesser une atteinte » ne doit pas être étendu indistinctement aux mesures probatoires. Code de la propriété intellectuelle, art. L331-1 ; Code de la propriété intellectuelle, art. L716-5 ; Code de l'organisation judiciaire, art. D211-6-1 ; Annexe Tableau VI ; Code de la propriété intellectuelle, art. L113-9. Les compétences particulières sont séparées du tableau VI : Code de l'organisation judiciaire, art. R211-7 ; Code de l'organisation judiciaire, art. D211-6. Contrôles distinctifs du tableau VI : Colmar conduit à Strasbourg, Versailles à Nanterre et Douai à Lille. La présente validation ne tranche pas un recours contre une décision de l’INPI, une compétence internationale ou un dossier de brevet."
+   }
   },
   {
    "id": "NUM-08",
@@ -8697,7 +8762,7 @@
   {
    "id": "COL-19",
    "domaine": "Procédures collectives",
-   "titre": "Procédure collective : les intérêts s'arrêtent au jour du jugement, sauf prêt d'un an ou plus",
+   "titre": "Procédure collective : les intérêts s'arrêtent au jour du jugement, sauf prêt ou paiement différé d’au moins un an",
    "niveau": "majeur",
    "travaux": [],
    "demande": "interets?\\b|penalite\\w*|montant\\w*|calcul\\w*|declar\\w*|somme\\w*|chiffr\\w*|decompte\\w*|reclam\\w*|combien|caution\\w*|garant\\w*",
@@ -8712,10 +8777,10 @@
    ],
    "exceptions": [
     "Prêt conclu pour un an ou plus, ou contrat avec paiement différé d'un an ou plus : les intérêts continuent.",
-    "Personne physique garante : elle profite de l'arrêt du cours des intérêts en sauvegarde ou en redressement ; en liquidation, l'article L. 641-3 ne reprend que la première phrase, à vérifier.",
+    "Les personnes physiques coobligées, ayant consenti une sûreté personnelle ou affecté ou cédé un bien en garantie peuvent invoquer le premier alinéa de L622-28 en sauvegarde et redressement. En liquidation, le renvoi à la seule première phrase ne permet pas de leur étendre ce bénéfice du seul fait de la liquidation du débiteur ; distinguer les périodes et les décomptes du débiteur et du garant.",
     "Garant personne morale : ce texte ne lui en donne pas le bénéfice."
    ],
-   "regle": "Le jugement d'ouverture arrête le cours des intérêts légaux et conventionnels, ainsi que de tous intérêts de retard et majorations, à moins qu'il ne s'agisse des intérêts résultant de contrats de prêt conclus pour une durée égale ou supérieure à un an ou de contrats assortis d'un paiement différé d'un an ou plus. Les intérêts échus de ces créances ne peuvent produire des intérêts.",
+   "regle": "Le jugement d'ouverture arrête le cours des intérêts légaux et conventionnels, ainsi que de tous intérêts de retard et majorations, à moins qu'il ne s'agisse des intérêts résultant de contrats de prêt conclus pour une durée égale ou supérieure à un an ou de contrats assortis d'un paiement différé d'un an ou plus. En sauvegarde et redressement, l’interdiction de faire produire des intérêts aux intérêts échus résulte de la dernière phrase du premier alinéa de L622-28. En liquidation, L641-3 ne reprend que la première phrase : ne pas transposer toute cette protection. Une capitalisation envisagée exige le contrôle distinct de 1343-2 : intérêts échus dus au moins pour une année entière et prévision contractuelle ou décision de justice.",
    "articles": [
     [
      "Code de commerce",
@@ -8732,9 +8797,13 @@
     [
      "Code de commerce",
      "R622-23"
+    ],
+    [
+     "Code civil",
+     "1343-2"
     ]
    ],
-   "conduite": "Arrêter le décompte au jour du jugement et l'écrire dans la déclaration de créance. Pour un prêt d'un an ou plus : déclarer aussi les intérêts à échoir avec leurs modalités de calcul, sinon ils sont exposés au rejet. Appliquer l’arrêt du cours aux intérêts et majorations qui y sont soumis, sans supprimer les intérêts bénéficiant de l’exception légale. Pour le garant personne physique, vérifier la nature de la procédure avant de lui réclamer des intérêts.",
+   "conduite": "Pour les intérêts soumis à l’arrêt, arrêter le décompte au jugement et l’indiquer dans la déclaration, sans appliquer cette instruction à l’exception légale. Pour un prêt d'un an ou plus : déclarer aussi les intérêts à échoir avec leurs modalités de calcul, sinon ils sont exposés au rejet. Appliquer l’arrêt du cours aux intérêts et majorations qui y sont soumis, sans supprimer les intérêts bénéficiant de l’exception légale. Pour le garant personne physique, vérifier la nature de la procédure avant de lui réclamer des intérêts.",
    "doute": "Demander la date du jugement, la nature du contrat, sa durée d'origine et le décompte des intérêts.",
    "fiches": [
     "I05"
@@ -8742,10 +8811,14 @@
    "verifier": [
     "La date du jugement d'ouverture est prouvée par le BODACC ou la décision.",
     "La durée d'origine du prêt figure au contrat.",
-    "Le décompte des intérêts s'arrête au jour du jugement."
+    "Le décompte distingue les intérêts arrêtés de ceux entrant dans l’exception légale ; les dates et la qualification justifient son arrêt ou sa continuation."
    ],
    "version": "LEGIARTI000032042779",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Rédaction corrigée puis validée : prêt et paiement différé d’au moins un an, durée d’origine, arrêt des intérêts, capitalisation et bénéfice du garant sont distingués ; aucune capitalisation ou protection du garant ne doit être présumée. Code de commerce, art. L622-28 ; Code de commerce, art. L631-14 ; Code de commerce, art. L641-3 ; Code civil, art. 1343-2 ; Code de commerce, art. R622-23."
+   }
   },
   {
    "id": "SOC-18",
