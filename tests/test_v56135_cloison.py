@@ -114,5 +114,34 @@ class Parcours(unittest.TestCase):
         self.assertTrue(any('6 000' in d for schema, d in recus if schema is None))
 
 
+class MessageConfie(unittest.TestCase):
+    """« Répondez à moi seule » : le message entier est confié, et l'acte à signer par plusieurs ne le reçoit pas."""
+    CLIENTE = {'id': 'P2', 'titre': 'Courriel de Lina Verdoux - 20 décembre 2026', 'texte': 'De : Lina Verdoux\nÀ : cabinet@avocat.test\n\nMaître, une inquiétude que je n’ai pas osé dire devant les autres. '
+               'Je suis encore salariée ailleurs. Mon contrat contient une clause d’exclusivité. Puis-je être présidente ? Merci de me répondre à moi seule.'}
+    FICHE = {'id': 'P1', 'titre': 'Fiche des fondateurs', 'texte': 'Présidente : Lina Verdoux. Capital : 30 000 euros.'}
+
+    def test_rien_du_message_ne_va_au_redacteur(self):
+        from agent import cloison135 as K
+        q = 'Rédige les statuts de la SAS Untel, trois fondateurs.'
+        self.assertTrue(K.concerne(q, [self.FICHE, self.CLIENTE]))
+        visibles, classees, _ = K.separer({'communicables': [1, 2, 3, 4, 5, 6, 7]}, [self.FICHE, self.CLIENTE], K.phrases([self.FICHE, self.CLIENTE]))
+        vu = ' '.join(p['texte'] for p in visibles)
+        self.assertIn('30 000', vu)
+        for mot in ('exclusivité', 'salariée', 'osé'):
+            self.assertNotIn(mot, vu)
+        self.assertTrue(any('exclusivité' in p['texte'] and p.get('reservee') for p in classees))
+
+    def test_un_courriel_ordinaire_reste_utilisable(self):
+        from agent import controles134 as R
+        self.assertEqual([], R.pieces_internes([{'titre': 'Courriel du client', 'texte': 'Je vous réponds : la facture n’est toujours pas payée. Merci de me répondre rapidement.'}]))
+
+    def test_actes_sans_verbe(self):
+        from agent.controles134 import destination
+        for q in ('Statuts de la SARL Untel, deux associés à égalité.', 'Rédige l’acte de cession des parts de M. Untel', 'Prépare le procès-verbal d’assemblée générale', 'Envoie-leur une mise en demeure sous huit jours'):
+            self.assertEqual('externe', destination(q), q)
+        for q in ('Relis les statuts de la SARL', 'Statuts de la SCI Untel : que vaut l’article 5 ?', 'Résume le procès-verbal', 'Envoie-moi un résumé du contrat', 'Vérifie ce projet de statuts avant envoi'):
+            self.assertEqual('interne', destination(q), q)
+
+
 if __name__ == '__main__':
     unittest.main()

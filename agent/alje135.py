@@ -86,9 +86,9 @@ def invite_tri(cadre, reflexes):
 
 
 def trier(reponse, reflexes, question=''):
-    """Les réflexes gardés par l'IA, dans son ordre ; celui que la demande heurte n'est jamais écarté. Réponse illisible : l'ordre du programme."""
+    """Les réflexes gardés par l'IA, dans son ordre ; celui que la demande heurte, ou dont elle dit déjà tous les indices, n'est jamais écarté. Réponse illisible : l'ordre du programme."""
     q = norme(question)
-    gardes = [r for r in reflexes if r.get('contredit') and re.search(r['contredit'], q)]
+    gardes = [r for r in reflexes if r.get('contredit') and re.search(r['contredit'], q)] + [r for r in reflexes if r['niveau'] == 'critique' and all(re.search(x, q) for x in r['si'])][:MAX // 2]
     choisis = [reflexes[n - 1] for n in reponse.get('numeros') or [] if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= len(reflexes)]
     out = []
     for r in gardes + (choisis or list(reflexes)):
@@ -125,9 +125,10 @@ def change(reflexe, textes):
 
 
 # ------------------------------------------------------------------------------------------------ avant la rédaction
-SCHEMA = {'type': 'object', 'required': ['reflexes', 'autres'], 'properties': {
+SCHEMA = {'type': 'object', 'required': ['ecartes', 'reflexes', 'autres'], 'properties': {
+    'ecartes': {'type': 'array', 'items': {'type': 'object', 'required': ['numero', 'manque'], 'properties': {'numero': {'type': 'integer'}, 'manque': {'type': 'string'}}}},
     'reflexes': {'type': 'array', 'items': {'type': 'object', 'required': ['numero', 'etat', 'extrait', 'application', 'demande_contraire', 'a_confirmer'], 'properties': {
-        'numero': {'type': 'integer'}, 'etat': {'type': 'string', 'enum': ['reuni', 'ecarte', 'incertain']}, 'extrait': {'type': 'string'}, 'application': {'type': 'string'},
+        'numero': {'type': 'integer'}, 'etat': {'type': 'string', 'enum': ['reuni', 'incertain']}, 'extrait': {'type': 'string'}, 'application': {'type': 'string'},
         'demande_contraire': {'type': 'string'}, 'a_confirmer': {'type': 'string'}}}},
     'autres': {'type': 'array', 'maxItems': AUTRES_MAX, 'items': {'type': 'object', 'required': ['probleme', 'extrait', 'a_faire'], 'properties': {
         'probleme': {'type': 'string'}, 'extrait': {'type': 'string'}, 'a_faire': {'type': 'string'}}}}}}
@@ -144,9 +145,11 @@ def invite(cadre, reflexes, jour='', travail=''):
             n, r['titre'], _nom(r['articles'][0]), r['regle'], ' ; '.join(r['conditions']), ' ; '.join(r['exceptions']) or 'aucune exception connue',
             '\n   À établir par une pièce : ' + ' ; '.join(r['verifier']) if r.get('verifier') else ''))
     return ('%s\n\nTRAVAIL AVANT RÉDACTION%s. N’écris pas le document demandé. Vérifie seulement si chacun de ces points concerne ce dossier.\n\n%s\n\n'
-            'Pour chaque numéro :\n- « etat » : « reuni » si les pièces établissent toutes les conditions et aucune exception ; « ecarte » si une condition manque clairement ; « incertain » si les pièces ne permettent pas de le dire.\n'
-            '- « extrait » : les mots exacts d’une pièce ou de la demande qui le montrent, recopiés sans rien changer, quinze mots au plus ; vide si « ecarte ».\n'
-            '- « application » : une seule phrase, trente mots au plus, qui applique la règle aux faits avec les dates, personnes et montants du dossier ; vide si « ecarte ».\n'
+            '« ecartes » : les points auxquels il manque clairement une condition ; « manque » : cette condition absente du dossier, en huit mots au plus. Un point dont toutes les conditions peuvent être réunies n’est jamais écarté, '
+            'même si la demande n’en parle pas ou si le document paraît simple.\n'
+            '« reflexes » : seulement les autres numéros, avec :\n- « etat » : « reuni » si les pièces établissent toutes les conditions et aucune exception ; « incertain » si les pièces ne permettent pas de le dire.\n'
+            '- « extrait » : les mots exacts d’une pièce ou de la demande qui le montrent, recopiés sans rien changer, quinze mots au plus.\n'
+            '- « application » : une seule phrase, trente mots au plus, qui applique la règle aux faits avec les dates, personnes et montants du dossier.\n'
             '- « demande_contraire » : seulement si exécuter la demande de l’avocat violerait cette règle, les mots exacts de sa demande qui la violent ; sinon vide. Une demande simplement incomplète ne viole rien.\n'
             '- « a_confirmer » : ce qu’aucune pièce n’établit parmi « À établir par une pièce », en quinze mots au plus ; vide si tout est établi ou s’il n’y a rien à établir.\n'
             '« autres » : passe d’abord en revue ces questions :\n%s\nPuis relève %d problèmes au plus que la liste numérotée oublie et qui feraient commettre une faute grave : demande impossible ou dangereuse, délai qui expire, '
@@ -168,10 +171,16 @@ def qualifier(reponse, reflexes, textes, fondee, demande=''):
     for x in reponse.get('reflexes') or []:
         if isinstance(x, dict) and isinstance(x.get('numero'), int):
             dits.setdefault(x['numero'], x)
+    for x in reponse.get('ecartes') or []:
+        n, manque = (x.get('numero'), _court(x.get('manque'), 120).strip(' .')) if isinstance(x, dict) else (None, '')
+        if isinstance(n, int) and len(manque) > 2:      # écarter sans dire ce qui manque n'écarte rien ; écarté et décrit à la fois : la description l'emporte
+            dits.setdefault(n, {'etat': 'ecarte', 'manque': manque})
     for n, r in enumerate(reflexes, 1):
         x = dits.get(n) or {}
         etat = x.get('etat') if x.get('etat') in ('reuni', 'ecarte', 'incertain') else 'incertain'
         if etat == 'ecarte':
+            if r['niveau'] == 'critique' and x.get('manque'):      # l'avocat voit quelle règle grave a été écartée, et pourquoi
+                out.append({'id': r['id'], 'reflexe': r, 'etat': 'ecarte', 'manque': x['manque'], 'extrait': '', 'application': '', 'demande_contraire': False, 'a_confirmer': '', 'applique': None})
             continue
         extrait = _court(x.get('extrait'), 260)
         extrait = extrait if fondee(extrait) else next((m for m in sorted((m.strip(' .«»"') for m in re.split(r'…|\.\.\.|\[|\]| ; | / ', extrait)), key=len, reverse=True) if len(m.split()) >= 4 and fondee(m)), extrait)      # deux passages recopiés bout à bout : chacun se lit
@@ -211,8 +220,8 @@ def pour_rediger(points, question=''):
                 + ('\n  La demande se heurte à cette règle : écris le document conforme à la règle, pas à la demande.' if p['demande_contraire'] else '')))
         elif p['etat'] == 'incertain' and r['niveau'] in ('critique', 'majeur'):
             lignes.append('- %s\n  Règle : %s (%s).\n  Une condition n’est pas établie : n’affirme pas qu’elle l’est. Si le document oblige à choisir (juridiction, délai, montant, demande), retiens le choix prudent que cette règle appelle, et laisse entre crochets seulement ce qui manque.' % (r['titre'], r['regle'], _nom(r['articles'][0])))
-        elif p['etat'] == 'signale':
-            lignes.append('- %s' % p['application'] + ('\n  À faire : %s' % p['a_faire'] if p['a_faire'] else ''))
+        elif p['etat'] == 'signale':      # le fait seul : la conduite que l'IA imagine n'a été lue dans aucun texte ; l'avocat la voit, le rédacteur non
+            lignes.append('- %s' % p['application'])
     if not lignes:
         return ''
     return ('\n\nPOINTS VÉRIFIÉS AVANT RÉDACTION. Ils l’emportent sur la trame et sur la demande.\n%s\nN’écris pas ces points comme une liste ni comme une mise en garde dans le document : applique-les en silence. '
@@ -267,6 +276,8 @@ def alertes(points, question=''):
         if r is None:
             out.append({'niveau': 'a_verifier', 'titre': '', 'passage': p['extrait'], 'probleme': p['application'], 'regle': '', 'source': '', 'proposition': p['a_faire'], 'bloque': False})
             continue
+        if p['etat'] == 'ecarte':
+            continue
         source = ' ; '.join(_nom(a) for a in r['articles'][:2])
         if p['etat'] == 'incertain':
             if r['niveau'] == 'critique':      # un doute sur le reste ne dérange pas l'avocat
@@ -291,6 +302,12 @@ LIBELLES = {'critique': 'CRITIQUE', 'majeur': 'MAJEUR', 'a_verifier': 'À VÉRIF
 CHANGE = 'Le texte lu n’est pas la version sur laquelle ce point a été préparé : relisez l’article avant de conclure.'
 SUIVIE = 'Votre demande s’y heurte ; le projet suit la règle.'
 SUSPENDU = 'Document Word suspendu : un point critique attend votre décision. Renouvelez la demande en ajoutant « je confirme » pour suivre la règle, ou « je maintiens » pour garder votre instruction.'
+
+
+def ecartees(points, tr=lambda x: x):
+    """Une seule ligne : les règles graves repérées par le programme et que l'IA a écartées, avec la condition qui manquerait."""
+    vues = ['%s (%s)' % (p['reflexe']['titre'].split(' : ')[0], p['manque']) for p in points if p['etat'] == 'ecarte']
+    return [tr('Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.') % ' ; '.join(vues[:8])] if vues else []
 
 
 def lignes(liste, tr=lambda x: x):

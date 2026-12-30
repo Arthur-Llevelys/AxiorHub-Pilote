@@ -31077,5 +31077,6 @@
 "Peut révéler une confidence du client (permet de deviner une somme confiée par le client)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (Betrag erratbar)",
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (Betrag oder Satz)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (umformuliert)",
-"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (nur in vertraulichen Notizen enthalten)"
+"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Kann eine vertrauliche Mitteilung des Mandanten verraten (nur in vertraulichen Notizen enthalten)",
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Schwerwiegende Regeln, geprüft und dann verworfen, mit dem, was in der Akte fehlen würde: %s."
 }

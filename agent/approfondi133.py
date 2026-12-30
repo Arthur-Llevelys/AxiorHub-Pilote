@@ -61,7 +61,7 @@ SANS_FIN = ('generation_ia_incomplete', 'reponse_ia_vide', 'boucle_ia', 'generat
 CONSTATS = {'lettre_absente': 'La lettre demandée manque : seule la note a été écrite. Relancez, ou demandez la lettre seule.', 'secret': '« %s » ne figure que dans vos notes confidentielles : à retirer si le document part à un tiers.', 'note': 'Une note interne est restée dans le document : à retirer avant envoi.',
             'condition': 'Le client a posé une condition, absente du texte : « %s »', 'jour': '« %s » : cette date est un %s.', 'duree': '« %s » : %s. À choisir selon la règle applicable.',
             'total': 'Total « %s » : la somme de la colonne est %s.', 'liste': 'Total « %s » : la somme de la liste est %s.', 'double': '« %s » a deux valeurs dans le texte : %s.',
-            'report': 'Report à corriger : « %s » est un %s.',
+            'citation': 'Passage cité introuvable dans les pièces : « %s »', 'report': 'Report à corriger : « %s » est un %s.',
             'ferme': 'Échéance le « %s » : %s. Vérifiez la règle de report.', 'delai': 'Délai à recompter : « %s ». Le calcul donne %s.',
             'minimum': 'Délai minimal : « %s ». Le calcul donne %s.', 'penalite': 'Pénalités « %s » : elles partent du lendemain de l’échéance, le %s (article L. 441-10 du code de commerce).',
             'abandon': 'Cette phrase abandonne des pénalités ou des indemnités, sans que votre client l’ait demandé : « %s ». Comparez l’échéance de chaque facture à la date du jugement.',
@@ -478,7 +478,7 @@ _SOMME_ECRITE = re.compile(r'\d[\d \u00a0\u202f.]*(?:,\d{1,2})? ?(?:€|euros?\b
 def points_a_verifier(r):
     from .verifs134 import origine_date, origine_montant
     out = lignes_citations(r) + divergences(r) + [tr(CONTRADICTIONS[x['sorte']]) % (x['passage'][:140], x['autre'][:200] or tr('à relire')) for x in r.get('contradictions') or ()]
-    grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
+    grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition', 'citation'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
     from .alje135 import tranche      # une règle établie dit que ces sommes ne sont pas dues : les avoir écartées n'est pas un abandon
     constats = sorted((x for x in r.get('constats') or () if not (x[0] == 'abandon' and tranche(r.get('alje') or (), r'penalit|indemnite forfaitaire'))), key=lambda x: x[0] not in grave)
     out += [tr(CONSTATS[s]) % (a, b)[:CONSTATS[s].count('%s')] for s, a, b in constats if s in grave]

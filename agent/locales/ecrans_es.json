@@ -31077,5 +31077,6 @@
 "Peut révéler une confidence du client (permet de deviner une somme confiée par le client)": "Puede revelar una confidencia del cliente (permite adivinar el importe)",
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "Puede revelar una confidencia del cliente (importe o porcentaje)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "Puede revelar una confidencia del cliente (reformulada)",
-"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Puede revelar una confidencia del cliente (solo figura en notas confidenciales)"
+"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Puede revelar una confidencia del cliente (solo figura en notas confidenciales)",
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Reglas graves examinadas y luego descartadas, con lo que faltaría en el expediente: %s."
 }

@@ -189,9 +189,10 @@ def dire_motif(quoi, motif):
     return 'décision jamais lue' if motif == 'aucun_texte' and re.search(r'^(?:cass|ce|ca|cjue|cedh|cons|trib|tj|cour|crim|soc|com|civ)\b|\bn[°o] ?\d{2}-\d', _plat(quoi)) else MOTIFS[motif]
 
 
-def point(phrase, motif):
-    """Ce qui reste ouvert, pour l'avocat : la référence que personne n'a lue, sinon le sujet de la phrase."""
-    refs = [r['brut'] for c in citations(phrase) for r in c['references']] if motif in ('aucun_texte', 'reference_non_lue') else []
+def point(phrase, motif, surs=()):
+    """Ce qui reste ouvert, pour l'avocat : la référence que personne n'a lue, sinon le sujet de la phrase. Un article lu n'est jamais dit « non lu »."""
+    trouvees = [r for c in citations(phrase) for r in c['references']] if motif in ('aucun_texte', 'reference_non_lue') else []
+    refs = [r['brut'].strip(' ,;') if len([x for x in trouvees if x['brut'] == r['brut']]) == 1 else 'article %s%s' % (r['numero'], ' du ' + r['code'] if r['code'] else '') for r in trouvees if not lu(r, surs)]
     return ', '.join(dict.fromkeys(refs))[:160] or theme(phrase)
 
 
@@ -326,8 +327,9 @@ def verrou_droit(texte, textes, verdicts=(), pieces=(), calculs=(), faits_seuls=
         geste, motif = juger(phrase, textes, verdicts, faits, ' '.join(map(str, calculs)))
         if geste == 'retirer':
             enlever.append((a, b))
-            if (point(phrase, motif), motif) not in retires:
-                retires.append((point(phrase, motif), motif))
+            dit = point(phrase, motif, preuves(textes))
+            if (dit, motif) not in retires:
+                retires.append((dit, motif))
         elif geste == 'signaler' and not (motif == 'sans_appui' and _sans_regle(phrase, faits)):
             signales.append((' '.join(phrase.split())[:200], motif))
     if enlever and not retires and not any(_CONCLUT.search(_plat(texte[a:b])) for a, b in enlever):      # rien de juridique n'a été dit : la réponse reste entière
@@ -835,8 +837,9 @@ class EnDirect:
             return True
         geste, motif = juger(phrase, self.textes, (), self.faits)
         if geste == 'retirer':
-            if (point(phrase, motif), motif) not in self.retires:
-                self.retires.append((point(phrase, motif), motif))
+            dit = point(phrase, motif, preuves(self.textes))
+            if (dit, motif) not in self.retires:
+                self.retires.append((dit, motif))
             return False
         if geste == 'signaler':
             self.signales.append((' '.join(phrase.split())[:200], motif))
@@ -880,7 +883,35 @@ class EnDirect:
 
 # ------------------------------------------------------------------------------------------------ fin d'une réponse
 SORTES_DROIT = frozenset({'droit', 'reference_officielle', 'source_juridique_verifiee', 'piste_juridique_a_verifier'})
-LECTURES = 6
+LECTURES = 6                 # textes demandés à une source distante pour une réponse
+LECTURES_LOCALES = 24        # la copie des codes officiels est sur le poste : une assignation peut citer une douzaine d'articles
+
+
+def _codes_possibles(texte, ref, textes):
+    """Codes à essayer pour un article écrit sans le sien (« sous réserve de l'article L. 622-17 », « du même code ») : ceux de la phrase, sinon le dernier nommé avant, sinon ceux des textes lus."""
+    toutes = [r for r in _references(texte) if r['type'] == 'article' and r['code']]
+    phrase = next(((a, b) for a, b, _ in _decoupe(texte) if a <= ref['debut'] < b), (0, 0))
+    ici = {r['code'] for r in toutes if phrase[0] <= r['debut'] < phrase[1]}
+    avant = [r['code'] for r in toutes if r['debut'] < ref['debut']][-1:]
+    return [x for x in (ici, set(avant), {r['code'] for d in textes for r in _references('%s %s' % (d.get('reference') or '', d.get('titre') or '')) if r['type'] == 'article' and r['code']}) if x]
+
+
+def _article_local(source, texte, ref, textes):
+    """L'article dans la copie du poste ; sans code écrit, un seul des codes essayés doit le contenir : on ne devine pas entre deux."""
+    if ref['type'] != 'article':
+        return None
+    def lire(code):
+        a = source.article({'code': code, 'num': ref['numero']})
+        return a if a and not a.get('erreur') and a['texte'] and a['date_debut'] <= _aujourdhui() < a['date_fin'] else None
+    if ref['code']:
+        return lire(ref['code'])
+    if not re.match(r'[LRDA]', ref['numero']):      # « article 1240 » seul existe dans dix codes
+        return None
+    for codes in _codes_possibles(texte, ref, textes):
+        trouves = [a for a in map(lire, sorted(codes)) if a]
+        if trouves:
+            return trouves[0] if len(trouves) == 1 else None
+    return None
 
 
 def lire_manquantes(desk, texte, textes, role='', matter='', distant=True):
@@ -889,16 +920,16 @@ def lire_manquantes(desk, texte, textes, role='', matter='', distant=True):
     from .citations134 import non_lues
     lus, reste = [], []
     source = L.ConnecteurLocal(desk.c) if L.etat(desk.c)['articles'] else None
-    for r in non_lues(texte, preuves(textes))[:LECTURES]:
-        a = source.article({'code': r['code'], 'num': r['numero']}) if source and r['type'] == 'article' and r['code'] else None
-        if a and not a.get('erreur') and a['texte'] and a['date_debut'] <= _aujourdhui() < a['date_fin']:
+    for r in non_lues(texte, preuves(textes))[:LECTURES_LOCALES]:
+        a = _article_local(source, texte, r, preuves(textes)) if source else None
+        if a:
             titre = 'Article %s, %s' % (a['num'], a['code'])
             lus.append({'id': 'V%d' % (len(lus) + 1), 'titre': titre, 'reference': titre, 'texte': a['texte'], 'url': a['source_url'], 'sur': True, 'version': 'en vigueur depuis le ' + a['date_debut']})
         else:
             reste.append(r['brut'])
     if reste and distant:
         from .ancrage131 import references_demandees
-        trouves, _ = references_demandees(desk, getattr(desk, 'mission_owner567', 'cabinet'), role, ' ; '.join(reste), matter)
+        trouves, _ = references_demandees(desk, getattr(desk, 'mission_owner567', 'cabinet'), role, ' ; '.join(reste[:LECTURES]), matter)
         lus += [{'id': 'V%d' % (len(lus) + n), 'titre': s['title'], 'reference': s['reference'], 'texte': s['excerpt'], 'url': s.get('url') or '', 'sur': True, 'version': str(s.get('date') or '')} for n, s in enumerate(trouves, 1)]
     return lus
 
@@ -1023,7 +1054,7 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     from . import echeances135
     dues = echeances135.lignes(echeances135.calculer(question, pieces[:-1], textes, _aujourdhui()), tr) if not voix else []      # l'intimé qui veut relire « fin janvier » : l'échéance passe avant tout le reste
     manque_acte = oublis(question, v['texte'], len(preuves(textes)), tr) if not voix else []
-    result['limits'] = alje135.lignes(alertes, tr) + dues + manque_acte + lignes + feries + suite
+    result['limits'] = alje135.lignes(alertes, tr) + dues + manque_acte + lignes + feries + suite + (alje135.ecartees(controle.get('alje') or [], tr) if controle else [])
     tete = montre[:len(montre) - len(v['texte'])].strip() if v['retires'] and not v['vide'] else (montre if v['retires'] else '')
     if alertes:
         result['alje135'] = alertes

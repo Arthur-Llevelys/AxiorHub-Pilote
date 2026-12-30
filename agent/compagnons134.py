@@ -18,7 +18,7 @@ from . import calculs133 as K, verifs134 as V
 _TRAVAIL, _COMMERCE = 'du code du travail', 'du code de commerce'
 _RUPTURE = ('L. 1234-9', 'R. 1234-1', 'R. 1234-2', 'L. 1234-5')
 # (article lu, code, textes sans lesquels il ne donne pas la somme)
-COMPAGNONS = (('L1235-3', _TRAVAIL, _RUPTURE), ('L1234-1', _TRAVAIL, _RUPTURE), ('L441-10', _COMMERCE, ('D. 441-5',)))
+COMPAGNONS = (('L1235-3', _TRAVAIL, _RUPTURE), ('L1237-13', _TRAVAIL, ('L. 1237-14', 'R. 1234-1', 'R. 1234-2', 'R. 1234-4')), ('L1234-1', _TRAVAIL, _RUPTURE), ('L441-10', _COMMERCE, ('D. 441-5',)))
 
 
 def manquants(droit):
@@ -87,13 +87,76 @@ def indemnite_legale(texte, reference, rupture=None):
     mois = {_mois_complets(entree, K.decaler(d, next(iter(durees)), 'mois')) for d in lettres if d > entree}
     if len(mois) != 1 or not 8 <= min(mois) <= 720:
         return ''
-    n = mois.pop()
+    operation, total, ans = _formule(salaire, mois.pop())
+    return '%s = %s € pour une ancienneté de %s, préavis compris' % (operation, K.montant(total), ans)
+
+
+def _formule(salaire, n):
+    """(opération, somme, ancienneté) de l'article R. 1234-2 : un quart de mois par année jusqu'à dix ans, un tiers ensuite, mois complets compris."""
     dix, apres = min(n, 120), max(0, n - 120)
     morceaux = [(a, diviseur, part) for total, part in ((dix, 4), (apres, 3)) for a, diviseur in ((total // 12, ''), (total % 12, ' / 12')) if a]
     operation = ' + '.join('%s € × %d%s / %d' % (K.montant(salaire), a, diviseur, part) for a, diviseur, part in morceaux)
     total = sum(salaire * a / (12 if diviseur else 1) / part for a, diviseur, part in morceaux)
     ans = ' et '.join(x for x in ('%d an%s' % (n // 12, 's' if n >= 24 else '') if n >= 12 else '', '%d mois' % (n % 12) if n % 12 else '') if x)
-    return '%s = %s € pour une ancienneté de %s, préavis compris' % (operation, K.montant(total), ans)
+    return operation, total, ans
+
+
+_CONVENTIONNELLE = re.compile(r'\brupture (?:conventionnelle|d[’\']un commun accord|amiable)', re.I)
+
+
+def _date_dite(phrases, motif, base):
+    """La seule date écrite juste après le motif ; sans année, la première qui suit ``base``. None si aucune, ou plusieurs."""
+    vues = set()
+    for x in phrases:
+        for m in re.finditer(motif + r'[^.;\n]{0,40}?\b(\d{1,2})(?:er)?\s+(%s)\b(?:\s+(\d{4}))?' % K._MOIS, x, re.I):      # noqa: SLF001
+            try:
+                d = dt.date(int(m[3] or base.year), K._rang(m[2]), int(m[1]))      # noqa: SLF001
+                vues.add(d if m[3] or d >= base else d.replace(year=d.year + 1))
+            except (ValueError, StopIteration):
+                continue
+    return vues.pop() if len(vues) == 1 else None
+
+
+def _conventionnelle(pieces, consigne, reference):
+    """Rupture conventionnelle : indemnité minimale et premier jour possible de la rupture, d'après les articles lus. Une donnée absente ou double : la ligne manque."""
+    if not _CONVENTIONNELLE.search(str(consigne)):
+        return []
+    from .deadlines450 import holidays
+    faits = [p for p in pieces if not re.match(r'[DC]\d', str(p.get('id') or ''))]
+    ph = [x for p in faits for x in V._phrases(p['texte'])]      # noqa: SLF001
+    ecrites = _dates(x for p in faits for x in [str(p.get('titre') or ''), *re.findall(r'(?im)^date ?:.*$', p['texte'])])
+    if not ecrites:
+        return []
+    base, dits, out = max(ecrites), [*V._phrases(str(consigne)), *ph], []      # noqa: SLF001
+    signature = _date_dite(dits, r'\bsign\w*', base)
+    depart = _date_dite(dits, r'\b(?:d[ée]part|partir\w*|quitter\w*|fin du contrat|date de rupture)', base)
+    possible = None
+    if signature and _lu(reference, 'L1237-13') and _lu(reference, 'L1237-14'):
+        feries = {*holidays(signature.year), *holidays(signature.year + 1)}
+
+        def ouvrable(d, n=0):
+            while n or d.weekday() == 6 or d in feries:
+                d += dt.timedelta(days=1)
+                n -= bool(n) and d.weekday() != 6 and d not in feries
+            return d
+        fin = signature + dt.timedelta(days=15)
+        while fin.weekday() > 4 or fin in feries:      # le dernier jour tombe un samedi, un dimanche ou un jour férié
+            fin += dt.timedelta(days=1)
+        envoi = ouvrable(fin + dt.timedelta(days=1))
+        possible = ouvrable(envoi, 15) + dt.timedelta(days=1)
+        out.append('Calendrier de la rupture conventionnelle (articles L. 1237-13 et L. 1237-14 du code du travail), signature le %s : rétractation possible jusqu’au %s inclus ; demande d’homologation au plus tôt le %s ; '
+                   'instruction de quinze jours ouvrables à compter de sa réception ; rupture au plus tôt le %s si la demande est reçue le jour même et que l’administration garde le silence%s' % (
+                       K.dire(signature), K.dire(fin), K.dire(envoi), K.dire(possible), '. Un départ le %s est impossible' % K.dire(depart) if depart and depart < possible else ''))
+    salaires = {V._centimes(m) for x in ph if re.search(r'salaire', x, re.I) and re.search(r'\bbrut', x, re.I) and re.search(r'mensuel|par mois|moyen', x, re.I) for m in V._MONTANT.finditer(x)}      # noqa: SLF001
+    entrees = _dates(x for x in ph if re.search(r"contrat (?:de travail|[àa] dur[ée]e)|\bengag[ée]|\bembauch|\bentr[ée]e? (?:dans|en fonction|au service)", x, re.I) and not re.search(r'rupture|licenci|notifi', x, re.I))
+    rupture = max((d for d in (depart, possible) if d), default=None)
+    if salaires and len(entrees) == 1 and rupture and _lu(reference, 'R1234-2'):
+        n = _mois_complets(min(entrees), rupture)
+        if 8 <= n <= 720:
+            operation, total, ans = _formule(Fraction(max(salaires), 100), n)
+            out.append('Indemnité minimale de la rupture conventionnelle (articles L. 1237-13, L. 1234-9 et R. 1234-2 du code du travail), sur le salaire moyen le plus avantageux%s, pour une ancienneté de %s au %s : '
+                       '%s = %s €. Une somme inférieure n’est pas valable ; la convention collective peut prévoir plus' % (' des pièces' if len(salaires) > 1 else '', ans, K.dire(rupture), operation, K.montant(total)))
+    return out
 
 
 def _reclamee(texte):
@@ -251,6 +314,7 @@ def dus(pieces, consigne=''):
     out = []
     if _lu(reference, 'L1234-9') and _lu(reference, 'R1234-2'):
         out += _licenciement(pieces, reference)
+    out += _conventionnelle(pieces, consigne, reference)
     if _lu(reference, 'D441-5'):
         out.append(_forfaits(pieces, reference))
     return [x for x in out if x]

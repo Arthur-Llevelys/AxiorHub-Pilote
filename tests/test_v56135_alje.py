@@ -59,6 +59,26 @@ class Qualification(unittest.TestCase):
         self.assertEqual([p['etat'] for p in qualifies(point(), reflexes=(BIENNALE, MAJEUR))], ['reuni', 'incertain'])
         self.assertEqual(qualifies(point('ecarte')), [])
 
+    def test_ecarter_une_regle_grave_demande_une_raison(self):
+        corpus = ' %s ' % T._simple(DEMANDE + PIECES[0]['texte'])
+        lire = lambda *e: J.qualifier({'ecartes': list(e), 'reflexes': [], 'autres': []}, [BIENNALE, MAJEUR], DROIT, lambda x: T._fondee(x, corpus), DEMANDE)      # noqa: E731
+        self.assertEqual(['incertain', 'incertain'], [p['etat'] for p in lire(1, {'numero': 2, 'manque': ' '})])      # sans raison, la règle reste
+        dits = lire({'numero': 1, 'manque': 'Le débiteur est une société.'}, {'numero': 2, 'manque': 'pas de facture'})
+        self.assertEqual([('T-01', 'ecarte')], [(p['id'], p['etat']) for p in dits])      # seule la règle grave écartée est dite
+        self.assertEqual(([], ''), (J.alertes(dits), J.pour_rediger(dits)))
+        self.assertIn('Deux ans contre un consommateur (Le débiteur est une société)', J.ecartees(dits)[0])
+        self.assertEqual([], J.ecartees([]))
+
+    def test_regle_grave_dite_par_la_demande_survit_au_tri(self):
+        q = 'Relance ce consommateur pour sa facture.'
+        self.assertEqual(['T-01'], [r['id'] for r in J.trier({'numeros': [1]}, [{**MAJEUR, 'id': 'T-01', 'niveau': 'critique'}], q)])
+        self.assertEqual(['g', 'm'], [r['id'] for r in J.trier({'numeros': [1]}, [{**MAJEUR, 'id': 'm'}, {**BIENNALE, 'id': 'g', 'contredit': None}], q)])
+
+    def test_la_conduite_imaginee_par_l_ia_ne_va_pas_au_redacteur(self):
+        p = qualifies(autres=[{'probleme': 'Deux prix se contredisent', 'extrait': 'reçue le 12 janvier 2025', 'a_faire': 'Décaler le départ à six mois après l’envoi'}])
+        self.assertNotIn('Décaler', J.pour_rediger(p))
+        self.assertIn('Décaler', J.lignes(J.alertes(p))[-1])
+
     def test_autre_probleme_seulement_s_il_est_dans_une_piece(self):
         bon, mauvais = {'probleme': 'x', 'extrait': 'reçue le 12 janvier 2025', 'a_faire': 'y'}, {'probleme': 'x', 'extrait': 'une phrase jamais écrite nulle part', 'a_faire': 'y'}
         self.assertEqual(len(qualifies(point('ecarte'), autres=(bon, mauvais))), 1)

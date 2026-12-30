@@ -212,5 +212,82 @@ class ConfidencesCourantes(unittest.TestCase):
                 self.assertEqual(F.retirer_confidences(self.PROJET, [{'titre': titre, 'texte': x}], self.CONSIGNE), (self.PROJET, []))
 
 
+class ArticlesEnListe(unittest.TestCase):
+    """Un article sans son code, ou le septième d'une liste, se lit dans la copie du poste ; un article lu n'est jamais dit « non lu »."""
+    COPIE = {('Code de commerce', n) for n in ('L622-24', 'L622-17')} | {('Code des postes et des communications électroniques', n) for n in ('R20-44-46', 'L45-2')} | {('Code du travail', 'L1242-%d' % n) for n in range(1, 13)}
+
+    def lire(self, texte, lus=()):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from agent import legi56126 as L
+
+        def article(r):
+            if (r['code'], r['num']) not in self.COPIE:
+                return {'erreur': 'article_introuvable'}
+            return {'num': r['num'], 'code': r['code'], 'texte': 'Texte de l’article %s.' % r['num'], 'date_debut': '2010-01-01', 'date_fin': '2999-01-01', 'source_url': ''}
+        with patch.object(L, 'ConnecteurLocal', return_value=SimpleNamespace(article=article)), patch.object(L, 'etat', return_value={'articles': 9}):
+            return [t['reference'] for t in F.lire_manquantes(SimpleNamespace(c={}), texte, list(lus), distant=False)]
+
+    def test_code_de_la_phrase(self):
+        self.assertEqual(['Article L622-24, Code de commerce', 'Article L622-17, Code de commerce'],
+                         self.lire('Selon l’article L622-24 du Code de commerce, sous réserve de l’article L622-17, le créancier déclare sa créance.'))
+
+    def test_du_meme_code(self):
+        t = 'L’article L. 45-2 du Code des postes et des communications électroniques protège les tiers. Les indices sont à l’article R. 20-44-46 du même code.'
+        self.assertIn('Article R20-44-46, Code des postes et des communications électroniques', self.lire(t))
+
+    def test_on_ne_devine_pas_entre_deux_codes(self):
+        self.COPIE = self.COPIE | {('Code du travail', 'L622-17')}
+        t = 'Selon les articles L622-24 du Code de commerce et L1242-1 du Code du travail, et sous réserve de l’article L622-17, la créance est déclarée.'
+        self.assertNotIn('L622-17', ' '.join(self.lire(t)))
+
+    def test_un_numero_nu_reste_non_lu(self):
+        self.COPIE = self.COPIE | {('Code du travail', '1240')}
+        self.assertEqual(['Article L1242-1, Code du travail'], self.lire('L’article L1242-1 du Code du travail s’applique, avec l’article 1240.'))
+
+    def test_douze_articles(self):
+        self.assertEqual(12, len(self.lire('Vu les articles %s du Code du travail, le contrat est réputé à durée indéterminée.' % ', '.join('L1242-%d' % n for n in range(1, 13)))))
+
+    def test_seul_l_article_non_lu_est_nomme(self):
+        lu = {'id': 'D1', 'titre': 'Article L622-24, Code de commerce', 'reference': 'Article L622-24, Code de commerce', 'texte': 'Les créanciers adressent la déclaration de leurs créances.', 'sur': True}
+        v = F.passer('Selon l’article L622-24 du Code de commerce et l’article L624-9 du même code, le créancier doit agir dans un délai de trois mois.', QUESTION, [lu])
+        self.assertEqual('reference_non_lue', v['retires'][0][1])
+        self.assertIn('L624-9', v['retires'][0][0])
+        self.assertNotIn('L622-24', v['retires'][0][0])
+
+
+class ClausesInventees(unittest.TestCase):
+    BAIL = [{'id': 'P1', 'titre': 'Projet de bail', 'texte': 'Article 5 - Loyer. Le loyer varie chaque année selon l’indice, sans jamais pouvoir baisser au-dessous du loyer initial.'}]
+
+    def test_clause_recopiee_ou_non(self):
+        from agent.controles134 import clauses_inventees, relire
+        juste = 'Article 5 — « Le loyer varie chaque année selon l’indice, sans jamais pouvoir baisser »'
+        fausse = 'Article 5 — « Le loyer ne pourra en aucun cas être inférieur au dernier loyer payé par le preneur »'
+        self.assertEqual([], clauses_inventees(juste, self.BAIL))
+        self.assertEqual(1, len(clauses_inventees('| %s | risque |' % fausse, self.BAIL)))
+        self.assertIn('citation', [x[0] for x in relire(fausse, self.BAIL, 'Relis ce bail')])
+
+    def test_redaction_proposee_et_article_de_loi(self):
+        from agent.controles134 import clauses_inventees
+        for t in ('Rédaction proposée pour l’article 5 : « Le loyer varie à la hausse comme à la baisse selon l’indice publié »',
+                  'Article 1103 du Code civil : « Les contrats légalement formés tiennent lieu de loi à ceux qui les ont faits »'):
+            self.assertEqual([], clauses_inventees(t, self.BAIL), t)
+
+
+class SommesSansUnite(unittest.TestCase):
+    """« introuvable dans les pièces » ne se dit pas d'une somme qui y figure dans un tableau, ou en lettres."""
+    PIECE = 'Capitaux propres (en euros)\nRéserve légale : 3 100\nAutres réserves : 9 000,00\nDans la limite de quarante mille euros.\n5 000 actions, 69005 Lyon, exercice 2026.'
+
+    def absents(self, texte):
+        from agent.travail133 import verifier
+        return [v for s, v in verifier(texte, self.PIECE) if s == 'montant']
+
+    def test_tableau_et_lettres(self):
+        self.assertEqual([], self.absents('Réserve légale de 3 100 euros, réserves libres de 9 000 euros, plafond de 40 000 euros, solde de 0 euro.'))
+
+    def test_un_nombre_d_actions_une_annee_un_code_postal_ne_prouvent_rien(self):
+        self.assertEqual(['5 000 euros', '2 026 euros', '69 005 euros'], self.absents('Il reste 5 000 euros, puis 2 026 euros, puis 69 005 euros.'))
+
+
 if __name__ == '__main__':
     unittest.main()

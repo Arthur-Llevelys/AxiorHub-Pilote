@@ -31077,5 +31077,6 @@
 "Peut révéler une confidence du client (permet de deviner une somme confiée par le client)": "May reveal something the client told us in confidence (lets the reader work out the amount)",
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "May reveal something the client told us in confidence (amount or rate)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "May reveal something the client told us in confidence (reworded)",
-"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "May reveal something the client told us in confidence (found only in confidential notes)"
+"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "May reveal something the client told us in confidence (found only in confidential notes)",
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Serious rules examined and then set aside, with what the file would lack: %s."
 }

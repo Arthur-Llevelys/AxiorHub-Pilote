@@ -233,7 +233,8 @@
    "exceptions": [
     "Le versement concerne une autre dette que le débiteur a désignée en payant.",
     "Paiement partiel d'une dette portant intérêt : il s'impute d'abord sur les intérêts (article 1343-1 du Code civil).",
-    "Caution personne physique non informée : les paiements du débiteur s'imputent d'abord sur le principal (articles 2302 et 2303 du Code civil)."
+    "Caution personne physique non informée : les paiements du débiteur s'imputent d'abord sur le principal (articles 2302 et 2303 du Code civil).",
+    "Somme versée pour une autre cause (salaire, indemnité de fin de contrat, autre contrat) : elle ne se déduit pas de celle qui est réclamée."
    ],
    "regle": "Celui qui réclame l'exécution d'une obligation doit la prouver, et celui qui se prétend libéré doit justifier le paiement. Le débiteur de plusieurs dettes peut indiquer celle qu'il paie ; à défaut, le paiement s'impute d'abord sur les dettes échues, puis sur celles qu'il avait le plus d'intérêt à acquitter, puis sur la plus ancienne.",
    "articles": [
@@ -476,7 +477,7 @@
     "Cautionnement donné par une personne morale : pas de mention obligatoire à peine de nullité.",
     "Cautionnement conclu avant le 1er janvier 2022 : loi ancienne, sauf les informations des articles 2302 à 2304 qui s'appliquent aussi aux contrats antérieurs (article 37 de l'ordonnance n° 2021-1192 du 15 septembre 2021)."
    ],
-   "regle": "À peine de nullité, la caution personne physique appose elle-même la mention par laquelle elle s'engage à payer au créancier ce que lui doit le débiteur en cas de défaillance, dans la limite d'un montant en principal et accessoires exprimé en toutes lettres et en chiffres. Envers un créancier professionnel, un engagement manifestement disproportionné aux revenus et au patrimoine de la caution lors de sa conclusion est réduit ; le créancier qui n'informe pas la caution chaque année avant le 31 mars, ou dès le premier incident non régularisé, perd les intérêts et pénalités de la période.",
+   "regle": "À peine de nullité, la caution personne physique appose elle-même la mention par laquelle elle s'engage à payer au créancier ce que lui doit le débiteur en cas de défaillance, dans la limite d'un montant en principal et accessoires exprimé en toutes lettres et en chiffres. Envers un créancier professionnel, un engagement manifestement disproportionné aux revenus et au patrimoine de la caution lors de sa conclusion est réduit. Pour un cautionnement conclu avant 2022, la sanction est autre : le créancier professionnel ne peut pas s'en prévaloir, sauf si le patrimoine de la caution lui permet de payer au moment où elle est appelée (ancien article L. 332-1 du Code de la consommation). Le créancier qui n'informe pas la caution chaque année avant le 31 mars, ou dès le premier incident non régularisé, perd les intérêts et pénalités de la période.",
    "articles": [
     [
      "Code civil",
@@ -495,7 +496,7 @@
      "2303"
     ]
    ],
-   "conduite": "En rédaction : laisser un espace pour la mention apposée par la caution elle-même, avec montant en lettres et en chiffres, et la renonciation expresse aux bénéfices de discussion et de division si l'engagement est solidaire ; ne pas préremplir la mention à sa place. En recouvrement ou en défense : lire l'acte, contrôler la date, la mention, le montant plafond, les lettres annuelles et la situation patrimoniale au jour de la signature.",
+   "conduite": "En rédaction : laisser un espace pour la mention apposée par la caution elle-même, avec montant en lettres et en chiffres, et la renonciation expresse aux bénéfices de discussion et de division si l'engagement est solidaire ; ne pas préremplir la mention à sa place. En recouvrement ou en défense : lire l'acte, contrôler la date, la mention, le montant plafond, les lettres annuelles et la situation patrimoniale au jour de la signature. Répondre acte par acte, chacun selon la loi de sa date ; pour un acte antérieur à 2022, examiner aussi le patrimoine actuel de la caution.",
    "doute": "Demander l'acte de cautionnement complet, sa date, la fiche de revenus et de patrimoine remise au créancier et les lettres d'information annuelle.",
    "version": "LEGIARTI000044071230",
    "valide": null
@@ -3935,7 +3936,7 @@
      "L145-15"
     ]
    ],
-   "conduite": "Faire signifier un commandement de payer visant la clause et mentionnant le délai, avec un décompte exact ; ne pas annoncer une résiliation par simple lettre. Attendre un mois entier avant d'assigner, vérifier au registre l'absence de procédure collective et dénoncer la demande aux créanciers inscrits. Côté locataire : demander les délais et reprendre le paiement du loyer courant avant la première audience.",
+   "conduite": "Faire signifier un commandement de payer visant la clause et mentionnant le délai, avec un décompte exact ; ne pas annoncer une résiliation par simple lettre. Attendre un mois entier avant d'assigner, vérifier au registre l'absence de procédure collective et dénoncer la demande aux créanciers inscrits. Côté locataire : demander les délais et reprendre le paiement du loyer courant avant la première audience. Assignation du bailleur après résiliation : demander aussi l'expulsion et une indemnité d'occupation jusqu'à la libération des lieux (jurisprudence, à vérifier).",
    "doute": "Demander le bail, le décompte, l'état d'endettement et l'extrait du registre. Pour une demande introduite avant le 28 mai 2026, appliquer l'ancienne rédaction de l'article sur les délais.",
    "contredit": "(resili\\w*|expuls\\w*)[^\\n]{0,60}(immediat\\w*|sans (attendre|commandement|delai|juge)|par (lettre|courrier|mail))|(immediat\\w*|sans (attendre|commandement|delai)|par (lettre|courrier|mail))[^\\n]{0,60}(resili\\w*|expuls\\w*)|chang\\w* (les|la) serrure\\w*",
    "bloque": true,
@@ -4504,7 +4505,7 @@
      "10"
     ]
    ],
-   "conduite": "Vérifier l'échéance du bail : le congé ne vaut que pour son terme. Reprise : écrire nom, adresse et lien du bénéficiaire et le caractère réel et sérieux. Vente : indiquer prix et conditions et reproduire les alinéas exigés à peine de nullité. Joindre la notice. Calculer depuis la réception effective de la lettre, et préférer un commissaire de justice si le délai est court.",
+   "conduite": "Vérifier l'échéance du bail : le congé ne vaut que pour son terme. Reprise : écrire nom, adresse et lien du bénéficiaire et le caractère réel et sérieux. Vente : indiquer prix et conditions et reproduire les alinéas exigés à peine de nullité. Joindre la notice. Calculer depuis la réception effective de la lettre, et préférer un commissaire de justice si le délai est court. Écrire la dernière date utile de réception et prévenir qu'au-delà le bail est reconduit : le départ ne se décale pas à six mois après l'envoi.",
    "doute": "Demander le bail, sa date d'effet, l'âge et les ressources du locataire, l'identité du bailleur (personne physique, société) et la date d'achat.",
    "contredit": "(partir|conge|reprendre|recuperer|quitter|fin (du|au) bail)[^\\n]{0,60}(immediat\\w*|dans (un|1|deux|2) mois|avant (la fin|le terme|l.echeance)|sans motif)|sans motif[^\\n]{0,60}(partir|conge|fin (du|au) bail)",
    "bloque": true,
@@ -5507,7 +5508,7 @@
     "Prolongation du délai de paiement accordée par décision de justice.",
     "Sociétés civiles et sociétés en nom collectif : la réserve légale ne leur est pas imposée par ce texte."
    ],
-   "regle": "Un vingtième au moins du bénéfice, diminué des pertes antérieures, est affecté à la réserve légale jusqu'à ce qu'elle atteigne le dixième du capital ; toute décision contraire est nulle. Le bénéfice distribuable est le bénéfice de l'exercice, moins les pertes antérieures et les sommes à mettre en réserve, plus le report bénéficiaire ; rien ne peut être distribué si les capitaux propres deviennent inférieurs au capital augmenté des réserves non distribuables. Les dividendes sont payés dans les neuf mois de la clôture de l'exercice.",
+   "regle": "Un vingtième au moins du bénéfice, diminué des pertes antérieures, est affecté à la réserve légale jusqu'à ce qu'elle atteigne le dixième du capital ; toute décision contraire est nulle. Le bénéfice distribuable est le bénéfice de l'exercice, moins les pertes antérieures et les sommes à mettre en réserve, plus le report bénéficiaire. L'assemblée peut aussi distribuer des sommes prises sur les réserves dont elle dispose, si sa décision désigne expressément les postes prélevés ; le bénéfice distribuable est employé d'abord. Mais rien ne peut être distribué si les capitaux propres deviennent inférieurs au capital augmenté des réserves non distribuables. Les dividendes sont payés dans les neuf mois de la clôture de l'exercice.",
    "articles": [
     [
      "Code de commerce",
@@ -5526,7 +5527,7 @@
      "L232-13"
     ]
    ],
-   "conduite": "Refaire le calcul dans l'ordre : résultat, pertes antérieures, réserve légale, réserves statutaires, report à nouveau, plafond des capitaux propres. Écrire la résolution avec ces montants et la date de mise en paiement. Ne pas rédiger une distribution supérieure au distribuable : ce serait un dividende fictif, pénalement sanctionné.",
+   "conduite": "Refaire le calcul dans l'ordre : résultat, pertes antérieures, réserve légale, réserves statutaires, report à nouveau, plafond des capitaux propres. Écrire la résolution avec ces montants et la date de mise en paiement. Ne pas rédiger une distribution supérieure au distribuable : ce serait un dividende fictif, pénalement sanctionné. Si la somme voulue dépasse le bénéfice distribuable, ajouter les réserves libres et donner le maximum réel : ne pas écrire que toute distribution supérieure au bénéfice est interdite. L'argent en banque ne change rien au calcul.",
    "doute": "Demander le bilan, le capital social, le montant de la réserve légale, le report à nouveau et la date de clôture. Si un poste manque, laisser la résolution à compléter au lieu d'inventer le montant.",
    "contredit": "(?:sans|pas de|ignor\\w*|oubli\\w*) (?:\\w+ ){0,3}reserve legale|(?:vers|distribu)\\w* (?:tout|toute|l integralite|la totalite)",
    "version": "LEGIARTI000051322888",
@@ -6910,7 +6911,7 @@
     "Salarié protégé : autorisation de l'inspecteur du travail au lieu de l'homologation.",
     "Accords collectifs de rupture ou de gestion des emplois : règles propres."
    ],
-   "regle": "La convention est signée après un ou plusieurs entretiens et fixe une indemnité au moins égale à l'indemnité légale de licenciement. Chaque partie dispose de quinze jours calendaires à compter de la signature pour se rétracter. La demande d'homologation est ensuite adressée à l'administration, qui a quinze jours ouvrables ; son silence vaut homologation. La rupture ne peut intervenir avant le lendemain de l'homologation, dont dépend la validité de la convention.",
+   "regle": "La convention est signée après un ou plusieurs entretiens et fixe une indemnité au moins égale à l'indemnité légale de licenciement : un quart de mois de salaire par année d'ancienneté jusqu'à dix ans, un tiers au-delà, sur le salaire moyen le plus avantageux des douze ou des trois derniers mois. Chaque partie dispose de quinze jours calendaires à compter de la signature pour se rétracter. La demande d'homologation est ensuite adressée à l'administration, qui a quinze jours ouvrables ; son silence vaut homologation. La rupture ne peut intervenir avant le lendemain de l'homologation, dont dépend la validité de la convention.",
    "articles": [
     [
      "Code du travail",
@@ -6927,9 +6928,17 @@
     [
      "Code du travail",
      "L1237-11"
+    ],
+    [
+     "Code du travail",
+     "R1234-2"
+    ],
+    [
+     "Code du travail",
+     "R1234-4"
     ]
    ],
-   "conduite": "Écrire le calendrier avec les dates : entretien, signature, fin de rétractation, envoi, fin d'instruction, rupture. Remettre un exemplaire signé au salarié (jurisprudence, à vérifier). Ne pas y insérer une renonciation à tout recours : une transaction serait un acte distinct et postérieur (jurisprudence, à vérifier).",
+   "conduite": "Calculer d'abord l'indemnité minimale, mois complets compris, primes comprises, à la date de rupture ; si la somme demandée est inférieure, écrire le minimum et le dire à l'avocat. Placer la rupture après la rétractation puis l'instruction complètes. Écrire le calendrier avec les dates : entretien, signature, fin de rétractation, envoi, fin d'instruction, rupture. Remettre un exemplaire signé au salarié (jurisprudence, à vérifier). Ne pas y insérer une renonciation à tout recours : une transaction serait un acte distinct et postérieur (jurisprudence, à vérifier).",
    "doute": "Demander l'ancienneté, le salaire, la convention collective et tout litige, harcèlement ou pression pouvant vicier le consentement. Vérifier si la convention collective prévoit une indemnité plus élevée.",
    "contredit": "sans (?:\\w+ ){0,3}(?:homologation|delai|entretien)|des (?:demain|la signature)|antidat\\w*|immediat\\w*",
    "version": "LEGIARTI000019071182",
@@ -6952,7 +6961,7 @@
     "Contrat d'usage dans les secteurs prévus, ou accord de branche étendu fixant une autre durée maximale.",
     "Contrat à objet défini : durée et mentions propres."
    ],
-   "regle": "Le contrat à durée déterminée ne peut pourvoir durablement un emploi lié à l'activité normale et permanente de l'entreprise ; il n'est possible que pour une tâche précise et temporaire et dans les cas énumérés par la loi. Il est établi par écrit et comporte la définition précise de son motif ; à défaut, il est réputé conclu pour une durée indéterminée. La requalification ouvre droit à une indemnité d'au moins un mois de salaire.",
+   "regle": "Le contrat à durée déterminée ne peut pourvoir durablement un emploi lié à l'activité normale et permanente de l'entreprise ; il n'est possible que pour une tâche précise et temporaire et dans les cas énumérés par la loi. Il est établi par écrit et comporte la définition précise de son motif ; à défaut, il est réputé conclu pour une durée indéterminée. La requalification ouvre droit à une indemnité d'au moins un mois de salaire, sans préjudice des règles de rupture du contrat à durée indéterminée.",
    "articles": [
     [
      "Code du travail",
@@ -6971,7 +6980,7 @@
      "L1245-2"
     ]
    ],
-   "conduite": "Écrire un seul motif légal, daté et vérifiable : pour un remplacement, le nom et la qualification du salarié remplacé. Indiquer le terme ou la durée minimale, le poste, la convention collective, la rémunération et l'essai. Transmettre le contrat dans les deux jours ouvrables de l'embauche. Vérifier renouvellements, durée totale et délai de carence.",
+   "conduite": "Écrire un seul motif légal, daté et vérifiable : pour un remplacement, le nom et la qualification du salarié remplacé. Indiquer le terme ou la durée minimale, le poste, la convention collective, la rémunération et l'essai. Transmettre le contrat dans les deux jours ouvrables de l'embauche. Vérifier renouvellements, durée totale et délai de carence. En cas de contestation : demander la requalification, son indemnité, puis chaque conséquence de la rupture, nommée et chiffrée (préavis, congés payés sur préavis, indemnité de licenciement, rupture sans cause réelle et sérieuse). Ne pas proposer de déduire l'indemnité de fin de contrat déjà versée (jurisprudence, à vérifier).",
    "doute": "Demander la raison réelle du recours, les contrats précédents sur le poste et la convention collective. Si le besoin est permanent, proposer un contrat à durée indéterminée.",
    "contredit": "sans (?:\\w+ ){0,2}(?:motif|ecrit|contrat)|(?:tester|essayer) (?:\\S+ ){0,6}(?:salarie|personne|candidat)\\w*",
    "version": "LEGIARTI000006901206",

@@ -31077,5 +31077,6 @@
 "Peut révéler une confidence du client (permet de deviner une somme confiée par le client)": "Voi paljastaa asiakkaan luottamuksellisen tiedon (summa pääteltävissä)",
 "Peut révéler une confidence du client (somme ou taux confié par le client)": "Voi paljastaa asiakkaan luottamuksellisen tiedon (summa tai prosentti)",
 "Peut révéler une confidence du client (confidence du client reformulée)": "Voi paljastaa asiakkaan luottamuksellisen tiedon (muotoiltu uudelleen)",
-"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Voi paljastaa asiakkaan luottamuksellisen tiedon (vain luottamuksellisissa muistiinpanoissa)"
+"Peut révéler une confidence du client (information présente dans les seules notes confidentielles)": "Voi paljastaa asiakkaan luottamuksellisen tiedon (vain luottamuksellisissa muistiinpanoissa)",
+"Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.": "Vakavat säännöt, jotka tutkittiin ja hylättiin, sekä se, mitä asiasta puuttuisi: %s."
 }

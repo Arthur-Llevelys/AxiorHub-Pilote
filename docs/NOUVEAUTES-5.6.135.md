@@ -25,6 +25,8 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Quand la loi change, le réflexe s'arrête** : si l'article lu n'est plus la version relue par l'avocat, le logiciel le dit et ne conclut pas.
 - **Seize articles du RGPD sont livrés avec le logiciel**, au texte officiel : ils se lisent sans Internet.
 - **Une revue des risques accompagne chaque travail** : identité et pouvoirs, intérêt du client, faits manquants, délais, montants, tribunal, procédure collective, confidentialité des lettres entre avocats.
+- **Une règle grave n'est plus écartée en silence.** L'IA doit nommer la condition qui manque ; sans raison, la règle reste. Les règles graves écartées et leur motif tiennent sur une seule ligne, en fin de réserves.
+- Ce que l'IA imagine de faire sans avoir lu de texte vous est montré, mais n'est plus transmis au rédacteur.
 
 ## Les confidences n'arrivent plus au rédacteur
 
@@ -33,6 +35,8 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Ce qui se devine est retiré aussi** : « trois cinquièmes de votre créance », « une réduction de 40 % » ou une différence qui livre le plafond du client.
 - **« Vérifier avant remise » compare le message et ses pièces aux notes du dossier** et vous montre le passage en cause.
 - Si vous demandez dans le même travail une lettre et une note séparée pour vous, l'IA doit tout lire : la relecture des confidences se fait alors après.
+- « Répondez à moi seule », « je n'ai pas osé le dire devant les autres » : tout le message est alors confié, pas seulement cette phrase.
+- Les statuts, les actes de cession et les procès-verbaux sont des écrits destinés à d'autres : ils suivent la même séparation, même si la demande ne dit pas « rédige ».
 
 ## Le droit est lu avant d'être écrit
 
@@ -45,6 +49,8 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Une règle recopiée d'une pièce n'est pas une preuve.** Une prescription annoncée par l'autre partie n'est plus reprise comme acquise.
 - **La recherche tient compte de vos pièces.** Pour un logement, elle ne ramène plus les règles du bail commercial. Un décret propre à une profession n'est lu que si vous le nommez.
 - **Les questions de droit sont plus longues** : l'IA lit les textes avant de répondre.
+- **Plusieurs articles dans une même phrase** : chacun est cherché dans les codes installés. Seuls ceux qui n'ont pas été lus sont nommés ; la phrase n'est plus retirée à tort.
+- **Une clause citée entre guillemets est comparée à la pièce.** Si elle n'y figure pas, l'IA la corrige ou la réserve vous le dit.
 
 ## Ce que le client vous confie reste au cabinet
 
@@ -61,6 +67,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Les échéances que personne n'a demandées** : quand une pièce porte la date d'une signification, d'un licenciement, de conclusions adverses ou de la publication d'une marque, la date limite s'affiche
   en tête de vos réserves. Elle n'est donnée que si l'article a été lu et que sa durée y est écrite. Elle n'est jamais mise dans un acte ni dans une lettre à l'adversaire.
 - **Moins de fausses alertes** : un texte lu n'est plus dit « absent des sources », et un montant calculé est montré avec son opération.
+- **Rupture conventionnelle** : l'indemnité minimale et le premier jour possible du départ sont calculés par le programme, à partir des articles lus et des dates de vos pièces.
 
 ## Quelle IA travaille
 

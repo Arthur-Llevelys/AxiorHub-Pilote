@@ -383,6 +383,7 @@ def _dire_constats(constats):
                'oubli': 'Somme oubliée : %s. Demande-la sur sa propre ligne, avec les autres sommes, l’article et le calcul écrits en clair ; refais le total s’il y en a un.',
                'legale': 'L’indemnité légale de licenciement est mal calculée : le programme trouve %s. L’ancienneté court jusqu’à la fin du préavis, même non exécuté. Écris ce calcul et refais le total.',
                'forfait': 'Montant laissé en blanc : %s. Écris ce montant à la place de « à déterminer », avec l’article ; n’en réclame qu’une par facture vraiment payée en retard.',
+               'citation': 'Le passage « %s » est présenté comme recopié d’une pièce et n’y figure pas : recopie la clause mot pour mot, ou enlève les guillemets et résume-la.',
                'mot': '« %s » n’est pas un mot français.'}
     return [phrases[s] % tuple((a, b)[:phrases[s].count('%s')]) for s, a, b in constats if s in phrases]
 
@@ -550,6 +551,20 @@ def _defauts(controle):
     return sum({'faux': 3, 'absent': 2, 'incomplet': 1, 'a_verifier': 1}.get(e, 0) for e, _ in controle.values())
 
 
+_COLONNE = re.compile(r"(?<![\d,./-])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{3,})(?:,(\d{2}))?(?![\d,./-])(?! ?(?:%|€|m²|m2|actions?|parts?|titres?|voix|jours?|mois|ans?|ann[ée]es?|heures?|h\b|km|kg|pi[èe]ces?|exemplaires?|unit[ée]s?|personnes?|salari[ée]s))", re.I)
+_ANNEE_OU_CODE = re.compile(r"(?:19|20)\d\d|\d{5,}")
+
+
+def sommes_sans_unite(reference):
+    """Centimes des sommes écrites en lettres, et de celles d'un tableau dont l'unité est dite ailleurs (« Réserve légale : 3 100 »). Une année, un code postal, un nombre d'actions n'en sont pas."""
+    from .fiabilite135 import valeurs
+    out = {round(float(x[:-2]) * 100) for x in valeurs(reference) if x.endswith(' e')}
+    for m in _COLONNE.finditer(reference) if re.search(r'€|euros?\b', reference, re.I) else ():
+        if not _ANNEE_OU_CODE.fullmatch(m[1]):
+            out.add(int(re.sub(r'\D', '', m[1])) * 100 + int(m[2] or 0))
+    return out
+
+
 def verifier(texte, reference, calculs=(), compte=None):
     """Contrôle sans modèle : faits introuvables dans les pièces ou les calculs, égalités fausses, solde différent du compte des pièces."""
     calculs = [*calculs, *C.poses(texte)]
@@ -559,7 +574,8 @@ def verifier(texte, reference, calculs=(), compte=None):
     from . import verifs134 as V34
     absents = faits_absents(texte, reference + '\n' + dates + '\n' + chiffres)
     connus = {e * 100 + c for e, c in _montants(reference + '\n' + chiffres)}
-    prouves = {('montant', x) for x in V34.sommes_dites(texte, connus)} | {('date', x) for x in V34.lendemains(texte, reference)}      # calculés sous les yeux du lecteur, à partir des pièces
+    connus |= sommes_sans_unite(reference)
+    prouves = {('montant', x[1]) for x in absents if x[0] == 'montant' and all(e * 100 + c in connus or not e + c for e, c in _montants(x[1]))} | {('montant', x) for x in V34.sommes_dites(texte, connus)} | {('date', x) for x in V34.lendemains(texte, reference)}      # calculés sous les yeux du lecteur, à partir des pièces
     return [x for x in absents if tuple(x[:2]) not in prouves] + [('calcul', e, juste) for e, juste in C.egalites_fausses(texte)] + (
         [('calcul', 'solde de %s €' % e, juste) for e, juste in D.ecarts(texte, compte)] if compte else [])
 

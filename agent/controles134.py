@@ -170,6 +170,12 @@ def _cede(x, a_l_avocat):
     return bool(re.search(_SOMME, x) and _MOI.search(x) and (_CEDE.search(x) or _CONDITIONNEL.search(x) and (a_l_avocat or _REPLI.search(x)) or _REPLI.search(x)))
 
 
+# « une inquiétude que je n'ai pas osé dire devant les autres », « répondez à moi seule » : tout le message est confié, pas seulement cette phrase
+_TOUT_CONFIE = re.compile(r"\b(?:r[ée]pon(?:dre|dez|ds)|[ée]cri(?:re|vez|s)|parle[rz]?|appele[rz]?|en parler) (?:qu[’'])?[àa] moi seule?\b|\bqu[’'][àa] moi seule?\b|\bpas os[ée]e?s? (?:(?:le |la |les |lui |leur |vous |en )*)(?:dire|parler|avouer|[ée]crire|[ée]voquer|aborder)\b|"
+                          r"\b(?:je|nous) n[’'](?:en )?(?:ai|avons) (?:encore )?(?:parl[ée]|rien dit) (?:[àa] personne|(?:à|a|aux?) (?:mes |nos )?(?:autres|associ|cofondat|coll[èe]gue|conjoint|mari|femme|épou|époux|employeur|patron)\w*)|\b(?:sans que|avant que) (?:les autres|mes associ\w+|mon (?:mari|[ée]poux|associ[ée]|employeur|patron)|ma femme|mon [ée]pouse) (?:le|la|l[’'])? ?(?:sach|appren|ne le sach|ne l[’']appren)\w*", re.I)
+_LIGNE_ENTETE = re.compile(r"^\W*(?:de|[àa]|date|objet|cc|envoy[ée]) ?:", re.I)
+
+
 def _confidences(texte, titre=''):
     """[phrase] : les phrases confiées. « Ne le révélez pas » vise aussi la phrase d'avant ; « Confidentiel » en tête d'une note vise tout ce qui suit."""
     phrases, pris = _phrases(texte), set()
@@ -177,6 +183,8 @@ def _confidences(texte, titre=''):
     recu = bool(_DE_L_ADVERSAIRE.search(str(titre)))
     ailleurs = commun or recu or bool(re.search(r'\bvotre client', str(texte or ''), re.I))       # « votre client » : c'est l'autre partie qui écrit
     a_l_avocat = bool(_A_L_AVOCAT.search(str(texte or '')[:400]))
+    if not ailleurs and any(_TOUT_CONFIE.search(x) for x in phrases):
+        return [x for x in phrases if not _LIGNE_ENTETE.search(x)]
     for i, x in enumerate(phrases):
         if _MENTION.search(x) and not commun:
             pris |= set(range(i, len(phrases))) if len(x.split()) <= 6 else {i}
@@ -282,12 +290,13 @@ _POUR_UN_TIERS = re.compile(r"\b(?:r[ée]dige\w*|[ée]cri\w+|pr[ée]pare\w*|r[é
 
 
 # 5.6.135 (ERR, P0-05 et 06) : la destination est décidée une fois, dans toutes les langues de l'application. Un acte ou un contrat part toujours à quelqu'un.
-_VERBES = (r"(?:r[ée]dig\w*|[ée]cri\w+|pr[ée]par\w*|r[ée]pond\w*|propos\w*|dress\w*|[ée]tabli\w*|fai(?:s|tes|re)|g[ée]n[èe]r\w*|draft\w*|writ\w+|prepar\w+|reply|respond|send|entwirf|entwerfen|verfass\w*|schreib\w*|erstell\w*|"
+_VERBES = (r"(?:envoi(?:e|es)\b(?:-(?:lui|leur))?|envoyez\b(?:-(?:lui|leur))?|r[ée]dig\w*|[ée]cri\w+|pr[ée]par\w*|r[ée]pond\w*|propos\w*|dress\w*|[ée]tabli\w*|fai(?:s|tes|re)|g[ée]n[èe]r\w*|draft\w*|writ\w+|prepar\w+|reply|respond|send|entwirf|entwerfen|verfass\w*|schreib\w*|erstell\w*|"
            r"redact\w*|escrib\w*|prepar\w*|laadi\w*|kirjoita\w*|laati\w*)")
 _POUR_NOUS = (r"(?:r[ée]sum[ée]\w*|synth[èe]se\w*|analyse\w*|notes?|m[ée]mo\w*|tableau\w*|liste\w*|chronologie\w*|compte[- ]rendu|commentaire\w*|avis|plan d|relecture|grille\w*|fiche\w*|consultation interne|point sur|"
               r"summary|analysis|memo|overview|timeline|checklist|zusammenfassung|vermerk|[üu]bersicht|resumen|an[áa]lisis|yhteenveto|muistio)")
 _ECRITS = (r"(?:lettres?|courriers?|courriels?|e-?mails?|mails?|messages?|r[ée]ponses?|mises? en demeure|sommations?|assignations?|conclusions|requ[êe]tes?|m[ée]moires? (?:en|devant|au)|plaintes?|d[ée]clarations? de cr[ée]ances?|contre-?propositions?|"
            r"protocoles?|transactions?|contrats?|baux|bail|avenants?|conventions?|accords?|pactes?|statuts|conditions g[ée]n[ée]rales|cgv|cgu|devis|offres?|promesses?|compromis|testaments?|procurations?|mandats?|attestations?|"
+           r"actes? (?:de |d[’'])(?:cession|vente|caution\w*|apport|donation|prêt|garantie|nantissement)|proc[èe]s-verba(?:l|ux)|d[ée]cisions? (?:de l[’']associ|des associ|d[’'](?:approbation|assembl))|"
            r"politiques? de confidentialit[ée]|mentions l[ée]gales|recours|appels?|letters?|replies|reply|settlements?|agreements?|contracts?|leases?|offers?|notices?|pleadings?|briefs?|complaints?|motions?|terms|"
            r"schreiben|briefe?|vertr[äa]g\w*|vertrag|mahnung\w*|klage\w*|angebot\w*|vergleich\w*|cartas?|correos?|contratos?|demandas?|acuerdos?|ofertas?|kirje\w*|sopimu\w*|vaatimu\w*|tarjou\w*)")
 _VERS = re.compile(r"\b%s\b(?:(?!\b%s\b)[^.;:?!\n]){0,90}?\b%s\b" % (_VERBES, _POUR_NOUS, _ECRITS), re.I)
@@ -301,6 +310,8 @@ _ADRESSE = re.compile(r"(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:peux-tu |pouvez-vous
 # « Lettre à Me X : on accepte l'échéancier », « Projet de lettre au bailleur » : la demande sans verbe est aussi une demande
 _SANS_VERBE = re.compile(r"^\W*(?:(?:une?|le|la|petite?|bref|br[èe]ve) )*(?:(?:projet|brouillon|[ée]bauche) (?:de |d[’']))?(?:(?:lettre|courrier|courriel|e-?mail|mail|message|r[ée]ponse|mise en demeure|sommation)\b(?: (?!(?:de|du|des|re[çc]ue?|dat[ée]e?)\b)[\w-]+){0,3}? "
                          r"(?:au|aux|[àa]|pour) (?!(?:la |le |l[’']|les )?%s)|(?:assignation|requ[êe]te|conclusions|protocole)\b[^.;:?!\n]{0,40}? (?:au|aux|[àa]|pour|contre|devant|en|entre) )" % _NOUS, re.I)
+_ACTE_SEUL = re.compile(r"^\W*(?:projet de |les? |l[’'])?(?:statuts|proc[èe]s-verbal|actes? de cession)\b", re.I)      # « Statuts de la SARL X, deux associés »
+_RELIRE = re.compile(r"\b(?:reli\w+|v[ée]rifi\w+|analys\w+|r[ée]sum\w+|compar\w+|expliqu\w+|contr[ôo]l\w+|avis)\b", re.I)
 # « il veut faire appel », « le délai pour faire un recours » : un projet du client, pas un écrit demandé
 _FAIRE_APPEL = re.compile(r"\b(?:veut|veulent|voudrai\w+|souhait\w+|peut|peuvent|doit|doivent|pour|avant de|afin de|entend\w*|d[ée]sir\w+)\s+(?:bien\s+)?faire\s+(?:une?\s+)?(?:appel|recours|offre|contre-?proposition|r[ée]ponse)\b", re.I)
 _ACTE_ECRIT = re.compile(r"\b%s\b[^.;:?!\n]{0,60}\b(?:[ée]critures|dires?\b(?: (?:[àa]|r[ée]capitulatif))|bordereau)" % _VERBES, re.I)
@@ -315,7 +326,8 @@ def destination(consigne):
     q = _FAIRE_APPEL.sub(' ', q)
     if _INTERROGE.search(q) and not _ORDRE.search(q):
         return 'interne'      # « Quel délai pour répondre à une mise en demeure ? » : la réponse est pour l'avocat
-    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ACTE_ECRIT.search(q) or (_SANS_VERBE.search(q) and not q.rstrip().endswith('?')):
+    if _POUR_UN_TIERS.search(q) or _VERS.search(q) or _ADRESSE.search(q) or _ACTE_ECRIT.search(q) or (_SANS_VERBE.search(q) and not q.rstrip().endswith('?')) or (
+            _ACTE_SEUL.search(q) and not _RELIRE.search(q) and not q.rstrip().endswith('?')):
         return 'externe'
     return 'inconnue' if _ECRIRE.search(q) and not _POUR_LE_CABINET.search(q) else 'interne'
 
@@ -389,6 +401,24 @@ def note_jointe(texte):
     return bool(_NOTE_JOINTE.search(_nu(texte)) or _REMARQUE.search(_nu(texte)))
 
 
+_CLAUSE_CITEE = re.compile(r"\b(?:article|clause|paragraphe|§) ?(?:\d+(?:[.\-]\d+)*)[^«»|\n]{0,40}?«\s*([^«»]{30,600}?)\s*»", re.I)
+_CLAUSE_PROPOSEE = re.compile(r"\b(?:propos\w*|r[ée]daction|remplac\w*|nouve(?:au|lle)\w*|ajout\w*|devien\w*|modifi\w*|r[ée][ée]cri\w*|corrig\w*|pr[ée]voir|ins[ée]rer|libell[ée]\w*)\b", re.I)
+
+
+def clauses_inventees(texte, pieces, consigne=''):
+    """[passage] : « Article 5 — « … » » présenté comme recopié d'une pièce et qui n'y est pas. La rédaction proposée par l'IA, elle, est nouvelle par nature ; un article d'un code n'est pas une clause."""
+    from .travail133 import citations_absentes
+    if not pieces:
+        return []
+    out = []
+    for ligne in str(texte or '').splitlines():
+        for m in _CLAUSE_CITEE.finditer(ligne):
+            avant = ligne[max(0, m.start() - 60):m.start(1)]
+            if not _CLAUSE_PROPOSEE.search(avant.rsplit('|', 1)[-1]) and not re.search(r'\bcodes?\b|\bloi\b|\bC\. ?(?:civ|com|trav|cons)', avant, re.I) and m[1] not in out:
+                out += citations_absentes('« %s »' % m[1], [*pieces, {'titre': '', 'texte': str(consigne)}])
+    return list(dict.fromkeys(out))
+
+
 def relire(texte, pieces=(), consigne=''):
     """[(sorte, passage, juste ou '')] : tous les constats, dans l'ordre de gravité."""
     reference = str(consigne) + ' ' + ' '.join(p['titre'] + ' ' + p['texte'] for p in pieces)
@@ -408,6 +438,7 @@ def relire(texte, pieces=(), consigne=''):
         out += [('abandon', x, '') for x in laisses] + oublis(externe, reference)
         out += [('oubli', x, '') for x in dus(pieces, consigne) if laisses and x.startswith('Indemnité forfaitaire')]      # échéances déjà comparées au jugement
     out += [('condition', x, '') for x in reserves_perdues(texte, pieces)]
+    out += [('citation', x, '') for x in clauses_inventees(texte, pieces, consigne)[:4]]
     out += [('jour', a, b) for a, b in jours_faux(texte)]
     out += [('duree', a, b) for a, b in durees(texte, annee_probable(reference + ' ' + str(texte)), reference)]
     out += [('report' if ', et non ' in b else 'ferme', a, b) for a, b in V.jours_fermes(texte)]
