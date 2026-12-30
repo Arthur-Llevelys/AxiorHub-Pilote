@@ -252,6 +252,7 @@ def juger(phrase, textes, verdicts=(), faits='', calculs=''):
 MOTIFS = {'aucun_texte': 'aucun texte de loi lu', 'contraire': 'le texte cité dit autre chose', 'reference_non_lue': 'le texte cité n’a pas pu être lu', 'duree_absente': 'la durée ne figure pas dans le texte lu',
           'approximative': 'le texte cité ne le dit qu’en partie', 'a_verifier': 'la phrase n’a pas pu être comparée au texte cité', 'sans_appui': 'aucun texte lu ne le dit clairement',
           'date_non_calculee': 'cette date limite ne se recalcule ni avec les faits datés ni avec les textes lus', 'date_refaite': 'date limite recalculée par AxiorHub',
+          'nom_deduit': 'aucune pièce ne donne son nom de famille : laissé à compléter',
           'depart_different': 'le texte lu ne fait pas partir le délai du même événement'}
 
 
@@ -473,6 +474,9 @@ def passer(texte, question, textes=(), pieces=(), verdicts=(), calculs=(), const
         from .sortie135 import controler
         sur, sortis = controler(sur, pieces, question)
         confidences = confidences + sortis
+        from .identites135 import controler as identites      # le nom de famille d'un enfant ne se déduit pas de celui d'un parent
+        sur, prenoms = identites(sur, ['%s\n%s' % (p.get('titre') or '', p.get('texte') or '') for p in pieces] + [str(question)])
+        signales = signales + [(x, 'nom_deduit') for x in prenoms]
     reste, coupe = len(re.sub(r'\W', '', sur)), len(re.sub(r'\W', '', avant))
     etat = 'FACTUEL'
     if retires:

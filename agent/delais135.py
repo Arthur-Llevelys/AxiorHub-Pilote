@@ -23,6 +23,9 @@ _LIMITE = re.compile(r"\b(?:date limite|dernier jour|expir\w*|prescri\w*|forclos
 # « loi du 6 juillet 1989 » : la date d'un texte n'est jamais une date limite
 _TEXTE = re.compile(r"\b(?:loi|decret|ordonnance|arrete|directive|reglement|code)\b[^.;,]{0,40}\bdu (?:lundi |mardi |mercredi |jeudi |vendredi )?$")
 _SUPPOSE = re.compile(r"\b(?:si|en cas de|a supposer|en supposant|par exemple)\b")
+# « a licencié le 18 juin 2026 » : un fait accompli porte sa date, le programme ne la réécrit pas ; « le délai a expiré le… », lui, se calcule
+_ACCOMPLI = re.compile(r"\b(?:a|ont|avait|avaient|est|sont|etait|etaient|fut|ete)\b(?: \w+){1,4}(?: (?:par|a|au) [^.;,]{0,40})?,? (?:le|du|en date du) $")
+_TERME = re.compile(r"\bexpir|\bprescri|\bech[eu]|\bacqui|\bforclo|\btermin|\battein|\beteint|\bdepuis\b|\bfin\b|\bjusqu|\bavant\b|\btard\b|\blimite\b|\bdelai\b")
 _DECOMPTE = re.compile(r"\b(?:a compter|a partir|depuis|suivant|courir|court|compte[rz]?|part|apres|from|ab dem)\b")
 
 
@@ -114,7 +117,7 @@ def corriger(texte, lus, faits, jour=None):
     """(texte, [(écrite, juste)], [(phrase, date)]) : la date fausse dont le départ et la durée sont dans la même phrase est refaite ; sinon elle reste à retirer."""
     refaites, restent = [], []
     for phrase, d, justes in fausses(texte, lus, faits, jour):
-        if len(justes) == 1:
+        if len(justes) == 1 and not _accompli(phrase, d):
             juste = next(iter(justes))
             neuf = _dans(texte, phrase, _ecritures(d), dire(juste))      # la phrase fausse seulement : la même date, ailleurs, peut être un fait
             if neuf != texte:
@@ -123,6 +126,11 @@ def corriger(texte, lus, faits, jour=None):
                 continue
         restent.append((phrase, d))
     return texte, refaites, restent
+
+
+def _accompli(phrase, d):
+    p = _plat(phrase)
+    return any(x == d and m and not _TERME.search(m[0]) for x, debut, _ in dates(phrase) for m in [_ACCOMPLI.search(p[:debut])])
 
 
 def _dans(texte, phrase, motif, neuf):

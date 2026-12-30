@@ -129,6 +129,12 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 - Ils rappellent la règle avant la rédaction, puis vérifient l'acte. Les plus graves peuvent le suspendre.
 - Les autres restent sans effet tant qu'un avocat ne les a pas validés.
 
+## Trois contrôles qui évitent des erreurs dans un acte
+
+- **Un nom de famille n'est plus supposé.** Si aucune pièce ne donne celui d'un enfant ou d'un proche, l'acte laisse « [À COMPLÉTER : nom de famille] » et vous le signale.
+- **La date d'un fait passé n'est plus recalculée.** Un licenciement notifié le 18 juin garde sa date, même si un délai part de ce jour.
+- **Un calcul juste n'est plus modifié.** Le logiciel ne corrige un résultat que s'il a lu l'opération entière.
+
 ## Limites connues
 
 - Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.

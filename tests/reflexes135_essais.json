@@ -480,6 +480,10 @@
    [
     "Mettre en demeure de payer 3 200 euros",
     "Facture de janvier, aucune suite."
+   ],
+   [
+    "Prépare la requête au juge aux affaires familiales pour la résidence des enfants",
+    "La mère demande 230 euros par mois et par enfant."
    ]
   ]
  },
@@ -3272,6 +3276,10 @@
    [
     "Combien doit-on lui verser ?",
     "Le magasin licencie une vendeuse entrée il y a dix-huit mois."
+   ],
+   [
+    "Prépare la requête en requalification des contrats à durée déterminée et toutes ses conséquences",
+    "Conseil de prud'hommes ; ancienneté de quatre ans, indemnités à chiffrer, rupture injustifiée."
    ]
   ],
   "non": [
@@ -3294,6 +3302,10 @@
    [
     "Combien ma cliente peut-elle espérer obtenir ?",
     "Elle a été licenciée après avoir dénoncé le harcèlement de son chef."
+   ],
+   [
+    "Prépare la requête en requalification des contrats à durée déterminée et toutes ses conséquences",
+    "Conseil de prud'hommes ; ancienneté de quatre ans, indemnités à chiffrer, rupture injustifiée."
    ]
   ],
   "non": [
@@ -4420,6 +4432,72 @@
    [
     "Conteste l'ordonnance",
     "Ordonnance de référé du président du tribunal judiciaire accordant une provision."
+   ]
+  ]
+ },
+ "TRA-20": {
+  "oui": [
+   [
+    "Rédige un CDD de six mois pour un poseur",
+    "Lettre du 19 octobre 2026 : licenciement pour motif économique du poseur."
+   ],
+   [
+    "Prépare un contrat à durée déterminée pour accroissement d'activité",
+    "Le poste a été supprimé le mois dernier, licenciement économique de M. A."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un CDD de remplacement",
+    "La salariée est en congé maternité."
+   ],
+   [
+    "Relis ce bail commercial",
+    "Loyer annuel de 12 000 euros."
+   ]
+  ]
+ },
+ "BAI-20": {
+  "oui": [
+   [
+    "Mise en demeure à la locataire de l'appartement",
+    "Deux loyers impayés, pénalité de 10 % au bail."
+   ],
+   [
+    "Réclame les loyers impayés et les frais de relance",
+    "Bail d'habitation du 1er mars 2023."
+   ]
+  ],
+  "non": [
+   [
+    "Mise en demeure pour un bail commercial",
+    "Loyers impayés du local commercial, clause pénale de 10 %."
+   ],
+   [
+    "Rédige un pacs",
+    "Deux partenaires."
+   ]
+  ]
+ },
+ "SOC-19": {
+  "oui": [
+   [
+    "Procès-verbal d'assemblée pour l'affectation du résultat",
+    "Le père a donné la nue-propriété de 200 parts à ses enfants."
+   ],
+   [
+    "Répartis les dividendes entre associés",
+    "M. B est usufruitier de 100 parts sociales."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige une donation d'usufruit d'une maison",
+    "Mme C, 72 ans."
+   ],
+   [
+    "Procès-verbal d'approbation des comptes",
+    "Trois associés en pleine propriété."
    ]
   ]
  }

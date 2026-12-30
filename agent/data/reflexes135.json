@@ -1099,7 +1099,8 @@
     "Un recours préalable obligatoire est imposé, ou le juge doit lui-même tenter une conciliation préalable.",
     "Motif légitime : urgence manifeste, circonstances rendant la tentative impossible ou exigeant une décision non contradictoire, ou premier rendez-vous de conciliation à plus de trois mois ; il faut en justifier.",
     "Le créancier a vainement engagé la procédure simplifiée de recouvrement des petites créances.",
-    "Le texte figure parmi les dispositions propres au tribunal judiciaire : il ne vise pas le tribunal de commerce ni le conseil de prud'hommes."
+    "Le texte figure parmi les dispositions propres au tribunal judiciaire : il ne vise pas le tribunal de commerce ni le conseil de prud'hommes.",
+    "Demande portée devant le juge aux affaires familiales (résidence des enfants, droit de visite, contribution à leur entretien) : ne pas opposer ce texte à notre cliente ou client sans décision qui l'applique ; portée à vérifier par l'avocat."
    ],
    "regle": "À peine d'irrecevabilité que le juge peut prononcer d'office, la demande en justice doit être précédée d'une tentative de conciliation par un conciliateur de justice, de médiation ou de procédure participative, lorsqu'elle tend au paiement d'une somme n'excédant pas 5 000 euros ou concerne certains litiges de bornage, de plantations, de servitudes ou un trouble anormal de voisinage.",
    "articles": [
@@ -1132,7 +1133,8 @@
     "J12"
    ],
    "version": "LEGIARTI000047539064",
-   "valide": null
+   "valide": null,
+   "sauf": "affaires familiales|pension alimentaire|droit de visite|residence (?:habituelle )?(?:des|de l|du) (?:\\w+ )?(?:enfants?|mineurs?)"
   },
   {
    "id": "PRO-11",
@@ -6757,7 +6759,7 @@
    "niveau": "majeur",
    "travaux": [],
    "si": [
-    "licenci\\w*",
+    "licenci\\w*|requalifi\\w*",
     "indemnit\\w*|preavis|calcul\\w*|chiffr\\w*|solde de tout compte|combien|somme\\w*|anciennete"
    ],
    "conditions": [
@@ -6808,7 +6810,7 @@
    "niveau": "majeur",
    "travaux": [],
    "si": [
-    "licenci\\w*",
+    "licenci\\w*|requalifi\\w*",
     "sans cause|abusi\\w*|injustifie\\w*|contest\\w*|dommages|prud ?hom\\w*|barem\\w*|\\bnul(?:le|lite|s)?\\b|harcel\\w*|discrimin\\w*|combien (?:\\S+ ){0,6}(?:demander|obtenir|reclamer|esperer)"
    ],
    "conditions": [
@@ -7654,7 +7656,8 @@
    "doute": "Demander les avis de réception, les enfants et leur âge, les biens immobiliers, une mesure de protection et la nationalité des époux.",
    "contredit": "(?:un seul|meme|unique|seul) avocat|sans (?:\\w+ ){0,3}(?:delai|attendre)|(?:sign\\w*) (?:\\S+ ){0,5}(?:aujourd hui|demain|tout de suite)",
    "version": "LEGIARTI000033460865",
-   "valide": null
+   "valide": null,
+   "bloque": true
   },
   {
    "id": "FAM-06",
@@ -9130,6 +9133,137 @@
     "date": "2026-12-30",
     "perimetre": "Fiche entière relue et validée après retrait de la référence n°11-84.460, non retrouvée lors du contrôle : la règle d’envoi est directement établie par R41-4. Les quarante-cinq jours du délit, les trente jours contraventionnels, la connaissance effective, l’information régulière, les formes de l’opposition, la partie civile et la renonciation ont été contrôlés. L’arrêt du 12 novembre 2014 a été relu intégralement ; la correction par rapport à l’audit sur le départ à l’envoi était justifiée. Sources : Code de procédure pénale, art. 495-3 ; Code de procédure pénale, art. R41-4 ; Code de procédure pénale, art. 527 ; Code de procédure pénale, art. R41-8 ; Code de procédure pénale, art. R45 ; Code de procédure pénale, art. 495-3-1 ; Code de procédure pénale, art. 495-4 ; Code de procédure pénale, art. 528 ; Cass., 12 nov. 2014, n° 13-88.109, publié au Bulletin."
    }
+  },
+  {
+   "id": "TRA-20",
+   "domaine": "Droit du travail",
+   "titre": "Contrat à durée déterminée après un licenciement économique : interdit six mois sur le même poste",
+   "niveau": "critique",
+   "bloque": true,
+   "travaux": [],
+   "si": [
+    "\\bcdd\\b|duree determinee|contrat (?:de |d )?(?:\\w+ )?mois|embauch\\w*|recrut\\w*",
+    "licenci\\w+ (?:\\S+ ){0,4}economique|motif economique|suppression (?:de|du|d un) (?:son |ce )?poste"
+   ],
+   "conditions": [
+    "Un contrat à durée déterminée est envisagé pour accroissement temporaire d'activité, tâche occasionnelle comprise.",
+    "Un licenciement pour motif économique a eu lieu dans l'établissement depuis moins de six mois.",
+    "Le poste à pourvoir est concerné par ce licenciement."
+   ],
+   "exceptions": [
+    "Contrat de trois mois au plus, non susceptible de renouvellement.",
+    "Commande exceptionnelle à l'exportation nécessitant des moyens exorbitants, après information et consultation du comité social et économique, s'il existe.",
+    "Ces deux dérogations ne dispensent pas de la priorité de réembauche (article L. 1233-45).",
+    "Un autre motif de recours, comme le remplacement d'un salarié absent, n'est pas visé par cet article ; vérifier alors les autres interdictions."
+   ],
+   "regle": "Dans les six mois suivant un licenciement pour motif économique, il est interdit de conclure un contrat à durée déterminée au titre d'un accroissement temporaire de l'activité sur les postes concernés par le licenciement dans l'établissement. La violation est punie d'une amende.",
+   "articles": [
+    [
+     "Code du travail",
+     "L1242-5"
+    ],
+    [
+     "Code du travail",
+     "L1248-3"
+    ],
+    [
+     "Code du travail",
+     "L1233-45"
+    ]
+   ],
+   "verifier": [
+    "Date et motif du licenciement, poste supprimé, établissement.",
+    "Durée du contrat envisagé et clause de renouvellement."
+   ],
+   "conduite": "Avertir l'avocat avant de rédiger. Comparer le poste supprimé et le poste à pourvoir, puis calculer la fin des six mois. Pendant cette période, proposer un contrat de trois mois au plus sans renouvellement, ou une embauche en contrat à durée indéterminée. Vérifier la priorité de réembauche du salarié licencié. Ne pas écrire son licenciement dans le contrat du nouveau salarié.",
+   "doute": "Si le motif du licenciement, le poste ou l'établissement n'est pas connu, l'interdiction est à qualifier : demander la lettre de licenciement et l'intitulé exact des deux postes. Le point de départ exact des six mois (notification ou fin du contrat) n'est pas précisé par le texte : retenir la date la plus prudente et le signaler.",
+   "version": "LEGIARTI000035653074",
+   "valide": null
+  },
+  {
+   "id": "BAI-20",
+   "domaine": "Baux commerciaux et immobiliers",
+   "titre": "Loyer d'habitation impayé : ni pénalité ni frais de relance, et la lettre d'avocat n'est pas un commandement",
+   "niveau": "critique",
+   "bloque": true,
+   "travaux": [],
+   "si": [
+    "logement|appartement|habitation|meuble\\w*|maison|studio|residence principale|89.462",
+    "loyer\\w*|locataire\\w*|bail\\b|bailleur\\w*",
+    "penalite\\w*|majoration|frais de (?:relance|dossier|retard|rappel)|clause penale|indemnite de retard|commandement|mise en demeure|impaye\\w*|arriere\\w*"
+   ],
+   "sauf": "bail commercial|local commercial",
+   "conditions": [
+    "Le logement relève de la loi du 6 juillet 1989 (résidence principale, vide ou meublée).",
+    "Une somme est réclamée au locataire pour un retard de paiement."
+   ],
+   "exceptions": [
+    "Les intérêts au taux légal après mise en demeure ne sont pas une pénalité du bail ; ils obéissent au Code civil.",
+    "Les dépens et l'indemnité de l'article 700 accordés par le juge restent dus."
+   ],
+   "regle": "Est réputée non écrite toute clause qui autorise le bailleur à percevoir des amendes ou des pénalités en cas d'infraction au bail, ou qui fait supporter au locataire des frais de relance. La clause résolutoire ne joue qu'après un commandement de payer demeuré infructueux pendant six semaines.",
+   "articles": [
+    [
+     "Loi n° 89-462 du 6 juillet 1989",
+     "4"
+    ],
+    [
+     "Loi n° 89-462 du 6 juillet 1989",
+     "24"
+    ],
+    [
+     "Code civil",
+     "1231-6"
+    ]
+   ],
+   "verifier": [
+    "Le bail et ses clauses sur le retard.",
+    "Le décompte : loyers, charges, puis pénalités et frais à retirer."
+   ],
+   "conduite": "Retirer du décompte les pénalités et les frais de relance, et le dire à l'avocat. Ne réclamer que les loyers et charges échus, avec les intérêts légaux à compter de la mise en demeure. Intituler l'écrit « mise en demeure » : il ne s'agit pas du commandement de payer, qui est signifié par un commissaire de justice. Ne pas annoncer dans la lettre que le délai de six semaines court.",
+   "doute": "Si le régime du logement n'est pas certain (location saisonnière, résidence secondaire, logement de fonction), demander le bail avant d'appliquer cette fiche.",
+   "version": "LEGIARTI000050623572",
+   "valide": null
+  },
+  {
+   "id": "SOC-19",
+   "domaine": "Droit des sociétés",
+   "titre": "Parts démembrées : l'usufruitier vote l'affectation des bénéfices, le nu-propriétaire le reste",
+   "niveau": "critique",
+   "travaux": [],
+   "si": [
+    "usufruit\\w*|nue?.propri\\w+|demembr\\w+",
+    "parts?\\b|actions?\\b|associe\\w*|assemblee|dividende\\w*|statuts"
+   ],
+   "conditions": [
+    "Des parts sociales sont grevées d'un usufruit.",
+    "Une décision collective est préparée, ou un dividende est réparti."
+   ],
+   "exceptions": [
+    "Pour les décisions autres que l'affectation des bénéfices, le nu-propriétaire et l'usufruitier peuvent convenir que l'usufruitier votera.",
+    "Les statuts peuvent déroger à la règle de répartition du vote : les lire avant de conclure.",
+    "Le nu-propriétaire garde dans tous les cas le droit de participer aux décisions collectives."
+   ],
+   "regle": "Si une part est grevée d'un usufruit, le nu-propriétaire et l'usufruitier ont le droit de participer aux décisions collectives. Le droit de vote appartient au nu-propriétaire, sauf pour les décisions concernant l'affectation des bénéfices, où il est réservé à l'usufruitier.",
+   "articles": [
+    [
+     "Code civil",
+     "1844"
+    ],
+    [
+     "Code civil",
+     "578"
+    ]
+   ],
+   "verifier": [
+    "L'acte de donation ou de cession qui crée l'usufruit, avec ses clauses.",
+    "Les statuts à jour, sur le vote et la convocation.",
+    "La convocation de l'usufruitier et du nu-propriétaire."
+   ],
+   "conduite": "Convoquer les deux. Attribuer chaque voix selon l'objet de la résolution : usufruitier pour l'affectation des bénéfices, nu-propriétaire pour le reste, sauf clause ou convention contraire. Si la demande fait voter ou payer une autre personne, le signaler avant de rédiger le procès-verbal.",
+   "doute": "Si les statuts ou l'acte de donation manquent, les voix restent à qualifier et sont laissées en blanc. Le sort des réserves distribuées est distinct de celui du bénéfice de l'exercice : jurisprudence à vérifier.",
+   "version": "LEGIARTI000038799283",
+   "valide": null
   }
  ]
 }
