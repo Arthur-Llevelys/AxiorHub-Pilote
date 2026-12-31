@@ -54,6 +54,10 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
   Le téléchargement fait 1,3 Go ; il faut 12 Go libres pendant l'installation. La mise à jour se fait ensuite chaque semaine, et la recherche marche sans Internet.
 - **Sans texte lu, plus de règle ni de date limite.** L'IA dit ce que montrent vos pièces et ce qui reste à vérifier. Avant, elle répondait de mémoire avec un avertissement.
 - **L'article est nommé dans la réponse** : la discussion affichait parfois un repère interne, comme « (L1) ». Elle écrit maintenant l'article et son code, ou le titre de la pièce.
+- **La réponse demandée est bien une lettre** : « Me X propose une transaction, rédige-lui la réponse » préparait parfois la transaction elle-même. AxiorHub prépare maintenant la lettre de réponse.
+- **Le message de la personne avec qui l'accord est trouvé n'est plus pris pour une confidence** : « On s'est mis d'accord avec X, rédige le protocole ». La somme et les conditions que X a écrites arrivent dans le protocole ; les notes du cabinet restent réservées.
+- **Rendez-vous proposés par courriel** : une date déjà passée n'est plus jamais offerte au client ; elle reste quand la lettre ne fait que la rappeler.
+- **Coût saisi dans la première heure du mois** : il est rangé dans le bon mois. Entre minuit et une heure, il partait dans le mois précédent.
 - **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
 - **Le bon article, mais le mauvais point de départ** : si la phrase fait courir un délai d'un autre événement que le texte, elle est à relire.
 - **Les textes sont choisis selon la matière du dossier** (licenciement, bail, marque, divorce, caution…), et plus seulement selon le type d'écrit.

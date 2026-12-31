@@ -28,6 +28,15 @@ class Confidentielle(unittest.TestCase):
         recu = {'titre': 'Courriel - 3 mars 2026', 'texte': 'De : Paul Verdier <p@x.test>\nÀ : cabinet@avocat.test\n\nMaître,\n\nJe paierai en mai.'}
         self.assertFalse(S.confiee(recu, 'Réponds à M. Verdier que sa proposition est refusée.'))
 
+    def test_accord_trouve_avec_l_auteur(self):
+        """« On s'est mis d'accord avec X » : le message de X vient d'en face ; sa somme convenue doit arriver au rédacteur."""
+        m = {'titre': 'Accord résumé', 'texte': "De : Lise Ardoin <lise@ardoin.test>\nÀ : cabinet@avocat-dossier.test\n\nMaître,\n\nJ'accepte 5 200 euros pour solde de tout compte."}
+        for q in ("On s'est mis d'accord avec la photographe Lise Ardoin. Rédige le protocole pour l'auberge.", 'Rédige la transaction avec Mme Ardoin.'):
+            self.assertFalse(S.confiee(m, q), q)
+            self.assertFalse(N.phrases([m], q), q)
+        for q in ('Prépare le protocole pour Mme Ardoin.', "Rédige l'accord avec la SAS pour ma cliente Mme Ardoin.", "On est d'accord avec ma cliente Mme Ardoin, écris à la SAS."):
+            self.assertTrue(S.confiee(m, q), q)
+
     def test_le_courriel_du_client_est_trie_avant_la_redaction(self):
         self.assertTrue(N.concerne(ASSIGNER, DOSSIER))
         liste = N.phrases(DOSSIER, ASSIGNER)

@@ -32,6 +32,8 @@ def confiee(piece, consigne=''):
     if not (_ENTETE_A.search(tete) or _SALUT.search(tete)) or _VENU_D_AILLEURS.search(titre) or re.search(r"\bvotre cliente?\b|\bcher confr[èe]re\b", texte, re.I):
         return False
     nom = _expediteur(piece)
+    if nom and re.search(r"\b(?:accord|entendus?|entendues?|protocole|transaction|transig\w+|n[ée]goci\w+) avec\b(?:(?!\bpour\b|\bclient)[^.;\n]){0,60}\b%s\b" % re.escape(nom), str(consigne), re.I):      # « On s'est mis d'accord avec X » : X est en face, son message n'est pas une confidence
+        return False
     return not (nom and re.search(r"\b(?:contre|adverse|r[ée]pon\w+ [àa]|[ée]cri\w* [àa]|lettre [àa]|courriel [àa]|courrier [àa])\b(?:(?!\bpour\b)[^;\n]){0,40}\b%s\b" % re.escape(nom), str(consigne), re.I))
 
 

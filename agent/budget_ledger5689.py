@@ -192,6 +192,12 @@ def _mois(moment=None):
     return (moment or _maintenant()).strftime('%Y-%m')
 
 
+def _mois_cabinet(desk):
+    """Mois en cours à l'heure du cabinet, celui que montre le bilan. 5.6.135 : le 1er du mois à 0 h 30, une saisie allait encore au mois précédent (heure universelle) et n'était plus visible."""
+    from .consommation56109 import periode
+    return str(periode(desk)['debut'])[:7]
+
+
 def _fin_mois(mois):
     annee, numero = int(mois[:4]), int(mois[5:7])
     return '%04d-%02d-01' % (annee + (numero == 12), 1 if numero == 12 else numero + 1)
@@ -860,7 +866,7 @@ def ajouter_credit(desk, data, acteur):
     nature = data.get('nature')
     if nature not in ('credit', 'remise'):
         raise Stop('nature_credit_invalide')
-    mois = str(data.get('mois') or _mois())[:7]
+    mois = str(data.get('mois') or _mois_cabinet(desk))[:7]
     ident = uuid.uuid4().hex
     db = connect(desk.c['state_dir'])
     try:
@@ -883,7 +889,7 @@ def saisir_cout(desk, data, acteur):
     montant = None if statut == 'inconnu' or brut in (None, '') else micro(brut)
     if montant is None:
         statut = 'inconnu'
-    mois = str(data.get('mois') or _mois())[:7]
+    mois = str(data.get('mois') or _mois_cabinet(desk))[:7]
     # 5.6.109 (F18) : la devise est celle de la saisie, dite en trois lettres ; elle est conservée et affichée telle quelle. Un montant en
     # euros n'est jamais additionné aux dollars : aucune conversion sans taux, date et source explicites.
     devise = str(data.get('devise') or 'USD').strip().upper()
@@ -917,9 +923,7 @@ def _appels_locaux(desk, mois):
 def bilan_mensuel(desk, mois=None):
     """Bilan par catégorie. Une catégorie non renseignée reste « inconnue » : le total n'est alors jamais présenté comme complet.
     Ce bilan ne crée ni temps, ni diligence, ni ligne de facture : l'activité de l'IA n'est pas convertie en temps facturable."""
-    if not mois:                                           # mois en cours du cabinet (son fuseau), pas le mois UTC du serveur
-        from .consommation56109 import periode
-        mois = periode(desk)['debut']
+    mois = mois or _mois_cabinet(desk)                      # mois en cours du cabinet (son fuseau), pas le mois UTC du serveur
     mois = str(mois)[:7]
     debut, fin = _fenetre_mois(desk, mois)
     db = connect(desk.c['state_dir'])

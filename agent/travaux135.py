@@ -24,6 +24,9 @@ _REPONSE = r"\brepon\w+ (?:a|au|aux) (?:(?:la|l.|le|les|leur|leurs|sa|ses|son|ce
 _REPONSE_ACTE, _REPONSE_LETTRE = re.compile(_REPONSE % 'assignations?|conclusions|ecritures'), re.compile(_REPONSE % 'mises? en demeure|requetes?|statuts|contrats?|protocoles?|relances?|courriels?|lettres?')
 _VALANT = re.compile(r"\A[^.;:?!\n]{0,12}\b(?:de|d.|valant|portant)\s*(?:mise en demeure|relance|sommation|recouvrement)\b")
 _ELIDE = re.compile(r"[’']")
+# « Me X propose une transaction. Rédige-lui la réponse » : c'est l'autre qui propose, et c'est une lettre qu'on demande
+_AUTRE_PROPOSE = re.compile(r"(?<=\w) (?<!\bet )(?<!\bpuis )(?<!\bdonc )(?<!\balors )(?<!\bensuite )(?<!\bclient )(?<!\bcliente )(?<!\bon )(?:me |m.|nous |lui |leur )?(?:propose|proposent|a propose|ont propose)\b(?=(?: (?:a|pour|de)\b[^.;:?!\n]{0,40})? (?:une?|la|le|un projet de)\b)")
+_REPONSE_DEMANDEE = re.compile(r"\b(?:redige|prepare|ecris|redigez|preparez|ecrivez)(?:[- ](?:lui|leur|moi))? (?:la|une|ma|notre|sa) reponse\b(?! (?:a|au|aux) )")
 
 
 def _charger():
@@ -114,6 +117,7 @@ _ENTETE = re.compile(r'\W*(?:(?:une?|le|la) )?(?:(?:projet|brouillon|ebauche) (?
 def reconnaitre(question):
     """La fiche du travail demandé, ou None. Le document le plus proche du verbe l'emporte : « résume l'assignation » est une synthèse, « rédige l'assignation » une assignation."""
     q = _ELIDE.sub(' ', _plat(str(question or '')))
+    q = _REPONSE_DEMANDEE.sub(' ecris une lettre ', _AUTRE_PROPOSE.sub(' ', q))
     nue = _REPONSE_LETTRE.sub(' ecris une lettre ', _REPONSE_ACTE.sub(' redige des conclusions ', q))      # répondre à une mise en demeure n'est pas en rédiger une
     trouves = []
     for rang, f in enumerate(TRAVAUX + SOCLE):

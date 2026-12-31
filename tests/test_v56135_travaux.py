@@ -226,6 +226,12 @@ class Trames(unittest.TestCase):
         self.assertNotIn('REQUÊTE À', debut('Rédige la mise en demeure avant la requête en injonction de payer'))
         self.assertEqual(T.reconnaitre('Explique à mon client la signification du jugement par courriel')['id'], 'correspondance')
         self.assertIsNone(T.reconnaitre('Explique-moi la signification du jugement'))
+
+    def test_l_autre_propose_un_acte_on_demande_une_lettre(self):
+        for q, quoi in (("Me Vaudois propose une transaction pour ma cliente. Rédige-lui la réponse d'acceptation.", 'correspondance'), ('La société nous propose un protocole. Prépare la réponse.', 'correspondance'),
+                        ('Me Vaudois propose une transaction : rédige le protocole.', 'protocole'), ('Propose une transaction à la partie adverse.', 'protocole'), ('Rédige la réponse aux conclusions adverses.', 'conclusions'),
+                        ('Le bailleur propose un avenant. Rédige l’avenant.', 'redaction_contrat'), ('Mon client propose un contrat de prestation, rédige-le.', 'redaction_contrat')):
+            self.assertEqual((T.reconnaitre(q) or {}).get('id'), quoi, q)
         c = T.fiche('correspondance')
         self.assertTrue(T.trame(c, 'Écris une lettre officielle à mon confrère', '').startswith('OFFICIELLE'))
         self.assertIn('Mon Cher Confrère', T.trame(c, 'Réponds à l’avocat adverse', ''))

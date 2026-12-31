@@ -212,6 +212,14 @@ class Texte(unittest.TestCase):
         out, remarques = C.corriger(corps, self.ETAT, '', MERCREDI, PARIS)
         self.assertEqual((out, remarques), (corps, []))
 
+    def test_date_deja_passee_jamais_offerte(self):
+        """Une date d'hier offerte pour un rendez-vous est inventée ; la même date rappelée comme un fait reste."""
+        debut = 'Bonjour,\n\nJe vous propose mardi 8 décembre à 10 h ou mercredi 9 décembre à 9 h.\n\n'
+        for offre in ('Je pourrais aussi vous recevoir le 1er décembre à 18 h.', 'Le 1er décembre à 18 h vous conviendrait ?'):
+            self.assertNotIn('1er décembre', self.corr(debut + offre + '\n\nBien à vous,'), offre)
+        for rappel in ('Suite à votre appel du 1er décembre à 18 h, je reste à votre disposition.', 'Notre rendez-vous du 1er décembre à 18 h a été utile.', 'Votre courriel du 1er décembre à 18 h est bien reçu, je vous propose un point.'):
+            self.assertIn('1er décembre à 18 h', self.corr(debut + rappel + '\n\nBien à vous,'), rappel)
+
     def test_liste_ajoutee_si_absente(self):
         out = self.corr('Bonjour,\n\nJe reviens vers vous rapidement.\n\nBien à vous,')
         self.assertIn('- mardi 8 décembre à 10 h', out)
