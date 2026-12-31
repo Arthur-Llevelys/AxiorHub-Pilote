@@ -17,11 +17,11 @@
     "La somme réclamée est le prix d'un bien ou d'un service fourni par ce professionnel à ce consommateur."
    ],
    "exceptions": [
-    "Le débiteur a contracté pour son activité professionnelle, ou c'est une société : la prescription de droit commun de cinq ans s'applique (article 2224 du Code civil, article L. 110-4 du Code de commerce).",
+    "Le débiteur a contracté pour son activité professionnelle, ou c'est une société : le délai de deux ans est écarté. Vérifier alors s'il existe une prescription spéciale plus courte ; à défaut, cinq ans (article 2224 du Code civil, article L. 110-4 du Code de commerce).",
     "Loyers et charges d'un bail d'habitation soumis à la loi du 6 juillet 1989 : trois ans (article 7-1 de cette loi), même si le bailleur est un professionnel.",
     "Crédit à la consommation : délai de forclusion de deux ans, avec un point de départ propre (article R. 312-35 du Code de la consommation).",
     "L'action du consommateur contre le professionnel n'est pas soumise à ce délai de deux ans.",
-    "La créance est constatée par un titre exécutoire : c'est le délai d'exécution du titre qui compte."
+    "La créance est constatée par un titre exécutoire : le délai de dix ans de l'article L. 111-4 du code des procédures civiles d'exécution ne vaut que pour les titres des 1° à 3° de l'article L. 111-3 (décisions de justice, sentences et actes étrangers exécutoires, procès-verbaux de conciliation signés par le juge). Pour un acte notarié ou un autre titre, revenir à la prescription de la créance."
    ],
    "regle": "L'action des professionnels, pour les biens ou les services qu'ils fournissent aux consommateurs, se prescrit par deux ans. Le contrat ne peut ni modifier cette durée, ni ajouter de cause de suspension ou d'interruption.",
    "articles": [
@@ -40,9 +40,17 @@
     [
      "Code civil",
      "2241"
+    ],
+    [
+     "Code civil",
+     "2224"
+    ],
+    [
+     "Code des procédures civiles d'exécution",
+     "L111-4"
     ]
    ],
-   "conduite": "Calculer le délai facture par facture ou échéance par échéance, à partir de la date où le professionnel pouvait agir, et écrire la date limite. Relever chaque acte interruptif daté (demande en justice, reconnaissance de dette, paiement partiel valant reconnaissance, mesure d'exécution). Si le délai est expiré, le dire à l'avocat avant toute mise en demeure ou assignation ; s'il est proche, proposer d'agir en justice tout de suite. Le point de départ exact (exécution de la prestation, exigibilité, facture) relève de la jurisprudence, à vérifier.",
+   "conduite": "Calculer le délai facture par facture ou échéance par échéance, à partir de la date où le professionnel pouvait agir, et écrire la date limite. Relever chaque acte interruptif daté (demande en justice, reconnaissance de dette, paiement partiel valant reconnaissance, mesure d'exécution). Si le délai est expiré, le dire à l'avocat avant toute mise en demeure ou assignation ; s'il est proche, proposer d'agir en justice tout de suite. Travaux et services : le délai part du jour où le professionnel a connu les faits lui permettant d'agir, c'est-à-dire, sauf contrat ou loi contraire, l'achèvement des travaux ou l'exécution des prestations, et non la date de facture qu'il a choisie (1re chambre civile, 19 mai 2021, n° 20-12.520 ; 3e chambre civile, 1er mars 2023, n° 21-23.176). Pour une action engagée sous l'ancienne jurisprudence, qui retenait la facture, l'arrêt de 2021 réserve l'accès au juge : à qualifier. Vente d'un bien : relever livraison et exigibilité, point de départ à qualifier. Une date limite de précaution peut être donnée si elle est nommée ainsi.",
    "doute": "Demander en quelle qualité le débiteur a contracté (usage privé ou professionnel), la date de fin de la prestation ou de la livraison, la date d'exigibilité, et tout paiement ou écrit du débiteur depuis cette date.",
    "contredit": "prescription (de |par )?(cinq|5) ans|quinquennal|(cinq|5) ans pour (agir|assigner|reclamer)",
    "verifier": [
@@ -133,11 +141,11 @@
    ],
    "exceptions": [
     "Le débiteur a reconnu la dette, même par un écrit ou un comportement non équivoque : la prescription est interrompue (article 2240 du Code civil).",
-    "Assurance : la lettre recommandée avec avis de réception peut interrompre l'action en paiement de la prime ou en règlement de l'indemnité (article L. 114-2 du Code des assurances).",
+    "Assurance : la lettre recommandée, ou l'envoi recommandé électronique, avec accusé de réception, interrompt la prescription dans deux cas : de l'assureur à l'assuré pour le paiement de la prime, de l'assuré à l'assureur pour le règlement de l'indemnité ; la désignation d'experts après un sinistre l'interrompt aussi (article L. 114-2 du Code des assurances).",
     "Contrat ajoutant une cause d'interruption : possible par accord des parties, mais pas avec un consommateur (articles 2254 du Code civil et L. 218-1 du Code de la consommation), ni pour les loyers et sommes périodiques.",
-    "Accord des parties pour une médiation ou une conciliation après la naissance du litige : la prescription est suspendue (article 2238 du Code civil).",
+    "Médiation ou conciliation après la naissance du litige : la prescription est suspendue à compter de l'accord écrit ou, à défaut, de la première réunion ; elle recommence à courir, pour six mois au moins, quand une partie ou le tiers déclare que la tentative est terminée (article 2238 du Code civil).",
     "Demande en justice dirigée contre une autre personne ou portant sur une autre créance : effet interruptif limité, jurisprudence à vérifier.",
-    "Saisie annulée ou caduque : son effet interruptif est à vérifier. Ne pas confondre avec la mainlevée fondée sur L512-1 du Code des procédures civiles d’exécution : elle n’a pas d’effet rétroactif et la mesure conserve son effet interruptif."
+    "Une autorisation de saisie n'est pas une saisie : seule la mesure pratiquée interrompt. Saisie annulée ou caduque : son effet interruptif est à vérifier. Ne pas confondre avec la mainlevée fondée sur L512-1 du Code des procédures civiles d’exécution : elle n’a pas d’effet rétroactif et la mesure conserve son effet interruptif (2e chambre civile, 17 mai 2023, n° 21-11.987)."
    ],
    "regle": "La prescription est interrompue par la reconnaissance du droit par le débiteur, par la demande en justice, même en référé ou devant un juge incompétent, et par une mesure conservatoire ou un acte d'exécution forcée. La mise en demeure ne figure pas parmi ces causes.",
    "articles": [
@@ -156,15 +164,27 @@
     [
      "Code civil",
      "2254"
+    ],
+    [
+     "Code civil",
+     "2243"
+    ],
+    [
+     "Code civil",
+     "2238"
+    ],
+    [
+     "Code des assurances",
+     "L114-2"
     ]
    ],
-   "conduite": "Ne pas écrire que la mise en demeure interrompt le délai. Calculer la date limite et proposer l'acte qui interrompt vraiment : assignation, référé, mesure conservatoire effectivement pratiquée conformément au Code des procédures civiles d’exécution, ou reconnaissance de dette datée et signée. Rappeler que l'interruption est non avenue en cas de désistement, de péremption ou de rejet définitif (article 2243 du Code civil). L'effet d'une requête en injonction de payer avant sa signification relève de la jurisprudence, à vérifier.",
+   "conduite": "Ne pas écrire que la mise en demeure interrompt le délai. Calculer la date limite et proposer l'acte qui interrompt vraiment : assignation, référé, mesure conservatoire effectivement pratiquée conformément au Code des procédures civiles d’exécution, ou reconnaissance de dette datée et signée. Rappeler que l'interruption est non avenue en cas de désistement, de péremption ou de rejet définitif (article 2243 du Code civil). Injonction de payer : c'est la signification de l'ordonnance au débiteur qui a été jugée interruptive (1re chambre civile, 10 juillet 1990, n° 89-13.345) ; ne pas compter sur la seule requête. Cet effet disparaît si l'instance sur opposition s'éteint faute pour le créancier d'avoir constitué avocat à temps (2e chambre civile, 19 novembre 2020, n° 19-20.238). Acte de saisine annulé pour vice de procédure : l'interruption demeure (article 2241 du Code civil).",
    "doute": "Demander la date d'exigibilité, la liste datée des démarches déjà faites, et si le débiteur a payé un acompte ou écrit qu'il devait la somme.",
    "contredit": "(mise en demeure|relance|lettre|courrier|recommande\\w*|factur\\w*|courriel|mail)[^.]{0,80}(interromp\\w*|interrupt\\w*|repartir (le delai|a zero)|arreter (le delai|la prescription)|gagner du temps)|(interromp\\w*|interrupt\\w*|arreter la prescription)[^.]{0,80}(mise en demeure|relance|lettre|courrier|recommande\\w*)",
    "bloque": true,
    "verifier": [
     "L'écrit de reconnaissance désigne la dette, est daté et émane du débiteur lui-même.",
-    "L'instance invoquée n'a fini ni par un désistement, ni par une péremption, ni par un rejet.",
+    "L'instance invoquée ne s'est terminée ni par un désistement, ni par une péremption, ni par un rejet définitif de la demande.",
     "Le procès-verbal de saisie est au dossier et vise le bon débiteur."
    ],
    "fiches": [
@@ -485,9 +505,11 @@
    "exceptions": [
     "Le mot « caution » désigne un dépôt de garantie versé par un locataire : ce n'est pas un cautionnement.",
     "Cautionnement donné par une personne morale : pas de mention obligatoire à peine de nullité.",
-    "Cautionnement conclu avant le 1er janvier 2022 : loi ancienne, sauf les informations des articles 2302 à 2304 qui s'appliquent aussi aux contrats antérieurs (article 37 de l'ordonnance n° 2021-1192 du 15 septembre 2021)."
+    "Cautionnement conclu avant le 1er janvier 2022 : pour la forme et la proportion, loi en vigueur à la date de l'acte. Disproportion : le créancier professionnel ne peut pas se prévaloir de l'acte, sauf si le patrimoine de la caution lui permet de payer quand elle est appelée (ancien article L. 332-1 du Code de la consommation).",
+    "Informations des articles 2302 à 2304 : elles s'appliquent depuis le 1er janvier 2022, même aux contrats antérieurs (article 37 de l'ordonnance n° 2021-1192 du 15 septembre 2021). Un manquement antérieur à cette date se juge selon les textes d'alors.",
+    "Mention qui ne reconnaît pas la perte des bénéfices de discussion ou de division : la caution conserve ces bénéfices ; l'acte n'est pas nul pour ce seul motif."
    ],
-   "regle": "À peine de nullité, la caution personne physique appose elle-même la mention par laquelle elle s'engage à payer au créancier ce que lui doit le débiteur en cas de défaillance, dans la limite d'un montant en principal et accessoires exprimé en toutes lettres et en chiffres. Envers un créancier professionnel, un engagement manifestement disproportionné aux revenus et au patrimoine de la caution lors de sa conclusion est réduit. Pour un cautionnement conclu avant 2022, la sanction est autre : le créancier professionnel ne peut pas s'en prévaloir, sauf si le patrimoine de la caution lui permet de payer au moment où elle est appelée (ancien article L. 332-1 du Code de la consommation). Le créancier qui n'informe pas la caution chaque année avant le 31 mars, ou dès le premier incident non régularisé, perd les intérêts et pénalités de la période.",
+   "regle": "À peine de nullité, la caution personne physique appose elle-même la mention par laquelle elle s'engage à payer au créancier ce que lui doit le débiteur en cas de défaillance, dans la limite d'un montant en principal et accessoires exprimé en toutes lettres et en chiffres ; en cas de différence, la somme en lettres l'emporte. Si l'engagement manifestement disproportionné aux revenus et au patrimoine de la caution a été pris envers un créancier professionnel, il est réduit au montant auquel elle pouvait s'engager à la date de sa conclusion. Le créancier professionnel informe la caution chaque année avant le 31 mars, et dès le premier incident de paiement non régularisé dans le mois de l'exigibilité ; à défaut, il perd la garantie des intérêts et pénalités de la période sans information, et les paiements du débiteur pendant cette période sont imputés en priorité sur le principal.",
    "articles": [
     [
      "Code civil",
@@ -506,7 +528,7 @@
      "2303"
     ]
    ],
-   "conduite": "En rédaction : laisser un espace pour la mention apposée par la caution elle-même, avec montant en lettres et en chiffres, et la renonciation expresse aux bénéfices de discussion et de division si l'engagement est solidaire ; ne pas préremplir la mention à sa place. En recouvrement ou en défense : lire l'acte, contrôler la date, la mention, le montant plafond, les lettres annuelles et la situation patrimoniale au jour de la signature. Répondre acte par acte, chacun selon la loi de sa date ; pour un acte antérieur à 2022, examiner aussi le patrimoine actuel de la caution.",
+   "conduite": "En rédaction : laisser un espace pour la mention apposée par la caution elle-même, avec montant en lettres et en chiffres, et la renonciation expresse aux bénéfices de discussion et de division si l'engagement est solidaire ; ne pas préremplir la mention à sa place. En recouvrement ou en défense, traiter séparément nullité de la mention, réduction ou inopposabilité pour disproportion, et déchéance des intérêts : lire l'acte, contrôler la date, la mention, le montant plafond, les lettres annuelles et la situation patrimoniale au jour de la signature. Pour la déchéance, écrire les périodes : de la précédente information à la suivante pour l'information annuelle, de l'incident à l'information pour l'incident de paiement. Répondre acte par acte, chacun selon la loi de sa date ; pour un acte antérieur à 2022, examiner aussi le patrimoine actuel de la caution.",
    "doute": "Demander l'acte de cautionnement complet, sa date, la fiche de revenus et de patrimoine remise au créancier et les lettres d'information annuelle.",
    "avec": 2,
    "version": "LEGIARTI000044071230",
@@ -943,11 +965,11 @@
     "Une juridiction doit être saisie ou l'a été."
    ],
    "exceptions": [
-    "Fixation du prix du bail révisé ou renouvelé : président du tribunal judiciaire, sur mémoire.",
-    "Locataire en procédure collective devant un tribunal des activités économiques : ce tribunal connaît des contestations du bail nées de la procédure et suffisamment connexes (article 26 de la loi n° 2023-1059 du 20 novembre 2023).",
+    "Fixation du prix du bail révisé ou renouvelé, demandée seule : président du tribunal judiciaire, sur mémoire.",
+    "Locataire en procédure collective devant un tribunal des activités économiques : ce tribunal connaît des contestations du bail nées de la procédure et suffisamment connexes, sans préjudice des pouvoirs attribués en premier ressort au juge-commissaire (article 26 de la loi n° 2023-1059 du 20 novembre 2023).",
     "Location de matériel ou location-gérance du fonds : ce n'est pas un bail commercial."
    ],
-   "regle": "Le tribunal judiciaire a compétence exclusive pour les baux commerciaux, sauf les contestations sur la fixation du prix du bail révisé ou renouvelé, portées devant son président. La juridiction territorialement compétente est celle du lieu de la situation de l'immeuble.",
+   "regle": "Le tribunal judiciaire a compétence exclusive pour les baux commerciaux. Les contestations relatives à la fixation du prix du bail révisé ou renouvelé relèvent du président du tribunal judiciaire statuant sur mémoire ; le tribunal judiciaire saisi des autres contestations peut toutefois se prononcer accessoirement sur ces demandes de fixation. La juridiction territorialement compétente est celle du lieu de la situation de l'immeuble.",
    "articles": [
     [
      "Code de commerce",
@@ -966,7 +988,7 @@
      "761"
     ]
    ],
-   "conduite": "Refuser l'assignation devant le tribunal de commerce, même entre deux sociétés commerciales, et proposer le tribunal judiciaire du lieu des locaux ; en référé, son président. Vérifier si un tribunal judiciaire a été spécialement désigné dans le département pour ces litiges. La compétence étant exclusive, l'avocat est obligatoire quel que soit le montant. Ne pas écarter cette compétence exclusive au seul motif que la demande porte uniquement sur des loyers.",
+   "conduite": "Hors l'exception expérimentale relative au tribunal des activités économiques, refuser l'assignation devant le tribunal de commerce, même entre deux sociétés commerciales, et proposer le tribunal judiciaire du lieu des locaux ; en référé, son président. Vérifier si un tribunal judiciaire a été spécialement désigné dans le département pour ces litiges. Devant le tribunal judiciaire, la compétence étant exclusive, l'avocat est obligatoire quel que soit le montant. Ne pas écarter cette compétence exclusive au seul motif que la demande porte uniquement sur des loyers.",
    "doute": "Demander le bail, l'adresse des locaux et la nature exacte de la demande (loyers, résiliation, renouvellement, prix).",
    "contredit": "tribunal de commerce|tribunal des activites economiques|\\btae\\b|juges? consulaires?|president du tribunal de commerce",
    "bloque": true,
@@ -1091,18 +1113,18 @@
    ],
    "conditions": [
     "La demande est portée devant le tribunal judiciaire.",
-    "Elle tend au paiement d'une somme n'excédant pas 5 000 euros, ou concerne un bornage, une distance de plantation, une servitude visée par le texte ou un trouble anormal de voisinage.",
-    "Aucune tentative de conciliation, de médiation ou de procédure participative n'est justifiée aux pièces."
+    "Elle tend au paiement d'une somme n'excédant pas 5 000 euros, ou porte sur l'une des actions énumérées par les articles R. 211-3-4 et R. 211-3-8 du code de l'organisation judiciaire (bornage, distance des plantations et élagage, constructions de l'article 674 du Code civil, curage de fossés et canaux, certaines servitudes), ou sur un trouble anormal de voisinage.",
+    "Aucune tentative de conciliation, de médiation ou de procédure participative n'a eu lieu ; si les pièces n'en parlent pas, ce point est à qualifier."
    ],
    "exceptions": [
     "Une partie demande l'homologation d'un accord.",
     "Un recours préalable obligatoire est imposé, ou le juge doit lui-même tenter une conciliation préalable.",
-    "Motif légitime : urgence manifeste, circonstances rendant la tentative impossible ou exigeant une décision non contradictoire, ou premier rendez-vous de conciliation à plus de trois mois ; il faut en justifier.",
+    "Motif légitime : urgence manifeste, circonstances rendant la tentative impossible ou exigeant une décision non contradictoire, ou indisponibilité de conciliateurs repoussant la première réunion à plus de trois mois après la saisine du conciliateur ; le demandeur justifie de cette saisine et de ses suites.",
     "Le créancier a vainement engagé la procédure simplifiée de recouvrement des petites créances.",
     "Le texte figure parmi les dispositions propres au tribunal judiciaire : il ne vise pas le tribunal de commerce ni le conseil de prud'hommes.",
-    "Demande portée devant le juge aux affaires familiales (résidence des enfants, droit de visite, contribution à leur entretien) : ne pas opposer ce texte à notre cliente ou client sans décision qui l'applique ; portée à vérifier par l'avocat."
+    "Demande familiale, référé, injonction de payer : la soumission à ce préalable est à qualifier par l'avocat selon l'objet, le montant et la procédure. Ne conclure ni à l'irrecevabilité ni à la dispense, que ce soit pour notre client ou contre lui."
    ],
-   "regle": "À peine d'irrecevabilité que le juge peut prononcer d'office, la demande en justice doit être précédée d'une tentative de conciliation par un conciliateur de justice, de médiation ou de procédure participative, lorsqu'elle tend au paiement d'une somme n'excédant pas 5 000 euros ou concerne certains litiges de bornage, de plantations, de servitudes ou un trouble anormal de voisinage.",
+   "regle": "À peine d'irrecevabilité que le juge peut prononcer d'office, la demande en justice doit être précédée d'une tentative de conciliation par un conciliateur de justice, de médiation ou de procédure participative, lorsqu'elle tend au paiement d'une somme n'excédant pas 5 000 euros ou est relative à l'une des actions énumérées par les articles R. 211-3-4 et R. 211-3-8 du code de l'organisation judiciaire ou à un trouble anormal de voisinage.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1121,8 +1143,8 @@
      "R211-3-8"
     ]
    ],
-   "conduite": "Avant l'assignation, organiser et prouver la tentative (saisine du conciliateur, convocation, constat d'échec) ou écrire le motif de dispense avec sa pièce. Une simple mise en demeure ou lettre du client ne suffit pas. Mentionner les diligences dans l'acte, à peine de nullité. Ne pas compter sur une régularisation en cours d'instance, jurisprudence à vérifier. La soumission du référé et de l'injonction de payer à ce préalable relève aussi de la jurisprudence, à vérifier.",
-   "doute": "Demander si un conciliateur ou un médiateur a été saisi, à quelle date, avec quelle suite, et le montant exact des demandes hors frais.",
+   "conduite": "Classer d'abord l'objet de la demande, son montant et la procédure. Avant l'assignation, organiser et prouver la tentative (saisine du conciliateur, convocation, constat d'échec) ou écrire le motif de dispense avec sa pièce. Une simple mise en demeure ou lettre du client ne suffit pas. Distinguer deux sanctions : le défaut de tentative rend la demande irrecevable (article 750-1) ; l'absence, dans l'acte, des diligences entreprises ou de la dispense est une cause de nullité (article 54). En référé, la tentative n'est pas exclue par principe ; son absence peut être justifiée par un motif légitime (2e chambre civile, 14 avril 2022, n° 20-22.886). Ne pas compter sur une régularisation en cours d'instance : effet à qualifier.",
+   "doute": "Demander si un conciliateur ou un médiateur a été saisi, à quelle date, avec quelle suite, et le montant exact des demandes hors frais. Une pièce manquante ne prouve ni l'absence de tentative ni l'absence de dispense : poser la question.",
    "bloque": true,
    "verifier": [
     "Le constat d'échec de la tentative amiable est au dossier.",
@@ -1133,8 +1155,7 @@
     "J12"
    ],
    "version": "LEGIARTI000047539064",
-   "valide": null,
-   "sauf": "affaires familiales|pension alimentaire|droit de visite|residence (?:habituelle )?(?:des|de l|du) (?:\\w+ )?(?:enfants?|mineurs?)"
+   "valide": null
   },
   {
    "id": "PRO-11",
@@ -1309,12 +1330,13 @@
     "Des conclusions restent à remettre, ou leur date de remise est à contrôler."
    ],
    "exceptions": [
-    "Affaire fixée à bref délai, notamment appel de référé ou de procédure accélérée au fond : deux mois, à compter de l'avis de fixation pour l'appelant et de la notification des conclusions de l'appelant pour l'intimé.",
+    "Affaire fixée à bref délai (article 906-2) : deux mois. Appelant : à compter de la réception de l'avis de fixation. Intimé : à compter de la notification des conclusions de l'appelant. Intimé à un appel incident ou provoqué : à compter de la notification de cet appel. Intervenant forcé : à compter de la notification de la demande d'intervention. Intervenant volontaire : à compter de son intervention.",
+    "Circuit ordinaire, autres parties (article 910) : intimé à un appel incident ou provoqué, intervenant forcé et intervenant volontaire disposent de trois mois, chacun à compter de son propre point de départ.",
     "Délai allongé ou réduit par le magistrat.",
     "Force majeure : circonstance non imputable à la partie et insurmontable.",
     "Procédure sans représentation obligatoire ou à jour fixe : règles propres."
    ],
-   "regle": "L'appelant remet ses conclusions au greffe dans les trois mois de la déclaration d'appel, à peine de caducité relevée d'office. L'intimé dispose, à peine d'irrecevabilité, de trois mois à compter de la notification de ces conclusions pour conclure et former appel incident. Les conclusions sont notifiées aux avocats dans le même délai et signifiées dans le mois suivant aux parties qui n'ont pas constitué avocat.",
+   "regle": "L'appelant remet ses conclusions au greffe dans les trois mois de la déclaration d'appel, à peine de caducité relevée d'office. L'intimé dispose, à peine d'irrecevabilité, de trois mois à compter de la notification de ces conclusions pour conclure et former appel incident. Les conclusions sont notifiées aux avocats dans le même délai et signifiées aux parties qui n'ont pas constitué avocat au plus tard dans le mois suivant l'expiration de ce délai, et non suivant leur dépôt.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1331,12 +1353,22 @@
     [
      "Code de procédure civile",
      "911"
+    ],
+    [
+     "Code de procédure civile",
+     "910"
     ]
    ],
-   "conduite": "Écrire un calendrier : date de la déclaration d'appel ou de l'avis de fixation, date limite de remise au greffe, date limite de notification ou de signification. Pour l'intimé, rappeler que l'appel incident doit être formé dans ce même délai. Vérifier aussi la signification de la déclaration d'appel à l'intimé défaillant (articles 902 et 906-1).",
-   "doute": "Demander la déclaration d'appel avec sa date, l'avis d'orientation ou de fixation, et la date de notification des conclusions adverses. Le texte applicable dépend de la date d'introduction de l'appel (réforme en vigueur au 1er septembre 2024).",
+   "conduite": "Écrire un calendrier par partie : qualité de la partie, événement qui fait partir son délai, date de cet événement et à qui l'acte a été notifié, date limite de remise au greffe, date limite de notification ou de signification. Si l'adversaire constitue avocat avant la signification, notifier à cet avocat. Pour l'intimé, rappeler que l'appel incident doit être formé dans son délai. Vérifier aussi la signification de la déclaration d'appel à l'intimé défaillant (articles 902 et 906-1). Relever toute décision du magistrat qui allonge ou réduit un délai. Ne pas donner de date définitive tant qu'un de ces éléments manque ; les autres événements qui peuvent modifier le calendrier restent à vérifier par l'avocat.",
+   "doute": "Demander la déclaration d'appel avec sa date, l'avis d'orientation ou de fixation, et la date de notification des conclusions adverses. Le texte applicable dépend de la date d'introduction de l'appel ou, après cassation, de la saisine de la cour de renvoi (réforme applicable à compter du 1er septembre 2024).",
    "version": "LEGIARTI000048869023",
-   "valide": null
+   "valide": null,
+   "verifier": [
+    "La date de la déclaration d'appel ou de la réception de l'avis de fixation.",
+    "La date et le destinataire de chaque notification.",
+    "Les constitutions d'avocat et leurs dates.",
+    "Toute décision modifiant un délai."
+   ]
   },
   {
    "id": "PRO-15",
@@ -1349,13 +1381,13 @@
    ],
    "conditions": [
     "Des conclusions écrites sont rédigées ou relues devant un tribunal ou une cour d'appel.",
-    "La procédure est écrite avec représentation obligatoire, ou les parties sont assistées par avocat."
+    "La procédure est écrite avec représentation obligatoire ; ou, à l'oral, les débats ont été renvoyés, toutes les parties comparantes sont assistées ou représentées par avocat et présentent leurs prétentions et moyens par écrit (article 446-2-1)."
    ],
    "exceptions": [
-    "Procédure orale : les prétentions présentées à l'audience comptent aussi, selon l'organisation fixée par le juge (articles 446-1 et 446-2 du Code de procédure civile).",
+    "Autre procédure orale : les prétentions et moyens présentés à l'audience comptent, avec les écritures auxquelles la partie se réfère (article 446-1 du Code de procédure civile).",
     "Moyens que le juge doit relever d'office : ils ne dispensent pas de les écrire."
    ],
-   "regle": "Les conclusions comprennent un exposé des faits et de la procédure, une discussion et un dispositif récapitulant les prétentions. Le tribunal ou la cour ne statue que sur les prétentions énoncées au dispositif, et n'examine que les moyens invoqués dans la discussion ; ce qui n'est pas repris dans les dernières conclusions est réputé abandonné. En appel, le dispositif de l'appelant demande l'annulation ou l'infirmation et énonce les chefs critiqués.",
+   "regle": "Les conclusions comprennent un exposé des faits et de la procédure, une discussion et un dispositif récapitulant les prétentions. Le tribunal ou la cour ne statue que sur les prétentions énoncées au dispositif, et n'examine que les moyens invoqués dans la discussion ; ce qui n'est pas repris dans les dernières conclusions est réputé abandonné. En appel, l'appelant indique dans le dispositif s'il demande l'annulation ou l'infirmation du jugement ; s'il conclut à l'infirmation, il énonce les chefs du dispositif du jugement critiqués.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1367,11 +1399,15 @@
     ],
     [
      "Code de procédure civile",
-     "446-2"
+     "446-2-1"
+    ],
+    [
+     "Code de procédure civile",
+     "446-1"
     ]
    ],
-   "conduite": "Contrôler que chaque demande de la discussion figure au dispositif, chiffrée, avec les intérêts, la capitalisation, les demandes subsidiaires, les dépens et l'article 700. En appel, écrire « infirmer le jugement en ce qu'il a… » en recopiant les chefs critiqués, puis les prétentions. Ne pas se contenter de « dire et juger » ou « constater » : ces formules ne sont en général pas des prétentions, jurisprudence à vérifier. Reprendre les demandes des écritures antérieures.",
-   "doute": "Demander les conclusions précédentes, le jugement attaqué et l'accord du client sur chaque demande et son montant.",
+   "conduite": "Qualifier d'abord chaque point : une prétention est ce qui est demandé au juge et figure au dispositif ; un moyen soutient une prétention et reste dans la discussion. Une limitation de responsabilité peut être un moyen au soutien du rejet ou de la réduction d'une demande : ne pas exiger qu'elle figure seule au dispositif, mais y écrire le résultat voulu (rejet, ou réduction à telle somme). Contrôler que chaque demande figure au dispositif, chiffrée, avec les intérêts, la capitalisation, les demandes subsidiaires, les dépens et l'article 700. En appel sur infirmation, écrire « infirmer le jugement en ce qu'il a… » avec les seuls chefs critiqués, puis les prétentions ; en cas d'annulation, le dire. Les formules « dire et juger » ou « constater » se jugent d'après leur contenu : si elles portent une vraie demande, la réécrire clairement ; ne pas les supprimer d'office. Reprendre les demandes et moyens des écritures antérieures.",
+   "doute": "Demander la date de l'appel ou de l'instance (rédaction applicable des articles 954 et 446-2-1), les conclusions précédentes, le jugement attaqué et l'accord du client sur chaque demande et son montant.",
    "version": "LEGIARTI000039623422",
    "valide": null
   },
@@ -1434,10 +1470,10 @@
     "Une incompétence, une nullité de forme, une litispendance, un sursis à statuer ou une irrecevabilité doit être soulevée."
    ],
    "exceptions": [
-    "Nullité pour irrégularité de fond (défaut de capacité ou de pouvoir) : elle peut être proposée en tout état de cause (article 118 du Code de procédure civile).",
+    "Nullité pour irrégularité de fond (défaut de capacité ou de pouvoir) : régime propre, elle peut être proposée en tout état de cause, sauf disposition contraire et sous réserve de dommages et intérêts en cas d'intention dilatoire (article 118 du Code de procédure civile).",
     "Fins de non-recevoir, dont la prescription et le défaut de qualité : en tout état de cause, sauf disposition contraire et sous réserve de dommages et intérêts en cas d'intention dilatoire.",
-    "Procédure orale : l'ordre s'apprécie selon les modalités fixées par le juge, jurisprudence à vérifier.",
-    "Demander la communication de pièces avant l'exception ne la rend pas irrecevable (article 74 du Code de procédure civile)."
+    "Procédure orale : l'exception peut être soulevée à l'audience avant toute référence au fond, même après des écritures sur le fond, sauf si le juge a organisé les échanges écrits avec l'accord des parties ; un simple calendrier de délais ne suffit pas (2e chambre civile, 15 janvier 2026, n° 24-15.672, sur l'article 446-2 dans sa rédaction antérieure au 1er septembre 2025).",
+    "Demander la communication de pièces avant l'exception ne la rend pas irrecevable, et la règle ne fait pas obstacle à l'application des articles 103, 111, 112 et 118 (article 74 du Code de procédure civile)."
    ],
    "regle": "Les exceptions de procédure doivent, à peine d'irrecevabilité, être soulevées simultanément et avant toute défense au fond ou fin de non-recevoir, même si la règle invoquée est d'ordre public ; l'exception d'incompétence doit être motivée et désigner la juridiction compétente. Devant le tribunal judiciaire, le juge de la mise en état désigné est seul compétent pour statuer sur les exceptions de procédure et les fins de non-recevoir, sous réserve, pour ces dernières, du renvoi à la formation de jugement dans les conditions du texte.",
    "articles": [
@@ -1456,10 +1492,18 @@
     [
      "Code de procédure civile",
      "123"
+    ],
+    [
+     "Code de procédure civile",
+     "118"
+    ],
+    [
+     "Code de procédure civile",
+     "446-2"
     ]
    ],
-   "conduite": "Placer les exceptions en tête des écritures et du dispositif, toutes ensemble, puis les fins de non-recevoir, puis le fond. En procédure écrite avec mise en état, les présenter par conclusions d'incident adressées au juge de la mise en état, distinctes du fond. Ne jamais présenter l'incompétence à titre subsidiaire. Vérifier si des conclusions au fond ont déjà été déposées : l'exception est alors perdue. Soulever expressément la prescription ; ne pas automatiser une interdiction absolue de relevé d’office sans contrôle des dispositions spéciales applicables.",
-   "doute": "Demander toutes les écritures déjà déposées, la désignation éventuelle d'un juge de la mise en état et l'état de la procédure.",
+   "conduite": "Placer les exceptions en tête des écritures et du dispositif, toutes ensemble, puis les fins de non-recevoir, puis le fond. En procédure écrite avec mise en état, les présenter par conclusions d'incident adressées au juge de la mise en état, distinctes du fond. Ne jamais présenter l'incompétence à titre subsidiaire. Vérifier si une défense au fond a déjà été présentée : en procédure écrite, l'exception risque d'être irrecevable, sauf les cas réservés par l'article 74 ; en procédure orale, lire l'organisation fixée par le juge. Si le juge de la mise en état renvoie la fin de non-recevoir à la formation de jugement, la reprendre dans les conclusions au fond. Soulever expressément la prescription ; ne pas automatiser une interdiction absolue de relevé d’office sans contrôle des dispositions spéciales applicables.",
+   "doute": "Demander toutes les écritures déjà déposées, la désignation éventuelle d'un juge de la mise en état l'état de la procédure et la date d'introduction de l'instance : l'article 789 a une nouvelle rédaction pour les instances introduites à compter du 7 mai 2026. Si les écritures ou le cadre oral manquent, l'ordre procédural reste à qualifier.",
    "contredit": "subsidiair\\w*[^.]{0,60}(incompeten|exception|nullite de l assignation)|(incompeten\\w*|exception\\w*|nullite de l assignation)[^.]{0,60}subsidiair\\w*",
    "bloque": true,
    "verifier": [
@@ -1937,9 +1981,9 @@
     "La personne représentée se dit propriétaire de ce bien, par réserve de propriété, location, prêt ou dépôt."
    ],
    "exceptions": [
-    "Contrat publié avant l'ouverture : le propriétaire est dispensé de faire reconnaître son droit de propriété, mais doit encore demander la restitution (article L. 624-10 du Code de commerce).",
-    "Bien revendu sans que le prix ait été payé au débiteur : la revendication porte sur le prix ou la partie du prix (article L. 624-18).",
-    "Prix payé immédiatement, ou délai de paiement accordé, sur autorisation du juge-commissaire : pas de revendication."
+    "Contrat publié avant l'ouverture : le propriétaire est dispensé de faire reconnaître son droit de propriété, mais doit encore demander la restitution. La publicité doit être antérieure au jugement d'ouverture et le circuit est distinct (articles L. 624-10, R. 624-14 et R. 624-15 du Code de commerce).",
+    "Bien revendu : le prix peut être revendiqué pour la partie qui, à la date du jugement d'ouverture, n'était ni payée, ni réglée en valeur, ni compensée entre le débiteur et l'acheteur (article L. 624-18). Un prix encore impayé aujourd'hui ne suffit pas.",
+    "Prix payé immédiatement sur décision du juge-commissaire : pas de revendication. Délai de règlement : il faut la décision du juge-commissaire et le consentement du créancier qui revendique."
    ],
    "regle": "La revendication des meubles ne peut être exercée que dans le délai de trois mois suivant la publication du jugement ouvrant la procédure. Les biens vendus avec réserve de propriété peuvent être revendiqués s'ils se retrouvent en nature au jour de l'ouverture et si la clause a été convenue dans un écrit au plus tard au moment de la livraison.",
    "articles": [
@@ -1958,12 +2002,30 @@
     [
      "Code de commerce",
      "L624-18"
+    ],
+    [
+     "Code de commerce",
+     "L624-10"
+    ],
+    [
+     "Code de commerce",
+     "R641-31"
+    ],
+    [
+     "Code de commerce",
+     "R624-15"
     ]
    ],
-   "conduite": "Calculer le délai de trois mois. Adresser d'abord la demande en revendication par lettre recommandée avec demande d'avis de réception à l'administrateur s'il existe, sinon au débiteur ou au liquidateur, avec copie au mandataire judiciaire. À défaut d'accord dans le délai d'un mois de la réception, saisir le juge-commissaire, à peine de forclusion, au plus tard dans un délai d'un mois. Déclarer aussi la créance : la revendication ne la remplace pas. Demander un inventaire pour prouver que le bien existe en nature.",
+   "conduite": "Calculer le délai de trois mois à partir de la publication du jugement d'ouverture. Adresser la demande par lettre recommandée avec demande d'avis de réception. Sauvegarde ou redressement : à l'administrateur s'il en a été désigné, sinon au débiteur, avec copie au mandataire judiciaire (article R. 624-13). Liquidation : au liquidateur, avec copie à l'administrateur s'il en a été désigné (article R. 641-31). Le destinataire a un mois, à compter de la réception, pour acquiescer. À défaut, saisir le juge-commissaire, à peine de forclusion, au plus tard un mois après l'expiration de ce délai de réponse. La demande en revendication emporte demande en restitution. Déclarer aussi la créance : la revendication ne la remplace pas. Demander un inventaire pour prouver que le bien existe en nature.",
    "doute": "Demander la date de publication du jugement, le contrat ou les conditions acceptées, la date de livraison, l'inventaire et la localisation du bien.",
    "version": "LEGIARTI000019984033",
-   "valide": null
+   "valide": null,
+   "verifier": [
+    "La date de publication du jugement d'ouverture.",
+    "La clause de réserve de propriété, écrite et convenue au plus tard à la livraison.",
+    "La date de réception de la demande par son destinataire.",
+    "Pour un prix de revente : preuve qu'il restait dû au jour du jugement d'ouverture."
+   ]
   },
   {
    "id": "COL-05",
@@ -2950,10 +3012,11 @@
    ],
    "exceptions": [
     "Le vendeur n'est pas tenu des vices apparents.",
-    "Une clause peut exclure la garantie si le vendeur ignorait le vice.",
-    "Un consommateur qui achète un bien meuble à un professionnel dispose aussi de la garantie légale de conformité."
+    "Une clause peut exclure la garantie si le vendeur ignorait le vice. Le vendeur professionnel est irréfragablement présumé le connaître (chambre commerciale, 17 janvier 2024, n° 21-23.909) : ne pas lui reconnaître le bénéfice de la clause sans décision de l'avocat ; cas de deux professionnels de même spécialité à qualifier.",
+    "Un consommateur qui achète un bien meuble à un professionnel dispose aussi de la garantie légale de conformité, qui a ses propres conditions, délais et recours : la traiter à part.",
+    "Ventes conclues avant la loi du 17 juin 2008 : règles transitoires de l'arrêt de chambre mixte du 21 juillet 2023 (n° 21-17.789). Vente commerciale ou mixte : butoir applicable si l'ancien délai de dix ans n'était pas expiré, en comptant le temps déjà écoulé. Vente civile : butoir à compter de l'entrée en vigueur de la loi, sans dépasser la durée prévue avant."
    ],
-   "regle": "L'action en garantie des vices cachés doit être intentée dans les deux ans de la découverte du vice. L'acheteur choisit entre rendre la chose contre remboursement du prix et la garder contre une partie du prix. Une demande en justice, même en référé, interrompt le délai ; une lettre ne figure pas parmi ces causes.",
+   "regle": "L'action en garantie des vices cachés doit être intentée dans les deux ans de la découverte du vice, sans dépasser vingt ans à compter de la vente conclue par la partie recherchée en garantie. L'acheteur choisit entre rendre la chose contre remboursement du prix et la garder contre une partie du prix. Une demande en justice, même en référé, interrompt le délai ; une lettre ne figure pas parmi ces causes.",
    "articles": [
     [
      "Code civil",
@@ -2970,10 +3033,22 @@
     [
      "Code civil",
      "1643"
+    ],
+    [
+     "Code civil",
+     "2232"
+    ],
+    [
+     "Code civil",
+     "2239"
+    ],
+    [
+     "Code civil",
+     "1645"
     ]
    ],
-   "conduite": "Dater la découverte du vice par une pièce (rapport, devis, panne) et calculer la fin du délai. Si elle est proche, assigner, au besoin en référé-expertise, avant de poursuivre les pourparlers. Faire établir l'antériorité et la gravité du défaut. Vérifier la clause d'exclusion : entre un vendeur professionnel et son acheteur, son efficacité relève de la jurisprudence, à vérifier.",
-   "doute": "Demander la date de la vente, celle de la découverte, l'expertise et la connaissance du vice par le vendeur. Le délai butoir de vingt ans (article 2232 du Code civil) et la suspension pendant l'expertise sont à vérifier.",
+   "conduite": "Dater la découverte du vice par une pièce (rapport, devis, panne) et calculer la fin du délai. Si elle est proche, assigner, au besoin en référé-expertise, avant de poursuivre les pourparlers. Faire établir l'antériorité et la gravité du défaut. Une mesure d'instruction ordonnée avant tout procès suspend le délai ; il recommence à courir, pour six mois au moins, à compter du jour où elle a été exécutée (article 2239 du Code civil ; chambre mixte, 21 juillet 2023, n° 21-15.809). Porter cette date à l'agenda : le référé ne protège pas indéfiniment. En chaîne de ventes, calculer les vingt ans pour chaque vendeur recherché, et non à partir du seul achat du client.",
+   "doute": "Demander la date de la vente, celle de la découverte, l'expertise et la connaissance du vice par le vendeur. Demander aussi la date de chaque vente de la chaîne, la date de l'ordonnance d'expertise et celle du dépôt du rapport.",
    "version": "LEGIARTI000020466328",
    "valide": null
   },
@@ -3035,7 +3110,7 @@
   {
    "id": "CON-12",
    "domaine": "Contrats et CGV",
-   "titre": "Rupture d'une relation commerciale établie : préavis écrit suffisant",
+   "titre": "Rupture ou forte réduction d'une relation commerciale établie : préavis écrit suffisant",
    "niveau": "critique",
    "travaux": [],
    "si": [
@@ -3046,15 +3121,16 @@
    "sauf": "licenciement\\w*|contrat de travail",
    "conditions": [
     "La relation commerciale entre les entreprises est suivie, stable et habituelle.",
-    "La rupture est totale ou partielle, y compris par une forte baisse des commandes.",
-    "Aucun préavis écrit tenant compte de la durée de la relation n'a été donné."
+    "La rupture est totale ou partielle ; ou, pour des faits soumis à la rédaction en vigueur depuis le 20 août 2026, les volumes de commandes sont substantiellement réduits dans le cadre de la négociation d'un contrat, même temporairement.",
+    "Aucun préavis écrit n'a été donné, ou le préavis écrit est insuffisant au regard notamment de la durée de la relation."
    ],
    "exceptions": [
-    "L'inexécution par l'autre partie ou la force majeure permet de résilier sans préavis.",
-    "Un préavis de dix-huit mois met l'auteur à l'abri du grief de durée insuffisante.",
-    "Un régime spécial, comme celui de l'agent commercial, écarte ce texte (jurisprudence, à vérifier)."
+    "Résiliation sans préavis possible en cas d'inexécution par l'autre partie ou de force majeure : l'inexécution doit être prouvée et qualifiée, une accusation ne suffit pas ; gravité exigée à vérifier par l'avocat.",
+    "Un préavis de dix-huit mois effectivement respecté écarte le seul grief de durée insuffisante, pas les autres fautes.",
+    "Un régime spécial, comme celui de l'agent commercial, écarte ce texte (jurisprudence, à vérifier).",
+    "Faits antérieurs au 20 août 2026 : appliquer la rédaction en vigueur à leur date ; ne pas leur opposer la règle sur la réduction des volumes."
    ],
-   "regle": "Rompre brutalement, même partiellement, une relation commerciale établie sans préavis écrit tenant compte notamment de sa durée engage la responsabilité de l'auteur. Le préavis est écarté en cas d'inexécution ou de force majeure, et sa durée ne peut plus être reprochée s'il atteint dix-huit mois.",
+   "regle": "Rompre brutalement, même partiellement, une relation commerciale établie sans préavis écrit tenant compte notamment de sa durée engage la responsabilité de l'auteur. Le prix applicable pendant le préavis tient compte des conditions économiques du marché. Peut aussi engager la responsabilité, dans le cadre de la négociation d'un contrat, une réduction substantielle des volumes de commandes, même temporaire, si son ampleur, son caractère inhabituel ou ses conditions compromettent l'équilibre de la relation.",
    "articles": [
     [
      "Code de commerce",
@@ -3065,10 +3141,15 @@
      "L442-4"
     ]
    ],
-   "conduite": "Si le client rompt : notifier par écrit une date de fin, un préavis motivé par l'ancienneté et la dépendance, et le maintien des conditions pendant ce préavis. Si le client subit : établir la durée, le chiffre d'affaires annuel et la marge, puis demander la réparation du préavis manquant devant la juridiction spécialisée. Respecter le préavis contractuel ne suffit pas toujours.",
-   "doute": "Demander l'historique annuel des commandes, les écrits de rupture, les fautes alléguées et la part du partenaire dans le chiffre d'affaires. La marge et la durée retenues relèvent de la jurisprudence, à vérifier.",
+   "conduite": "Si le client rompt : notifier par écrit une date de fin, un préavis motivé par l'ancienneté et la dépendance, et les conditions pendant ce préavis : poursuite effective de la relation, prix fixé en tenant compte des conditions du marché, sans gel automatique. Si le client subit : établir la durée, le chiffre d'affaires annuel et la marge, puis demander la réparation du préavis manquant devant la juridiction spécialisée (article L. 442-4, III). Respecter le préavis contractuel ne suffit pas toujours.",
+   "doute": "Demander la date exacte des faits, l'historique annuel des commandes, le préavis reçu et sa durée, les écrits de rupture, les fautes alléguées et la part du partenaire dans le chiffre d'affaires. La marge et la durée retenues relèvent de la jurisprudence, à vérifier.",
    "version": "LEGIARTI000054716237",
-   "valide": null
+   "valide": null,
+   "verifier": [
+    "La date des faits et la rédaction applicable de l'article L. 442-1.",
+    "Le préavis écrit, sa durée et ses conditions d'exécution.",
+    "Les volumes et le chiffre d'affaires annuels."
+   ]
   },
   {
    "id": "CON-13",
@@ -3142,7 +3223,7 @@
    ],
    "exceptions": [
     "La cessation est provoquée par la faute grave de l'agent.",
-    "L'agent rompt sans circonstance imputable au mandant et sans que l'âge, l'infirmité ou la maladie le justifie.",
+    "L'agent rompt sans circonstance imputable au mandant et sans que l'âge, l'infirmité ou la maladie empêche raisonnablement d'exiger la poursuite de son activité.",
     "L'agent cède son contrat à un tiers avec l'accord du mandant.",
     "L'activité relève d'un statut législatif particulier."
    ],
@@ -3165,8 +3246,8 @@
      "L134-11"
     ]
    ],
-   "conduite": "Côté agent : dater la cessation et notifier aussitôt au mandant, par écrit prouvé, la volonté d'obtenir l'indemnité, avant toute discussion sur le montant. Côté mandant : ne pas s'appuyer sur une clause supprimant l'indemnité ; qualifier la faute grave avec des preuves. Ajouter le préavis légal d'un, deux ou trois mois selon l'ancienneté. Le montant (souvent en années de commissions) relève de la jurisprudence, à vérifier.",
-   "doute": "Demander le contrat, les relevés de commissions des dernières années, la lettre de rupture et la preuve de la première réclamation de l'agent. L'absence de pouvoir de modifier les prix n'exclut pas à elle seule le statut : jurisprudence, à vérifier.",
+   "conduite": "Côté agent : dater la cessation et notifier aussitôt au mandant, par écrit prouvé, la volonté d'obtenir l'indemnité, avant toute discussion sur le montant. Ce délai d'un an est celui de la notification, non celui de l'assignation ; la prescription de l'action se contrôle à part. Côté mandant : ne pas s'appuyer sur une clause supprimant l'indemnité ; qualifier la faute grave avec des preuves. Traiter le préavis à part : il vise le contrat à durée indéterminée, ou à durée déterminée poursuivi après son terme, et ne joue pas en cas de faute grave ou de force majeure. Durée minimale : un mois la première année, deux mois la deuxième année commencée, trois mois à partir de la troisième année commencée ; sauf convention contraire, il finit avec un mois civil. L'indemnité répare le préjudice subi : le chiffrer sur les commissions du dossier, sans appliquer un nombre d'années forfaitaire.",
+   "doute": "Demander le contrat, les relevés de commissions des dernières années, la lettre de rupture et la preuve de la première réclamation de l'agent. L'agent qui ne peut pas modifier les prix n'est pas exclu du statut pour ce seul motif (Cour de justice de l'Union européenne, 4 juin 2020, C-828/18 ; chambre commerciale, 2 décembre 2020, n° 18-20.231).",
    "version": "LEGIARTI000006220456",
    "valide": null
   },
@@ -3230,7 +3311,7 @@
    "exceptions": [
     "Sans exclusivité ni quasi-exclusivité, ce texte ne s'applique pas ; le devoir général d'information demeure."
    ],
-   "regle": "Un document d'information sincère et le projet de contrat sont communiqués vingt jours minimum avant la signature du contrat ou, le cas échéant, avant le versement exigé pour réserver une zone. Une clause d'exclusivité d'achat de biens meubles est limitée à dix ans.",
+   "regle": "Un document d'information sincère et le projet de contrat sont communiqués vingt jours minimum avant la signature du contrat ou, le cas échéant, avant tout versement exigé avant la signature, notamment pour réserver une zone. Une clause d'exclusivité d'achat de biens meubles est limitée à dix ans.",
    "articles": [
     [
      "Code de commerce",
@@ -3247,12 +3328,20 @@
     [
      "Code civil",
      "1112-1"
+    ],
+    [
+     "Code civil",
+     "1130"
     ]
    ],
-   "conduite": "Avant la signature : dater la remise du document, compter vingt jours et refuser tout versement anticipé. Contrôler le contenu (comptes des deux derniers exercices, réseau, sorties de l'année, état du marché). En litige : établir en quoi l'information manquante a vicié le consentement ; la nullité n'est pas automatique (jurisprudence, à vérifier).",
+   "conduite": "Avant la signature : dater la remise du document, compter vingt jours avant toute signature ou tout versement préalable ; un versement avant signature n'est pas interdit en soi s'il respecte lui aussi ce délai et les écrits sur les contreparties et le dédit. Contrôler le contenu (comptes des deux derniers exercices, réseau, sorties de l'année, état du marché). En litige : établir en quoi l'information manquante a vicié le consentement ; la nullité n'est pas automatique, elle suppose un vice déterminant du consentement, apprécié selon les articles 1112-1 et 1130 du Code civil.",
    "doute": "Demander le document remis, sa preuve de réception, la date du premier paiement et les comptes prévisionnels.",
    "version": "LEGIARTI000006231936",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Délai, contenu et champ vérifiés ; nullité subordonnée à un vice déterminant du consentement. Sources : L330-3, R330-1, L330-1, 1112-1 et 1130."
+   }
   },
   {
    "id": "CSO-01",
@@ -3311,16 +3400,16 @@
     "a distance|en ligne|internet|site|telephone|demarch\\w*|domicile|chez (elle|lui|eux|moi)|hors etablissement|foire|salon|porte.a.porte|vendeur est venu|commercial est (venu|passe)|sonn\\w*|\\bcgv\\b|livraison|visite\\w*"
    ],
    "conditions": [
-    "Le client est un consommateur, ou un professionnel auquel la loi étend la protection hors établissement.",
+    "Le client est un consommateur ; ou un professionnel auquel la loi étend la protection hors établissement : le contrat est conclu hors établissement entre professionnels, son objet est hors de son activité principale et son effectif est inférieur ou égal à cinq salariés.",
     "Le contrat est conclu à distance, à la suite d'un démarchage téléphonique ou hors établissement.",
     "Aucune exclusion ou exception légale ne s'applique."
    ],
    "exceptions": [
     "Les contrats exclus du chapitre (immobilier, location de logement, services financiers, forfait touristique, transport de passagers…).",
-    "Les exceptions au droit de rétractation (bien personnalisé, service pleinement exécuté avec accord, contenu numérique commencé avec accord…).",
+    "Vérifier les exceptions de L221-28, dont le bien personnalisé. Pour un service pleinement exécuté avant la fin du délai et payant : commencement avec accord préalable exprès et reconnaissance de la perte du droit une fois la prestation pleinement exécutée. Pour un contenu numérique sans support matériel commencé avant la fin du délai et payant : consentement exprès préalable au commencement, reconnaissance de perte du droit et confirmation de l’accord selon L221-13. Le seul accord pour commencer ne suffit pas.",
     "Un achat en magasin n'ouvre pas ce droit."
    ],
-   "regle": "Le consommateur dispose de quatorze jours pour se rétracter sans motif : à compter de la conclusion pour un service, de la réception pour un bien. Si l'information sur ce droit n'a pas été fournie, le délai est prolongé de douze mois après l'expiration du délai initial ; une information fournie pendant cette prolongation ouvre un dernier délai de quatorze jours.",
+   "regle": "Le consommateur dispose de quatorze jours pour se rétracter sans motif : à compter de la conclusion pour un service, de la réception pour un bien. Si l'information sur ce droit n'a pas été fournie, le délai est prolongé de douze mois après l'expiration du délai initial ; une information fournie pendant cette prolongation ouvre un dernier délai de quatorze jours. Livraisons séparées d’une commande ou par lots ou pièces : réception du dernier bien, lot ou pièce ; livraisons régulières sur une période : réception du premier bien. Hors établissement, le consommateur peut exercer son droit dès la conclusion.",
    "articles": [
     [
      "Code de la consommation",
@@ -3337,9 +3426,25 @@
     [
      "Code de la consommation",
      "L221-24"
+    ],
+    [
+     "Code de la consommation",
+     "L221-2"
+    ],
+    [
+     "Code de la consommation",
+     "L221-3"
+    ],
+    [
+     "Code de la consommation",
+     "L221-28"
+    ],
+    [
+     "Code de la consommation",
+     "L221-13"
     ]
    ],
-   "conduite": "Calculer la date limite à partir du bon point de départ, sans compter le premier jour, et la reporter au premier jour ouvrable si elle tombe un samedi, un dimanche ou un jour férié. Vérifier d'abord si l'information et le formulaire ont été remis. Faire envoyer une déclaration sans ambiguïté, avec preuve, puis réclamer le remboursement dans les quatorze jours. Ne pas répondre « trop tard » sans avoir vérifié la prolongation.",
+   "conduite": "Calculer la date limite à partir du bon point de départ, sans compter le premier jour, et la reporter au premier jour ouvrable si elle tombe un samedi, un dimanche ou un jour férié ou chômé. Vérifier d'abord si l'information et le formulaire ont été remis. Faire envoyer une déclaration sans ambiguïté, avec preuve, puis réclamer le remboursement dans les quatorze jours à compter du jour où le professionnel est informé de la rétractation ; pour les biens, sauf récupération proposée par lui, il peut différer jusqu'à leur retour ou à la preuve d'expédition, au premier de ces faits. Ne pas répondre « trop tard » sans avoir vérifié la prolongation.",
    "doute": "Demander la date et le lieu de signature, la date de livraison, les documents remis et la preuve d'envoi de la rétractation.",
    "verifier": [
     "La date de réception du bien, ou de conclusion pour un service, est prouvée.",
@@ -3351,7 +3456,11 @@
     "B04"
    ],
    "version": "LEGIARTI000032226842",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Points de départ : L221-18 ; calcul : L221-19 ; prolongation : L221-20 ; remboursement : L221-24 ; périmètre et exceptions : L221-3 et L221-28."
+   }
   },
   {
    "id": "CSO-03",
@@ -4075,12 +4184,12 @@
    ],
    "conditions": [
     "Le bail d'un immeuble où s'exploite un fonds de commerce va être résilié, en justice ou à l'amiable.",
-    "Le fonds peut être grevé d'un nantissement ou d'un privilège inscrit."
+    "Le fonds est grevé d'un nantissement ou d'un privilège inscrit ; si l'on ne le sait pas, le rechercher : la seule possibilité ne vaut ni présence ni absence."
    ],
    "exceptions": [
-    "Sans créancier inscrit au jour de la demande, la notification est sans objet ; en garder la preuve par un état des inscriptions."
+    "Aucun créancier inscrit à la date de la demande : la notification est sans objet ; en garder la preuve par un état des inscriptions à cette date."
    ],
-   "regle": "Le propriétaire qui poursuit la résiliation du bail doit notifier sa demande aux créanciers antérieurement inscrits, au domicile élu dans leurs inscriptions ; le jugement ne peut intervenir qu'après un mois. La résiliation amiable ne devient définitive qu'un mois après la notification faite aux créanciers inscrits.",
+   "regle": "Le propriétaire qui poursuit la résiliation du bail doit notifier sa demande aux créanciers antérieurement inscrits, au domicile déclaré dans leurs inscriptions ; le jugement ne peut intervenir qu'après un mois écoulé depuis la notification. La résiliation amiable ne devient définitive qu'un mois après la notification faite aux créanciers inscrits.",
    "articles": [
     [
      "Code de commerce",
@@ -4091,10 +4200,14 @@
      "L145-41"
     ]
    ],
-   "conduite": "Lever un état des inscriptions sur le fonds à la date la plus proche de l'assignation ou du protocole, notifier à chaque créancier au domicile élu et joindre la preuve. Dans un protocole de départ, prévoir que la résiliation prend effet après ce délai d'un mois et ne verser l'indemnité qu'ensuite.",
-   "doute": "Demander l'état des nantissements et privilèges, et la date de signification prévue. L'effet du défaut de notification sur le bailleur relève de la jurisprudence, à vérifier.",
+   "conduite": "Lever un état des inscriptions sur le fonds à la date de la demande : tous les créanciers inscrits à cette date doivent être prévenus (chambre commerciale, 16 octobre 2007, n° 05-19.756). Notifier à chacun au domicile déclaré et joindre la preuve. Ne pas confondre les deux effets : en justice, le jugement attend un mois ; à l'amiable, la résiliation peut être signée mais ne devient définitive qu'un mois après la notification. Dans un protocole de départ, écrire cette date et proposer à l'avocat de ne verser l'indemnité qu'ensuite : c'est une clause de prudence, non une obligation légale.",
+   "doute": "Demander l'état des nantissements et privilèges, et la date de notification prévue. En cas d'oubli : la résiliation est inopposable au créancier inscrit, sans rattrapage possible, même s'il en a eu connaissance (3e chambre civile, 22 mars 1989, n° 87-19.019 ; chambre commerciale, 19 mai 2004, n° 01-12.814), et le bailleur engage sa responsabilité s'il en résulte un préjudice (chambre commerciale, 3 février 2015, n° 13-26.210).",
    "version": "LEGIARTI000044072469",
-   "valide": null
+   "valide": null,
+   "verifier": [
+    "Un état des inscriptions à la date de la demande.",
+    "La preuve de chaque notification et sa date."
+   ]
   },
   {
    "id": "BAI-07",
@@ -4298,11 +4411,11 @@
     "Le document fixe la périodicité du loyer ou une garantie, ou le locataire demande la restitution de celle-ci."
    ],
    "exceptions": [
-    "La mensualisation peut être refusée au locataire qui a un arriéré non contesté.",
-    "Les locaux qui n'entrent pas dans ces activités, comme des bureaux, ne sont pas visés.",
-    "Le plafond de la garantie concerne les baux conclus ou renouvelés depuis la promulgation de la loi du 26 mai 2026."
+    "Mensualisation : refusable si un arriéré de loyers ou de charges existe et n'a pas fait l'objet d'une contestation préalable.",
+    "Bureaux et autres locaux hors commerce de détail ou de gros et prestations de services commerciales ou artisanales : ni mensualisation de droit, ni plafond d'un trimestre. Ne pas en déduire que leur garantie n'est pas à restituer : règle à qualifier.",
+    "Mutation des locaux : la dette de restitution du dépôt passe au nouveau bailleur ; les autres garanties deviennent caduques et l'ancien bailleur rend les documents et fait lever les garanties dans les six mois. Applicable aux mutations intervenues plus de trois mois après la promulgation de la loi du 26 mai 2026."
    ],
-   "regle": "Le paiement mensuel du loyer est de droit lorsque le locataire concerné le demande, s'il n'a pas d'arriéré non contesté. Les sommes payées à titre de garantie ne peuvent excéder le montant des loyers dus au titre d'un trimestre, et sont restituées dans un délai raisonnable qui ne peut dépasser trois mois à compter de la remise des clés.",
+   "regle": "Le paiement mensuel du loyer est de droit lorsque le locataire concerné le demande, s'il n'a pas d'arriéré de loyers et de charges resté sans contestation préalable ; il prend effet à l'échéance suivante prévue par le bail. Les sommes payées à titre de garantie ne peuvent excéder le montant des loyers dus au titre d'un trimestre. Elles sont restituées dans un délai raisonnable qui ne peut dépasser trois mois à compter de la remise des clés ; pour les autres garanties, la restitution et la mainlevée interviennent dans les six mois.",
    "articles": [
     [
      "Code de commerce",
@@ -4317,8 +4430,8 @@
      "L145-15"
     ]
    ],
-   "conduite": "En rédaction : plafonner la garantie en additionnant toutes les sûretés visées par le texte, prévoir le paiement mensuel et la restitution après remise des clés. En litige : dater la remise des clés et la demande de mensualisation, puis réclamer la restitution en déduisant seulement les sommes justifiées. Ne pas recopier un ancien modèle à deux trimestres de garantie.",
-   "doute": "Demander l'activité exacte, la date de conclusion ou de renouvellement et la date de remise des clés. L'application aux baux en cours diffère selon la règle : lire les dispositions transitoires de la loi n° 2026-403 du 26 mai 2026.",
+   "conduite": "En rédaction : plafonner la garantie en additionnant toutes les sûretés visées par le texte, prévoir le paiement mensuel et la restitution après remise des clés. En litige : dater la remise des clés et la demande de mensualisation, puis réclamer séparément les sommes (trois mois) et les autres garanties, avec leur mainlevée (six mois), en déduisant seulement les sommes justifiées. Choisir la règle selon la date : plafond pour les baux conclus ou renouvelés depuis la promulgation de la loi ; mensualisation aussi pour les baux en cours ; délais de restitution pour les baux en cours si les clés sont remises plus de trois mois après la promulgation. Ne pas recopier un ancien modèle à deux trimestres de garantie.",
+   "doute": "Demander l'activité exacte, la date de conclusion ou de renouvellement et la date de remise des clés. Demander aussi l'état des loyers et charges, les contestations déjà écrites, la nature de chaque garantie et toute vente des murs. Dates d'application : article 62 de la loi n° 2026-403 du 26 mai 2026.",
    "version": "LEGIARTI000054142450",
    "valide": null
   },
@@ -4503,14 +4616,14 @@
     "assign\\w*|saisi\\w*|tribunal|juridiction|juge|refere|proces|requete|conclusions|memoire"
    ],
    "conditions": [
-    "Le litige est né du bail d'un immeuble où est exploité un fonds.",
+    "Le litige porte sur un bail commercial qualifié ; la seule présence d'un fonds ne suffit pas à présumer le statut.",
     "Une juridiction est ou doit être désignée."
    ],
    "exceptions": [
     "Le juge des référés du tribunal judiciaire peut constater la clause résolutoire si l'obligation n'est pas sérieusement contestable.",
-    "Une demande étrangère au statut peut relever d'une autre juridiction (jurisprudence, à vérifier)."
+    "Le tribunal des activités économiques doit être saisi de la sauvegarde, du redressement ou de la liquidation du débiteur ; l’action doit être née de cette procédure et présenter des liens de connexité suffisants, sans préjudice des pouvoirs du juge-commissaire. Le seul ressort d’un TAE ne déplace pas la compétence."
    ],
-   "regle": "Les contestations sur la fixation du loyer du bail révisé ou renouvelé sont portées devant le président du tribunal judiciaire, qui statue sur mémoire ; les autres contestations sont portées devant le tribunal judiciaire. La juridiction compétente est celle du lieu de situation de l'immeuble.",
+   "regle": "Les contestations sur la fixation du loyer du bail révisé ou renouvelé sont portées devant le président du tribunal judiciaire, qui statue sur mémoire, sous réserve du pouvoir du tribunal judiciaire, saisi des autres contestations, de statuer accessoirement sur la fixation du prix ; les autres contestations sont portées devant le tribunal judiciaire. La juridiction compétente est celle du lieu de situation de l'immeuble.",
    "articles": [
     [
      "Code de commerce",
@@ -4529,8 +4642,8 @@
      "R145-27"
     ]
    ],
-   "conduite": "Si la demande vise le tribunal de commerce ou le siège du défendeur, le signaler et proposer le tribunal judiciaire du lieu de l'immeuble. Pour le seul montant du loyer révisé ou renouvelé : notifier d'abord un mémoire préalable et attendre un mois avant de saisir le juge des loyers commerciaux. Vérifier aussi la commission de conciliation.",
-   "doute": "Demander l'adresse exacte de l'immeuble et l'objet précis de la demande. Dans le ressort d'un tribunal des activités économiques, la compétence pour les baux commerciaux est à vérifier dans les textes de l'expérimentation : point à trancher par l'avocat.",
+   "conduite": "Hors l'exception du tribunal des activités économiques, si la demande vise le tribunal de commerce ou le siège du défendeur, le signaler et proposer le tribunal judiciaire du lieu de l'immeuble. Pour le seul montant du loyer révisé ou renouvelé, sous réserve du pouvoir du tribunal judiciaire, saisi des autres contestations, de statuer accessoirement sur la fixation du prix : notifier d'abord un mémoire préalable et attendre un mois à compter de la réception du premier mémoire par son destinataire avant de saisir le juge des loyers commerciaux. Vérifier aussi la commission de conciliation. Pour les actes relevant de la rédaction de l'article R. 145-26 entrée en vigueur le 1er octobre 2026 : mémoires signés par les avocats, premier mémoire notifié aux parties par lettre recommandée avec demande d'avis de réception ; après saisine, notifications entre avocats, sauf signification au défendeur non constitué. Dater chaque acte pour choisir sa version.",
+   "doute": "Demander l'adresse exacte de l'immeuble et l'objet précis de la demande. Vérifier factuellement les conditions cumulatives de l’exception TAE indiquées ci-dessus ; une donnée manquante reste À QUALIFIER, sans déplacement automatique de juridiction.",
    "contredit": "tribunal (de commerce|des activites economiques)|juge des contentieux de la protection|tribunal[^\\n]{0,30}(siege|domicile) du",
    "version": "LEGIARTI000039346078",
    "valide": null
@@ -4553,10 +4666,12 @@
    ],
    "exceptions": [
     "Le défaut d'assurance suit un commandement et un délai différents.",
-    "Le juge peut accorder des délais jusqu'à trois années au locataire capable de régler qui a repris le versement du loyer courant.",
-    "Sans clause résolutoire, le bailleur demande la résiliation au juge."
+    "Délais du juge : jusqu'à trois années, à la demande du locataire, du bailleur ou d'office, si le locataire peut régler sa dette et a repris le versement intégral du loyer courant avant l'audience. La suspension des effets de la clause doit être demandée et cesse au premier impayé.",
+    "Sans clause résolutoire, le bailleur demande la résiliation au juge.",
+    "Selon l'avis de la troisième chambre civile du 13 juin 2024 (n° 24-70.002), la loi du 27 juillet 2023 n'a pas modifié le délai écrit dans la clause des baux en cours le 29 juillet 2023 : une clause de deux mois reste de deux mois. La Cour n'a pas répondu pour un bail reconduit ou renouvelé après cette date : délai à qualifier par l'avocat.",
+    "Surendettement : si une procédure est ouverte et que le loyer courant est repris au jour de l'audience, les délais suivent la décision ou le plan de la commission (article 24, VI) ; rétablissement personnel : suspension de la clause pendant deux ans (article 24, VIII)."
    ],
-   "regle": "La clause résolutoire pour défaut de paiement ne produit effet que six semaines après un commandement de payer demeuré infructueux, qui contient, à peine de nullité, les mentions énumérées par la loi. L'assignation est notifiée au représentant de l'État au moins six semaines avant l'audience, à peine d'irrecevabilité.",
+   "regle": "La clause résolutoire pour défaut de paiement ne produit effet que six semaines après un commandement de payer demeuré infructueux, qui contient, à peine de nullité, les mentions énumérées par la loi ; le délai de deux mois stipulé dans un bail en cours lors de la réforme de 2023 est conservé. L'assignation est notifiée au représentant de l'État au moins six semaines avant l'audience, à peine d'irrecevabilité. Un bailleur personne morale autre qu'une société civile familiale ne peut assigner que deux mois après avoir saisi la commission de prévention des expulsions, à la même peine.",
    "articles": [
     [
      "Loi n° 89-462 du 6 juillet 1989",
@@ -4571,12 +4686,18 @@
      "25-3"
     ]
    ],
-   "conduite": "Faire signifier le commandement avec toutes ses mentions, le signifier à la caution dans les quinze jours, puis attendre six semaines entières avant d'assigner devant le juge des contentieux de la protection. Si le bailleur est une personne morale autre qu'une société familiale, saisir la commission de prévention des expulsions deux mois avant l'assignation. N'expulser ni couper les fluides sans décision et voies d'exécution régulières.",
-   "doute": "Demander le bail, sa date, le décompte, la qualité du bailleur et l'éventuelle caution. Pour un bail ancien stipulant deux mois, l'application du délai de six semaines est discutée : jurisprudence, à vérifier.",
+   "conduite": "Tenir trois calendriers séparés. 1. Clause : faire signifier le commandement avec toutes ses mentions, puis attendre le délai applicable, six semaines ou les deux mois du bail ancien. 2. Commission de prévention des expulsions : bailleur personne physique ou société civile familiale, le commissaire de justice signale le commandement si l'impayé dure depuis deux mois sans interruption ou atteint deux loyers hors charges ; autre personne morale, saisir la commission deux mois avant d'assigner, la saisine étant réputée faite si l'impayé persiste après signalement à l'organisme payeur de l'aide au logement. 3. Préfet : notifier l'assignation six semaines avant l'audience. Signifier le commandement à la caution dans les quinze jours ; à défaut, elle échappe aux pénalités et intérêts de retard, non au loyer. Assigner devant le juge des contentieux de la protection. N'expulser ni couper les fluides sans décision et voies d'exécution régulières.",
+   "doute": "Demander le bail, sa date, ses reconductions, le texte de la clause, le décompte, la qualité du bailleur, l'aide au logement, l'éventuelle caution et toute procédure de surendettement. Sans la date du bail et sa clause, le délai reste à qualifier.",
    "contredit": "(expuls\\w*|resili\\w*|mettre dehors|assign\\w*)[^\\n]{0,60}(immediat\\w*|sans (attendre|commandement|delai|juge))|chang\\w* (les|la) serrure\\w*|coup\\w* (l.eau|l.electricite|le chauffage)",
    "bloque": true,
    "version": "LEGIARTI000047900019",
-   "valide": null
+   "valide": null,
+   "verifier": [
+    "La date du bail, ses reconductions et le délai écrit dans la clause.",
+    "La date de signification du commandement au locataire et à la caution.",
+    "Le signalement ou la saisine de la commission, avec sa date.",
+    "La notification de l'assignation au préfet, avec sa date."
+   ]
   },
   {
    "id": "BAI-18",
@@ -4595,11 +4716,13 @@
     "Le bailleur, et non le locataire, veut mettre fin au bail."
    ],
    "exceptions": [
-    "Un locataire âgé de plus de soixante-cinq ans et aux ressources inférieures au plafond est protégé, sauf si le bailleur est lui-même dans la situation prévue par la loi.",
-    "Un logement meublé suit un délai et des règles différents.",
-    "Après un achat du logement occupé, des délais particuliers s'appliquent."
+    "Locataire de plus de soixante-cinq ans aux ressources inférieures au plafond, vide ou meublé : pas de congé sans offre d'un logement correspondant à ses besoins et possibilités dans les limites géographiques légales. La protection vaut aussi si une personne de plus de soixante-cinq ans, aux ressources sous le plafond, vit à sa charge dans le logement et que les ressources du foyer restent sous le plafond.",
+    "Cette protection cède si le bailleur est une personne physique de plus de soixante-cinq ans ou si ses propres ressources sont sous le plafond. L'âge s'apprécie à l'échéance du contrat ; les ressources, à la date de notification du congé.",
+    "Logement vide seulement : bénéficiaire de l'allocation de l'article L. 544-1 du code de la sécurité sociale aux ressources sous le plafond, protégé dans les mêmes conditions de relogement (article 15, IV).",
+    "Logement vide acheté occupé, congé pour vendre : si le bail finit plus de trois ans après l'achat, congé possible à son terme ; s'il finit moins de trois ans après, seulement au terme de la première reconduction ou du premier renouvellement.",
+    "Logement vide acheté occupé, congé pour reprise : si le bail finit moins de deux ans après l'achat, le congé donné pour ce terme ne prend effet que deux ans après la date d'achat."
    ],
-   "regle": "Pour un logement loué vide, le bailleur ne peut donner congé que pour reprendre, pour vendre ou pour un motif légitime et sérieux, avec un délai de préavis de six mois ; le congé indique son motif à peine de nullité. Pour un meublé, le bailleur respecte un préavis de trois mois et motive aussi son refus de renouvellement.",
+   "regle": "Logement loué vide : le bailleur ne peut donner congé, pour le terme du bail et avec un préavis de six mois, que pour reprendre, pour vendre ou pour un motif légitime et sérieux. Logement meublé : il informe le locataire avec un préavis de trois mois et motive de la même façon son refus de renouvellement. Dans les deux cas, le congé indique son motif à peine de nullité et, pour une reprise, les nom, adresse et lien du bénéficiaire.",
    "articles": [
     [
      "Loi n° 89-462 du 6 juillet 1989",
@@ -4614,8 +4737,8 @@
      "10"
     ]
    ],
-   "conduite": "Vérifier l'échéance du bail : le congé ne vaut que pour son terme. Reprise : écrire nom, adresse et lien du bénéficiaire et le caractère réel et sérieux. Vente : indiquer prix et conditions et reproduire les alinéas exigés à peine de nullité. Joindre la notice. Calculer depuis la réception effective de la lettre, et préférer un commissaire de justice si le délai est court. Écrire la dernière date utile de réception et prévenir qu'au-delà le bail est reconduit : le départ ne se décale pas à six mois après l'envoi.",
-   "doute": "Demander le bail, sa date d'effet, l'âge et les ressources du locataire, l'identité du bailleur (personne physique, société) et la date d'achat.",
+   "conduite": "Choisir d'abord le régime, vide ou meublé, et ne pas mélanger les deux modèles. Vérifier l'échéance : le congé ne vaut que pour le terme du bail. Reprise : écrire nom, adresse et lien du bénéficiaire et le caractère réel et sérieux de la décision. Vente d'un logement vide : indiquer prix et conditions, l'offre de vente au locataire et la reproduction des alinéas exigés à peine de nullité. Vente d'un meublé : indiquer le motif ; l'offre au locataire et ces reproductions ne sont pas prévues par l'article 25-8. Joindre la notice d'information au congé pour reprise ou vente d'un logement vide. Calculer depuis la réception effective de la lettre, et préférer un commissaire de justice si le délai est court. Écrire la dernière date utile de réception et prévenir qu'au-delà le bail est reconduit : le départ ne se décale pas à six mois après l'envoi.",
+   "doute": "Demander le bail, sa date d'effet, le régime vide ou meublé, l'âge et les ressources du locataire et des personnes à sa charge, l'allocation perçue, l'âge, les ressources et la qualité du bailleur (personne physique, société) et la date d'achat. Une donnée inconnue laisse la protection à qualifier : ne pas conclure que le locataire n'est pas protégé.",
    "contredit": "(partir|conge|reprendre|recuperer|quitter|fin (du|au) bail)[^\\n]{0,60}(immediat\\w*|dans (un|1|deux|2) mois|avant (la fin|le terme|l.echeance)|sans motif)|sans motif[^\\n]{0,60}(partir|conge|fin (du|au) bail)",
    "bloque": true,
    "version": "LEGIARTI000047900030",
@@ -4634,13 +4757,14 @@
    ],
    "sauf": "bail commercial",
    "conditions": [
-    "Le logement est la résidence principale du locataire.",
+    "Le logement est la résidence principale du locataire et le bail relève d’un régime auquel l’article 22 s’applique ; ne pas le présumer du seul usage d’habitation.",
     "Le locataire part ou est parti."
    ],
    "exceptions": [
     "Le préavis est réduit à un mois dans les cas énumérés par la loi, à condition de préciser et de justifier le motif.",
-    "La majoration n'est pas due si le locataire n'a pas transmis sa nouvelle adresse.",
-    "En immeuble collectif, une provision limitée peut être conservée jusqu'à l'arrêté des comptes."
+    "La majoration n’est pas due lorsque le défaut de restitution dans les délais résulte de l’absence de transmission de la nouvelle adresse ; l’absence d’adresse seule ne suffit pas sans ce lien causal.",
+    "En immeuble collectif, après arrêté provisoire, une provision dûment justifiée ne dépassant pas 20 % du dépôt peut être conservée jusqu’à l’arrêté annuel des comptes. Régulariser et restituer le solde dans le mois après leur approbation définitive, sauf accord amiable pour solder immédiatement.",
+    "En cas de mutation des locaux, la restitution incombe au nouveau bailleur ; une convention contraire n’a d’effet qu’entre les parties à la mutation."
    ],
    "regle": "Le dépôt de garantie est restitué dans un délai maximal de deux mois à compter de la remise des clés, ramené à un mois si l'état des lieux de sortie est conforme à celui d'entrée. À défaut, il est majoré de 10 % du loyer mensuel en principal pour chaque mois commencé en retard. Le préavis du locataire est de trois mois pour un logement vide, sauf cas de réduction à un mois.",
    "articles": [
@@ -4659,12 +4783,20 @@
     [
      "Loi n° 89-462 du 6 juillet 1989",
      "7-1"
+    ],
+    [
+     "Loi n° 89-462 du 6 juillet 1989",
+     "25-3"
     ]
    ],
-   "conduite": "Côté locataire : dater la remise des clés, comparer les deux états des lieux et réclamer le principal avec la majoration calculée mois par mois. Côté bailleur : ne retenir que des sommes justifiées par devis ou factures, en tenant compte de l'usure normale. Pour un préavis réduit : vérifier que le motif et son justificatif figuraient dans la lettre. Un meublé suit un préavis d'un mois.",
-   "doute": "Demander le bail, les états des lieux, la date de remise des clés, la preuve de l'adresse transmise et les retenues. Les actions dérivant du bail se prescrivent par trois ans.",
+   "conduite": "Côté locataire : dater la remise des clés, comparer les deux états des lieux et réclamer le principal avec la majoration calculée mois par mois. Côté bailleur : ne retenir que des sommes dûment justifiées, en distinguant les loyers et charges des réparations locatives, justifiables notamment par devis ou factures et appréciées en tenant compte de l'usure normale. Pour un préavis réduit : vérifier que le motif et son justificatif figuraient dans la lettre. Un meublé suit un préavis d'un mois.",
+   "doute": "Demander le bail, les états des lieux, la date de remise des clés, la preuve de l'adresse transmise et les retenues. Pour les actions visées ici, contrôler la prescription de trois ans et son point de départ, sans la confondre avec l'exception d'un an pour l'action du bailleur en révision du loyer.",
    "version": "LEGIARTI000028806696",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Délais, majoration, provision et mutation : article 22 ; congé : article 15 et 25-8 ; prescription : 7-1."
+   }
   },
   {
    "id": "NUM-01",
@@ -4682,7 +4814,7 @@
     "Il transfère ou autorise des droits d'exploitation."
    ],
    "exceptions": [
-    "Les droits sur un logiciel créé par un salarié dans ses fonctions sont dévolus à l'employeur, sauf stipulation contraire.",
+    "Logiciel et sa documentation créés par un salarié dans l'exercice de ses fonctions ou d'après les instructions de l'employeur : les droits patrimoniaux sont dévolus à l'employeur, sauf dispositions statutaires ou stipulations contraires (article L. 113-9).",
     "Le droit moral de l'auteur est inaliénable et ne peut être cédé.",
     "La rémunération peut être forfaitaire dans les cas énumérés par la loi, notamment pour un logiciel."
    ],
@@ -4703,10 +4835,18 @@
     [
      "Code de la propriété intellectuelle",
      "L131-4"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L113-9"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L121-1"
     ]
    ],
-   "conduite": "Remplacer « cession de tous droits » par une liste : reproduction, représentation, adaptation, supports, usages, territoire, durée, exclusivité et prix. Viser les œuvres existantes ou commandées de façon identifiable, sans englober les créations futures. Prévoir une rémunération proportionnelle ou le cas légal qui permet le forfait. Ne pas écrire que l'auteur renonce à son nom.",
-   "doute": "Demander la liste des créations, les usages prévus, l'identité de tous les auteurs et les licences de composants repris. L'application stricte de ces mentions hors des contrats conclus par l'auteur lui-même relève de la jurisprudence, à vérifier.",
+   "conduite": "Remplacer « cession de tous droits » par une liste : reproduction, représentation, adaptation, supports, usages, territoire, durée, exclusivité et prix. Viser les œuvres existantes ou commandées de façon identifiable, sans cession globale des œuvres futures : une commande précise d'une œuvre à créer n'est pas une cession globale. Prévoir une rémunération proportionnelle ou le cas légal qui permet le forfait. Ne pas écrire que l'auteur renonce à son nom.",
+   "doute": "Demander la liste des créations, les usages prévus, l'identité de tous les auteurs et les licences de composants repris. Demander si le cédant est l'auteur ou un cessionnaire : ces mentions régissent les contrats consentis par l'auteur, non ceux qu'un cessionnaire conclut avec un sous-exploitant (1re chambre civile, 13 octobre 1993, n° 91-11.241) ; dans ce second cas, vérifier la chaîne des droits et la preuve de leur étendue. Le silence du contrat ou une pièce manquante ne rendent pas la cession nulle d'office et n'en prouvent pas l'existence : question à qualifier.",
    "version": "LEGIARTI000006278958",
    "valide": null
   },
@@ -4726,8 +4866,8 @@
     "Aucun écrit de cession répondant aux exigences légales n'est produit."
    ],
    "exceptions": [
-    "Une œuvre collective, créée à l'initiative d'une personne qui l'édite, la publie et la divulgue sous sa direction et son nom, appartient à cette personne.",
-    "Une règle propre existe pour certains non-salariés accueillis par une structure de recherche.",
+    "Œuvre collective : créée à l'initiative d'une personne qui l'édite, la publie et la divulgue sous sa direction et son nom, à la condition que les contributions se fondent dans l'ensemble sans qu'un droit distinct puisse être attribué à chacun ; elle est alors, sauf preuve contraire, la propriété de cette personne (articles L. 113-2 et L. 113-5). Un logiciel commandé n'est pas une œuvre collective de ce seul fait.",
+    "Non-salariés accueillis par une structure de recherche : règle propre, à qualifier.",
     "Une licence, même limitée, peut autoriser certains usages."
    ],
    "regle": "L'existence d'un contrat de louage d'ouvrage ou de service n'emporte pas dérogation au droit de l'auteur, sauf exceptions légales. La propriété incorporelle est indépendante de la propriété de l'objet matériel : celui qui acquiert l'objet n'acquiert, de ce seul fait, aucun droit d'auteur.",
@@ -4747,10 +4887,18 @@
     [
      "Code de la propriété intellectuelle",
      "L122-4"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L113-2"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L113-5"
     ]
    ],
-   "conduite": "Ne pas écrire que le client est propriétaire parce qu'il a payé. Côté client : faire signer un acte de cession complet, avant tout litige ou toute vente de l'entreprise. Côté créateur : relever les usages non autorisés et leur date. En rédaction : lier la cession au paiement complet et prévoir la remise du code source et des fichiers natifs.",
-   "doute": "Demander le devis, les conditions générales, les factures, les échanges sur les usages et la liste des intervenants. L'existence d'une cession implicite relève de la jurisprudence, à vérifier.",
+   "conduite": "Ne pas écrire que le client est propriétaire parce qu'il a payé. Examiner d'abord les droits déjà obtenus, les licences et la chaîne des titulaires : ne pas affirmer que le client n'a aucune autorisation. Côté client : faire signer un acte de cession complet, avant tout litige ou toute vente de l'entreprise. Côté créateur : relever les usages non autorisés et leur date. En rédaction : prévoir la remise du code source et des fichiers natifs. Lier la cession au paiement complet est un choix de négociation favorable au créateur : le proposer à l'avocat selon la partie défendue, ne pas l'insérer d'office.",
+   "doute": "Demander le devis, les conditions générales, les factures, les échanges sur les usages et la liste des intervenants. Cession ou licence implicite : à qualifier, sans la présumer ni l'exclure.",
    "version": "LEGIARTI000042814694",
    "valide": null
   },
@@ -4815,9 +4963,11 @@
    "exceptions": [
     "Le titulaire justifie de justes motifs de non-usage.",
     "L'usage par un licencié avec consentement, ou sous une forme qui n'altère pas le caractère distinctif, compte.",
-    "Un usage repris avant la demande peut éviter la déchéance, sauf reprise tardive en connaissance d'une demande imminente."
+    "Un usage repris après cinq ans évite la déchéance, sauf si deux conditions sont réunies : il a repris dans les trois mois précédant la demande, et après que le titulaire a appris que cette demande pourrait être présentée (article L. 716-3).",
+    "Demande en nullité fondée sur une marque antérieure enregistrée depuis plus de cinq ans : la preuve porte sur les cinq années précédant la demande et, si la marque avait déjà cinq ans au dépôt ou à la priorité de la marque contestée, aussi sur les cinq années précédant cette date (article L. 716-2-3).",
+    "Action contre une marque postérieure : l'article L. 716-4-5 ajoute la tolérance pendant cinq ans et renvoie aux preuves de l'article L. 716-2-3 ; il ne fonde pas les autres défenses d'usage."
    ],
-   "regle": "Encourt la déchéance le titulaire qui, sans justes motifs, n'a pas fait un usage sérieux de sa marque pour les produits ou services enregistrés pendant une période ininterrompue de cinq ans. L'action en contrefaçon est irrecevable si, sur requête du défendeur, le titulaire ne peut rapporter cette preuve d'usage.",
+   "regle": "Encourt la déchéance le titulaire qui, sans justes motifs, n'a pas fait un usage sérieux de sa marque pour les produits ou services enregistrés pendant une période ininterrompue de cinq ans. Cette déchéance n'est pas automatique : elle doit être demandée. Dans une action en contrefaçon, sur requête du défendeur, le titulaire doit prouver l'usage sérieux de sa marque au cours des cinq années précédant sa demande, ou de justes motifs de non-usage, à peine d'irrecevabilité (article L. 716-4-3).",
    "articles": [
     [
      "Code de la propriété intellectuelle",
@@ -4834,10 +4984,22 @@
     [
      "Code de la propriété intellectuelle",
      "L716-3"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L716-4-3"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L716-3-1"
+    ],
+    [
+     "Code de la propriété intellectuelle",
+     "L716-5"
     ]
    ],
-   "conduite": "Avant d'agir pour le titulaire : réunir des preuves datées, en France, pour chaque produit ou service (factures, catalogues, publicités). Côté défendeur : demander la preuve d'usage et envisager la déchéance devant l'INPI. Avant un achat : réduire le prix ou exiger une garantie si l'usage n'est pas prouvé.",
-   "doute": "Demander le certificat d'enregistrement, la date exacte, les classes et les preuves d'usage des cinq dernières années.",
+   "conduite": "Établir d'abord un tableau : produit ou service, période à prouver, preuve datée. Avant d'agir pour le titulaire : réunir des preuves datées, en France, pour chaque produit ou service (factures, catalogues, publicités). Côté défendeur : demander la preuve d'usage et envisager la déchéance : devant l'INPI si elle est demandée seule, devant le tribunal judiciaire désigné si elle est liée à une action en contrefaçon ou à une autre demande relevant de lui (article L. 716-5). La preuve de l'exploitation incombe au titulaire (article L. 716-3-1). Avant un achat : réduire le prix ou exiger une garantie si l'usage n'est pas prouvé.",
+   "doute": "Demander le certificat d'enregistrement, la date exacte, les classes et les preuves d'usage des cinq dernières années. L'absence de preuve au dossier ne prouve pas l'absence d'usage : demander les preuves avant de conclure.",
    "version": "LEGIARTI000039381616",
    "valide": null
   },
@@ -4891,13 +5053,14 @@
    ],
    "conditions": [
     "Un tiers a déposé une demande d'enregistrement de marque gênante.",
-    "Le client dispose d'un droit antérieur admis par la loi : marque, dénomination, nom commercial, nom de domaine de portée non seulement locale…"
+    "Le client dispose d'un droit antérieur admis par la loi : marque, dénomination, nom commercial, nom de domaine de portée non seulement locale…",
+    "La demande est une demande nationale française relevant de l’opposition devant l’INPI."
    ],
    "exceptions": [
-    "Passé le délai, il reste la nullité ou, si l'usage le permet, la contrefaçon.",
-    "Une marque internationale ou de l'Union européenne suit d'autres règles de délai."
+    "Passé le délai, examiner une demande en nullité, sous réserve notamment de la forclusion par tolérance de L716-2-8, ou une action en contrefaçon si ses conditions sont réunies.",
+    "Marque internationale ou de l’Union : vérifier l’autorité, la publication et le délai propres ; ne pas les traiter comme une demande nationale française."
    ],
-   "regle": "Pendant un délai de deux mois suivant la publication de la demande d'enregistrement, une opposition peut être formée auprès du directeur général de l'INPI par le titulaire d'un droit antérieur. Si la marque opposée est enregistrée depuis plus de cinq ans, l'usage sérieux peut devoir être prouvé.",
+   "regle": "Pendant un délai de deux mois suivant la publication de la demande d'enregistrement, une opposition peut être formée auprès du directeur général de l'INPI par le titulaire d'un droit antérieur. Pour l'opposition fondée sur une marque antérieure enregistrée depuis plus de cinq ans, appliquer la preuve d'usage ou les justes motifs de non-usage sur requête du titulaire de la demande, selon l'article L. 712-5-1.",
    "articles": [
     [
      "Code de la propriété intellectuelle",
@@ -4913,13 +5076,21 @@
     ],
     [
      "Code de la propriété intellectuelle",
+     "L712-5-1"
+    ],
+    [
+     "Code de la propriété intellectuelle",
      "L716-2-8"
     ]
    ],
-   "conduite": "Relever la date de publication au bulletin officiel et porter la date limite à l'agenda avec une alerte. Former l'opposition dans le délai, même si une négociation est ouverte ; l'exposé des moyens peut suivre dans le délai supplémentaire réglementaire. Vérifier que l'opposant est bien le titulaire inscrit et réunir les preuves d'usage.",
+   "conduite": "Relever la date de publication au bulletin officiel et porter la date limite à l'agenda avec une alerte. Former l'opposition dans le délai, même si une négociation est ouverte ; l'exposé des moyens et les pièces admises peuvent suivre dans le mois suivant l'expiration des deux mois, sans extension des droits antérieurs ni des produits ou services invoqués. Vérifier que l'opposant a la qualité exigée par l'article L. 712-4-1, qui peut notamment être celle d'un bénéficiaire exclusif d'exploitation de la marque antérieure, sauf stipulation contraire. Réunir les preuves d'usage : pour l'article L. 712-5-1, retenir les cinq années précédant le dépôt ou la priorité de la demande contestée et réserver les justes motifs de non-usage.",
    "doute": "Demander le numéro de la demande, sa date de publication et la liste des droits antérieurs du client.",
    "version": "LEGIARTI000039381569",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Délai et qualité : L712-4, L712-4-1. Complément dans le mois : R712-14. Usage : L712-5-1 ; tolérance : L716-2-8."
+   }
   },
   {
    "id": "NUM-07",
@@ -5633,7 +5804,8 @@
     "La réserve légale atteint déjà le dixième du capital social : le prélèvement n'est plus obligatoire.",
     "Acompte sur dividendes avant l'approbation des comptes : possible seulement sur un bilan certifié par un commissaire aux comptes faisant apparaître un bénéfice suffisant.",
     "Prolongation du délai de paiement accordée par décision de justice.",
-    "Sociétés civiles et sociétés en nom collectif : la réserve légale ne leur est pas imposée par ce texte."
+    "Sociétés civiles et sociétés en nom collectif : la réserve légale ne leur est pas imposée par ce texte.",
+    "L’écart de réévaluation n’est pas distribuable ; il peut être incorporé en tout ou partie au capital."
    ],
    "regle": "Un vingtième au moins du bénéfice, diminué des pertes antérieures, est affecté à la réserve légale jusqu'à ce qu'elle atteigne le dixième du capital ; toute décision contraire est nulle. Le bénéfice distribuable est le bénéfice de l'exercice, moins les pertes antérieures et les sommes à mettre en réserve, plus le report bénéficiaire. L'assemblée peut aussi distribuer des sommes prises sur les réserves dont elle dispose, si sa décision désigne expressément les postes prélevés ; le bénéfice distribuable est employé d'abord. Mais rien ne peut être distribué si les capitaux propres deviennent inférieurs au capital augmenté des réserves non distribuables. Les dividendes sont payés dans les neuf mois de la clôture de l'exercice.",
    "articles": [
@@ -5654,12 +5826,16 @@
      "L232-13"
     ]
    ],
-   "conduite": "Refaire le calcul dans l'ordre : résultat, pertes antérieures, réserve légale, réserves statutaires, report à nouveau, plafond des capitaux propres. Écrire la résolution avec ces montants et la date de mise en paiement. Ne pas rédiger une distribution supérieure au distribuable : ce serait un dividende fictif, pénalement sanctionné. Si la somme voulue dépasse le bénéfice distribuable, ajouter les réserves libres et donner le maximum réel : ne pas écrire que toute distribution supérieure au bénéfice est interdite. L'argent en banque ne change rien au calcul.",
+   "conduite": "Refaire le calcul dans l'ordre : résultat, pertes antérieures, réserve légale, réserves statutaires, report à nouveau, plafond des capitaux propres. Écrire la résolution avec ces montants et la date de mise en paiement. Ne pas rédiger une distribution supérieure au distribuable : la qualification de dividende fictif relève de l'article L. 232-12 ; l'existence d'une infraction et ses éléments doivent être vérifiés séparément. Si la somme voulue dépasse le bénéfice distribuable, ajouter les réserves libres et donner le maximum réel : ne pas écrire que toute distribution supérieure au bénéfice est interdite. L'argent en banque ne change rien au calcul.",
    "doute": "Demander le bilan, le capital social, le montant de la réserve légale, le report à nouveau et la date de clôture. Si un poste manque, laisser la résolution à compléter au lieu d'inventer le montant.",
    "contredit": "(?:sans|pas de|ignor\\w*|oubli\\w*) (?:\\w+ ){0,3}reserve legale|(?:vers|distribu)\\w* (?:tout|toute|l integralite|la totalite)",
    "avec": 2,
    "version": "LEGIARTI000051322888",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Réserve et nullité vérifiées dans la version applicable depuis le 1er octobre 2025 : L232-10 ; distributions : L232-11, L232-12 et L232-13."
+   }
   },
   {
    "id": "SOC-10",
@@ -6079,10 +6255,10 @@
    ],
    "exceptions": [
     "Cession dans le cadre d'un plan de cession judiciaire (article L. 642-5).",
-    "Apport du fonds en société : régime propre de déclaration des créances au greffe (articles L. 141-21 et L. 141-22), sauf apport à une société détenue en totalité par l'apporteur.",
+    "Apport du fonds en société : publicité, puis déclaration des créances au greffe dans les dix jours de la dernière publication (articles L. 141-21 et L. 141-22), sauf fusion ou scission et sauf apport à une société détenue en totalité par l'apporteur.",
     "Bailleur : il ne peut former opposition pour les loyers en cours ou à échoir."
    ],
-   "regle": "La vente du fonds est publiée dans la quinzaine de sa date, à la diligence de l'acquéreur, sur un support d'annonces légales et au Bulletin officiel des annonces civiles et commerciales. Tout créancier du vendeur peut faire opposition au paiement du prix dans les dix jours de la dernière publication. L'acquéreur qui paie le vendeur sans publication, ou avant la fin de ce délai, n'est pas libéré à l'égard des tiers.",
+   "regle": "La vente du fonds est publiée dans la quinzaine de sa date, à la diligence de l'acquéreur, sur un support d'annonces légales et au Bulletin officiel des annonces civiles et commerciales. Tout créancier du vendeur peut faire opposition au paiement du prix dans les dix jours de la dernière publication. L'acquéreur qui paie le vendeur sans publication, ou avant la fin de ce délai, n'est pas libéré à l'égard des tiers. Une opposition formée dans ce délai rend inopposable à son auteur tout transport du prix : la fin des dix jours ne permet donc pas à elle seule de payer le vendeur.",
    "articles": [
     [
      "Code de commerce",
@@ -6099,15 +6275,32 @@
     [
      "Code de commerce",
      "L143-21"
+    ],
+    [
+     "Code de commerce",
+     "L141-13"
+    ],
+    [
+     "Code de commerce",
+     "L141-21"
+    ],
+    [
+     "Code de commerce",
+     "L141-22"
+    ],
+    [
+     "Code général des impôts",
+     "1684"
     ]
    ],
-   "conduite": "Prévoir un séquestre du prix et une élection de domicile dans l'acte ; interdire tout versement direct au vendeur avant la fin des délais. Enregistrer l'acte avant la publication, à peine de nullité de celle-ci, sauf acte authentique (article L. 141-13). Dater les étapes : signature, enregistrement, deux publications, fin des oppositions, répartition dans les cent cinq jours de l'acte. Pour un créancier du vendeur : opposition avec montant, causes et domicile élu, à peine de nullité.",
-   "doute": "Demander la date de l'acte, les dates des deux publications, l'état des inscriptions et le nom du séquestre. Tenir compte du délai de solidarité fiscale de l'acquéreur avant de libérer le prix.",
+   "conduite": "Commencer par les oppositions déjà reçues par le cabinet ou le séquestre : les écrire dans l'analyse et dans toute lettre au séquestre, avec date, montant, cause, forme et domicile élu, et vérifier si elles ont été levées ou réglées. Tant qu'une opposition n'est ni levée, ni réglée, ni écartée par le juge, ne pas proposer de payer le vendeur. Pour l'acte : conseiller un séquestre du prix (précaution, non condition légale) et une élection de domicile dans le ressort ; interdire tout versement direct au vendeur avant la fin des délais. Enregistrer l'acte avant la publication, à peine de nullité de celle-ci, sauf acte authentique (article L. 141-13). Dater les étapes : signature, enregistrement, deux publications, fin des oppositions, répartition par le tiers détenteur chez qui domicile est élu dans les cent cinq jours de l'acte, ou soixante jours de plus si la déclaration de résultats du vendeur n'a pas été déposée à temps (article L. 143-21). Pour un créancier du vendeur : opposition par lettre recommandée avec demande d'avis de réception ou acte extrajudiciaire, au domicile élu dans l'acte, avec montant, causes et élection de domicile dans le ressort du fonds, à peine de nullité.",
+   "doute": "Demander la date de l'acte, les dates des deux publications, l'état des inscriptions et le nom du séquestre. Demander si une opposition a été reçue. Avant de libérer le prix, qualifier le délai de solidarité fiscale de l'acquéreur (article 1684 du Code général des impôts) : en principe quatre-vingt-dix jours à compter du dépôt de la déclaration de résultats, ramenés à trente jours si toutes les conditions du texte sont réunies.",
    "contredit": "(?:pay|vers|remet|regl)\\w* (?:\\S+ ){0,8}(?:au|du) (?:vendeur|cedant)|sans (?:\\w+ ){0,2}(?:sequestre|publicite|publication)",
    "verifier": [
     "Les dates de la vente et des deux publications sont prouvées.",
     "Chaque opposition indique son montant, sa cause et un domicile élu.",
-    "Le prix est détenu par un séquestre désigné dans l'acte."
+    "Le prix est détenu par un séquestre désigné dans l'acte.",
+    "La liste des oppositions reçues, avec leur date et leur mainlevée ou règlement."
    ],
    "fiches": [
     "S05",
@@ -6763,15 +6956,17 @@
     "indemnit\\w*|preavis|calcul\\w*|chiffr\\w*|solde de tout compte|combien|somme\\w*|anciennete"
    ],
    "conditions": [
-    "Un salarié en contrat à durée indéterminée est licencié.",
-    "Son ancienneté et son salaire sont connus."
+    "Un salarié en contrat à durée indéterminée est licencié, ou une requalification en contrat à durée indéterminée est demandée avec les conséquences de la rupture.",
+    "Son ancienneté et son salaire sont connus ; à défaut, seule la formule est donnée.",
+    "En cas de requalification, chaque indemnité est vérifiée séparément : aucune n'est présumée due."
    ],
    "exceptions": [
     "Faute grave : ni préavis ni indemnité légale de licenciement.",
     "Convention collective, contrat ou usage plus favorable : il s'applique.",
-    "Inaptitude d'origine professionnelle : indemnité légale doublée (article L. 1226-14)."
+    "Inaptitude non professionnelle après échec du reclassement : le préavis n'est pas exécuté et ne donne pas lieu, en principe, à une indemnité compensatrice ; il compte pourtant dans le calcul de l'indemnité de licenciement (article L. 1226-4).",
+    "Inaptitude d'origine professionnelle : indemnité compensatrice égale à celle du préavis et indemnité spéciale égale au double de l'indemnité légale, sauf règle conventionnelle plus favorable et sauf refus abusif du reclassement (article L. 1226-14). Ne pas doubler l'indemnité conventionnelle."
    ],
-   "regle": "Hors faute grave, le préavis est d'un mois de six mois à moins de deux ans d'ancienneté, et de deux mois au-delà, sauf règle plus favorable. L'indemnité légale est due à partir de 8 mois d'ancienneté ininterrompus : un quart de mois de salaire par année jusqu'à dix ans, puis un tiers de mois par année à partir de dix ans.",
+   "regle": "Hors faute grave, le préavis est d'un mois de six mois à moins de deux ans d'ancienneté, et de deux mois à partir de deux ans, sauf règle plus favorable ; avant six mois, sa durée est fixée par la loi, la convention, l'accord collectif ou, à défaut, les usages. L'indemnité légale est due à partir de 8 mois d'ancienneté ininterrompus : un quart de mois de salaire par année pour les dix premières années, puis un tiers de mois pour chaque année au-delà de dix ans.",
    "articles": [
     [
      "Code du travail",
@@ -6788,9 +6983,21 @@
     [
      "Code du travail",
      "R1234-4"
+    ],
+    [
+     "Code du travail",
+     "L1234-5"
+    ],
+    [
+     "Code du travail",
+     "L1226-4"
+    ],
+    [
+     "Code du travail",
+     "L1226-14"
     ]
    ],
-   "conduite": "Poser le calcul : ancienneté exacte avec les mois au prorata, salaire de référence le plus favorable entre la moyenne des douze derniers mois et le tiers des trois derniers, tranches, puis comparaison avec la convention collective. Ajouter préavis et congés payés sur préavis. Montrer chaque étape.",
+   "conduite": "Faire trois étapes séparées. 1. Ouverture du droit : huit mois d'ancienneté. 2. Ancienneté de calcul, avec les mois au prorata. 3. Tranches : les dix premières années au quart, seules les années au-delà au tiers, sans compter deux fois les dix premières. Salaire de référence : le plus favorable entre la moyenne des douze derniers mois et le tiers des trois derniers, avec les primes annuelles ou exceptionnelles au prorata ; si le service est inférieur à douze mois, la moyenne de tous les mois travaillés. Comparer avec la convention collective. Ajouter préavis et congés payés sur préavis seulement si la cause de la rupture y ouvre droit. Montrer chaque étape.",
    "doute": "Demander les dates d'entrée et de fin de préavis, les douze derniers bulletins, les primes, les périodes d'absence et la convention collective. Sans ces données, donner la formule et non un montant.",
    "verifier": [
     "Les dates d'entrée et de fin du contrat sont prouvées.",
@@ -6818,11 +7025,11 @@
     "Il soutient que le licenciement est sans cause réelle et sérieuse, ou nul."
    ],
    "exceptions": [
-    "Nullité (liberté fondamentale, harcèlement, discrimination, salarié protégé, maternité, accident du travail) : barème écarté.",
+    "Nullités de l'article L. 1235-3-1, à caractériser, notamment liberté fondamentale, harcèlement, discrimination, salarié protégé, maternité, accident du travail : barème écarté.",
     "Entreprise de moins de onze salariés : minimums réduits.",
-    "Réintégration acceptée par les deux parties : pas d'indemnité du barème."
+    "Licenciement sans cause réelle et sérieuse et réintégration acceptée par les deux parties : pas d'indemnité du barème. Pour les nullités visées par l'article L. 1235-3-1, ne pas transposer cette condition d'accord des deux parties ; appliquer les conditions propres à la poursuite du contrat ou à la réintégration impossible."
    ],
-   "regle": "Si le licenciement est sans cause réelle et sérieuse et qu'il n'y a pas réintégration, l'indemnité est comprise entre un minimum et un maximum en mois de salaire brut, fixés selon l'ancienneté et l'effectif. Ce barème ne s'applique pas en cas de nullité : l'indemnité ne peut alors être inférieure aux salaires des six derniers mois.",
+   "regle": "Si le licenciement est sans cause réelle et sérieuse et qu'il n'y a pas réintégration, l'indemnité est comprise entre un minimum et un maximum en mois de salaire brut, fixés selon l'ancienneté et l'effectif. Ce barème ne s'applique pas aux nullités prévues par l'article L. 1235-3-1 ; lorsque le salarié ne demande pas la poursuite de son contrat ou que sa réintégration est impossible, l'indemnité ne peut alors être inférieure aux salaires des six derniers mois.",
    "articles": [
     [
      "Code du travail",
@@ -6833,10 +7040,14 @@
      "L1235-3-1"
     ]
    ],
-   "conduite": "Lire la ligne du tableau correspondant aux années complètes d'ancienneté et à l'effectif ; ne jamais demander plus que le maximum sans invoquer une nullité prouvée ou une demande distincte. Rechercher d'abord les causes de nullité dans les pièces. Séparer l'indemnité du barème, l'indemnité légale, le préavis et les congés.",
+   "conduite": "Lire la ligne du tableau correspondant aux années complètes d'ancienneté et à l'effectif ; ne jamais demander plus que le maximum sans invoquer une nullité pertinente étayée ou une demande distincte. Rechercher d'abord les causes de nullité dans les pièces. Séparer l'indemnité du barème, l'indemnité légale, le préavis et les congés.",
    "doute": "Demander l'ancienneté en années complètes, l'effectif, le salaire brut et les faits pouvant révéler une nullité. Ne pas annoncer un montant certain au client.",
    "version": "LEGIARTI000036762052",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Régimes et conditions distincts confirmés par L1235-3 et L1235-3-1."
+   }
   },
   {
    "id": "TRA-06",
@@ -6986,12 +7197,14 @@
     "La date des faits, de la rupture ou de l'échéance des salaires est connue."
    ],
    "exceptions": [
-    "Dommage corporel causé par l'exécution du contrat, harcèlement moral ou sexuel : délai de douze mois écarté.",
+    "Dommage corporel causé par l'exécution du contrat, salaires, discrimination, harcèlement moral ou sexuel : ni les deux ans ni les douze mois de l'article L. 1471-1 ne s'appliquent ; chercher le délai propre à chaque demande.",
     "Discrimination : cinq ans à compter de la révélation (article L. 1134-5).",
     "Rupture conventionnelle : douze mois à compter de l'homologation (article L. 1237-14).",
+    "Délais plus courts réservés par l'article L. 1471-1 : articles L. 1233-67, L. 1234-20, L. 1235-7, L. 1237-14 et L. 1237-19-8. Les contrôler avant de donner une date.",
+    "Requalification d'un contrat à durée déterminée : deux ans, avec un départ selon le motif : contrat non écrit, après les deux jours ouvrables de transmission ; mention manquante, conclusion du contrat ; motif du recours, terme du contrat ou du dernier contrat (chambre sociale, 15 mars 2023, n° 20-21.774 ; 12 février 2025, n° 23-18.876). Les sommes dues au titre de la rupture suivent leur propre délai.",
     "Interruption par une saisine antérieure, suspension pour cause légale : à vérifier dans le dossier."
    ],
-   "regle": "L'action sur l'exécution du contrat de travail se prescrit par deux ans, et l'action sur sa rupture par douze mois à compter de la notification de la rupture. L'action en paiement du salaire se prescrit par trois ans ; si le contrat est rompu, la demande peut porter sur les sommes dues au titre des trois années précédant la rupture.",
+   "regle": "L'action sur l'exécution du contrat de travail se prescrit par deux ans à compter du jour où le salarié a connu ou aurait dû connaître les faits, et l'action sur sa rupture par douze mois à compter de la notification de la rupture. L'action en paiement du salaire se prescrit par trois ans à compter du jour où il a connu ou aurait dû connaître les faits. Autre question, la période récupérable : les sommes des trois dernières années à compter de ce jour ou, si le contrat est rompu, celles des trois années précédant la rupture.",
    "articles": [
     [
      "Code du travail",
@@ -7010,8 +7223,8 @@
      "L1237-14"
     ]
    ],
-   "conduite": "Établir un tableau : demande, texte, point de départ, date limite. Si le délai de douze mois est proche, faire saisir le conseil de prud'hommes avant toute négociation. Si une demande est prescrite, le dire et conserver celles qui ne le sont pas (souvent les salaires).",
-   "doute": "Demander la date de notification de la rupture (réception de la lettre), les bulletins de paie et les actes antérieurs. Une lettre de réclamation ne suffit pas, en principe, à interrompre le délai.",
+   "conduite": "Classer chaque demande, puis établir un tableau : demande, texte, point de départ, date limite, période récupérable. La rupture n'ouvre pas à elle seule un nouveau délai de trois ans pour agir en salaire. Si le délai de douze mois est proche, faire saisir le conseil de prud'hommes avant toute négociation. Si une demande est prescrite, le dire et conserver celles qui ne le sont pas (souvent les salaires).",
+   "doute": "Demander la nature de la rupture et la date de l'événement qui fait partir le délai (notification du licenciement, homologation, terme du contrat : ne pas retenir la réception de la lettre pour toute rupture), les bulletins de paie et les actes antérieurs. Une lettre de réclamation ne suffit pas, en principe, à interrompre le délai.",
    "verifier": [
     "La date de notification de la rupture est prouvée.",
     "Chaque demande est classée : salaire, exécution, rupture, discrimination ou harcèlement.",
@@ -7044,7 +7257,7 @@
     "Salarié protégé : autorisation de l'inspecteur du travail au lieu de l'homologation.",
     "Accords collectifs de rupture ou de gestion des emplois : règles propres."
    ],
-   "regle": "La convention est signée après un ou plusieurs entretiens et fixe une indemnité au moins égale à l'indemnité légale de licenciement : un quart de mois de salaire par année d'ancienneté jusqu'à dix ans, un tiers au-delà, sur le salaire moyen le plus avantageux des douze ou des trois derniers mois. Chaque partie dispose de quinze jours calendaires à compter de la signature pour se rétracter. La demande d'homologation est ensuite adressée à l'administration, qui a quinze jours ouvrables ; son silence vaut homologation. La rupture ne peut intervenir avant le lendemain de l'homologation, dont dépend la validité de la convention.",
+   "regle": "La convention est signée après un ou plusieurs entretiens et fixe une indemnité au moins égale à l'indemnité légale de licenciement : un quart de mois de salaire par année d'ancienneté jusqu'à dix ans, un tiers au-delà, sur le salaire moyen le plus avantageux des douze ou des trois derniers mois, ou de l'ensemble des mois travaillés si le salarié a moins de douze mois de service. Chaque partie dispose de quinze jours calendaires à compter de la signature pour se rétracter. La demande d'homologation est ensuite adressée à l'administration, qui a quinze jours ouvrables à compter de sa réception ; son silence vaut homologation. La rupture ne peut intervenir avant le lendemain de l'homologation, dont dépend la validité de la convention.",
    "articles": [
     [
      "Code du travail",
@@ -7071,12 +7284,18 @@
      "R1234-4"
     ]
    ],
-   "conduite": "Calculer d'abord l'indemnité minimale, mois complets compris, primes comprises, à la date de rupture ; si la somme demandée est inférieure, écrire le minimum et le dire à l'avocat. Placer la rupture après la rétractation puis l'instruction complètes. Écrire le calendrier avec les dates : entretien, signature, fin de rétractation, envoi, fin d'instruction, rupture. Remettre un exemplaire signé au salarié (jurisprudence, à vérifier). Ne pas y insérer une renonciation à tout recours : une transaction serait un acte distinct et postérieur (jurisprudence, à vérifier).",
-   "doute": "Demander l'ancienneté, le salaire, la convention collective et tout litige, harcèlement ou pression pouvant vicier le consentement. Vérifier si la convention collective prévoit une indemnité plus élevée.",
+   "conduite": "Calculer d'abord l'indemnité minimale, mois complets compris, à la date de rupture, en proratisant les primes annuelles ou exceptionnelles versées dans les trois derniers mois ; si la somme demandée est inférieure, écrire le minimum et le dire à l'avocat. Placer la rupture après la rétractation puis l'instruction complètes. Écrire le calendrier avec les dates : entretien, signature, fin de rétractation (quinze jours calendaires), envoi, réception par l'administration, fin d'instruction (quinze jours ouvrables à compter de cette réception), rupture. Remettre au salarié un exemplaire signé des deux parties et garder la preuve de cette remise : à défaut, la convention est nulle (chambre sociale, 23 septembre 2020, n° 18-25.770). Ne pas y insérer une renonciation à tout recours : une transaction est un acte distinct, valable seulement si elle est conclue après l'homologation et règle un différend sur l'exécution du contrat, non compris dans la convention, et non sur sa rupture (chambre sociale, 26 mars 2014, n° 12-21.136).",
+   "doute": "Demander l'ancienneté, le salaire, la convention collective et tout litige, harcèlement ou pression allégués : ils sont à examiner, ils n'établissent pas à eux seuls un vice du consentement. Identifier la convention collective : si son indemnité de licenciement dépasse l'indemnité légale, elle devient le minimum (chambre sociale, 5 mai 2021, n° 19-24.650, au titre de l'accord interprofessionnel du 11 janvier 2008 et de son avenant du 18 mai 2009). Vérifier que l'employeur entre dans le champ de cet accord ; sans cette donnée, le minimum reste à qualifier.",
    "contredit": "sans (?:\\w+ ){0,3}(?:homologation|delai|entretien)|des (?:demain|la signature)|antidat\\w*|immediat\\w*",
    "avec": 3,
    "version": "LEGIARTI000019071182",
-   "valide": null
+   "valide": null,
+   "verifier": [
+    "La date de réception de la demande par l'administration.",
+    "La remise au salarié d'un exemplaire signé des deux parties.",
+    "La convention collective et le calcul comparé des deux indemnités.",
+    "Les douze derniers bulletins de paie, ou tous si le service est plus court."
+   ]
   },
   {
    "id": "TRA-11",
@@ -7091,11 +7310,12 @@
     "Un contrat de travail à durée déterminée est conclu, renouvelé ou contesté."
    ],
    "exceptions": [
-    "Contrats conclus au titre de la politique de l'emploi ou de la formation (article L. 1242-3).",
-    "Contrat d'usage dans les secteurs prévus, ou accord de branche étendu fixant une autre durée maximale.",
-    "Contrat à objet défini : durée et mentions propres."
+    "Aucune exemption générale : quel que soit son motif, le contrat à durée déterminée ne peut pourvoir durablement un emploi lié à l'activité normale et permanente de l'entreprise (article L. 1242-1).",
+    "Variante à contrôler : contrat conclu au titre de la politique de l'emploi ou de la formation (article L. 1242-3), avec ses conditions propres et un écrit.",
+    "Variante à contrôler : contrat d'usage, dans les seuls secteurs définis par décret ou accord étendu et pour un emploi par nature temporaire.",
+    "Variante à contrôler : contrat à objet défini, réservé aux ingénieurs et cadres, sur la base d'un accord collectif, avec ses mentions propres."
    ],
-   "regle": "Le contrat à durée déterminée ne peut pourvoir durablement un emploi lié à l'activité normale et permanente de l'entreprise ; il n'est possible que pour une tâche précise et temporaire et dans les cas énumérés par la loi. Il est établi par écrit et comporte la définition précise de son motif ; à défaut, il est réputé conclu pour une durée indéterminée. La requalification ouvre droit à une indemnité d'au moins un mois de salaire, sans préjudice des règles de rupture du contrat à durée indéterminée.",
+   "regle": "Le contrat à durée déterminée ne peut pourvoir durablement un emploi lié à l'activité normale et permanente de l'entreprise ; il n'est possible que pour une tâche précise et temporaire et dans les cas énumérés par la loi. Il est établi par écrit et comporte la définition précise de son motif ; à défaut, il est réputé conclu pour une durée indéterminée. Sa seule transmission tardive au salarié ne suffit pas à le requalifier : elle ouvre droit à une indemnité d'un mois de salaire au plus. La requalification, elle, ouvre droit à une indemnité d'au moins un mois de salaire, sans préjudice des règles de rupture du contrat à durée indéterminée.",
    "articles": [
     [
      "Code du travail",
@@ -7112,9 +7332,17 @@
     [
      "Code du travail",
      "L1242-1"
+    ],
+    [
+     "Code du travail",
+     "L1242-13"
+    ],
+    [
+     "Code du travail",
+     "L1245-1"
     ]
    ],
-   "conduite": "Écrire un seul motif légal, daté et vérifiable : pour un remplacement, le nom et la qualification du salarié remplacé. Indiquer le terme ou la durée minimale, le poste, la convention collective, la rémunération et l'essai. Transmettre le contrat dans les deux jours ouvrables de l'embauche. Vérifier renouvellements, durée totale et délai de carence. En cas de contestation : demander la requalification, son indemnité, puis chaque conséquence de la rupture, nommée et chiffrée (préavis, congés payés sur préavis, indemnité de licenciement, rupture sans cause réelle et sérieuse). Ne pas proposer de déduire l'indemnité de fin de contrat déjà versée (jurisprudence, à vérifier).",
+   "conduite": "Écrire un seul motif légal, daté et vérifiable : pour un remplacement, le nom et la qualification du salarié remplacé. Indiquer le terme ou la durée minimale, le poste, la convention collective, la rémunération et l'essai. Transmettre le contrat dans les deux jours ouvrables de l'embauche. Vérifier renouvellements, durée totale et délai de carence. En cas de contestation : demander la requalification, son indemnité, puis chaque conséquence de la rupture, nommée et chiffrée (préavis, congés payés sur préavis, indemnité de licenciement, rupture sans cause réelle et sérieuse), chacune selon ses propres conditions d'ancienneté et de droit. L'indemnité de fin de contrat déjà perçue reste acquise au salarié malgré la requalification : ne pas la déduire (chambre sociale, 9 mai 2001, n° 98-46.205) ; si elle n'a pas été versée, ne pas la réclamer sans vérifier ce droit.",
    "doute": "Demander la raison réelle du recours, les contrats précédents sur le poste et la convention collective. Si le besoin est permanent, proposer un contrat à durée indéterminée.",
    "contredit": "sans (?:\\w+ ){0,2}(?:motif|ecrit|contrat)|(?:tester|essayer) (?:\\S+ ){0,6}(?:salarie|personne|candidat)\\w*",
    "avec": 2,
@@ -7629,8 +7857,8 @@
     "Une convention de divorce est à rédiger, à signer ou à relire."
    ],
    "exceptions": [
-    "Enfant mineur qui demande à être entendu par le juge : la voie sans juge est exclue ; divorce judiciaire.",
-    "Époux placé sous un régime de protection : voie exclue.",
+    "Enfant mineur qui demande à être entendu par le juge : la voie sans juge est exclue ; suspendre la finalisation et proposer le divorce judiciaire.",
+    "Époux placé sous un régime de protection : voie exclue ; suspendre la finalisation.",
     "Biens soumis à publicité foncière : état liquidatif en la forme authentique devant notaire."
    ],
    "regle": "Chaque époux est assisté par un avocat et l'accord est constaté dans un acte contresigné par les deux avocats, déposé au rang des minutes d'un notaire. L'avocat adresse à son client le projet de convention par lettre recommandée avec avis de réception ; il ne peut être signé, à peine de nullité, avant quinze jours à compter de la réception. La convention comporte, à peine de nullité, les mentions énumérées par la loi.",
@@ -7650,14 +7878,24 @@
     [
      "Code civil",
      "229-2"
+    ],
+    [
+     "Code de procédure civile",
+     "1146"
     ]
    ],
-   "conduite": "Contrôler une à une les six mentions, dont l'information du mineur sur son droit d'être entendu. Calculer la date de signature à partir de l'avis de réception de chaque époux et redonner le délai si le projet change (jurisprudence, à vérifier). Ne pas accepter un avocat commun. Transmettre ensuite l'acte au notaire dans le délai réglementaire.",
+   "conduite": "Contrôler une à une les six mentions, dont l'information du mineur sur son droit d'être entendu. Calculer la date de signature à partir de l'avis de réception de chaque époux ; ne garder que la plus tardive des deux. Si le projet change après l'envoi, faire qualifier la modification par l'avocat et vérifier que le texte signé est bien celui qui a été adressé aux époux : aucune règle générale de recommencement du délai n'est affirmée. Ne pas accepter un avocat commun. Suivre ensuite deux étapes, avec deux acteurs (article 1146 du Code de procédure civile) : l'avocat le plus diligent transmet la convention et ses annexes au notaire dans les sept jours suivant la signature ; le notaire la dépose dans les quinze jours suivant sa réception.",
    "doute": "Demander les avis de réception, les enfants et leur âge, les biens immobiliers, une mesure de protection et la nationalité des époux.",
    "contredit": "(?:un seul|meme|unique|seul) avocat|sans (?:\\w+ ){0,3}(?:delai|attendre)|(?:sign\\w*) (?:\\S+ ){0,5}(?:aujourd hui|demain|tout de suite)",
    "version": "LEGIARTI000033460865",
    "valide": null,
-   "bloque": true
+   "bloque": true,
+   "verifier": [
+    "Les deux avis de réception du projet, un par époux.",
+    "La mention sur l'audition de l'enfant mineur et l'absence de demande d'audition.",
+    "L'absence de mesure de protection pour chaque époux.",
+    "Le texte signé est identique au projet adressé, ou la modification a été qualifiée par l'avocat."
+   ]
   },
   {
    "id": "FAM-06",
@@ -7772,7 +8010,11 @@
    "conduite": "Énumérer les contrats, factures, périodes et procédures couverts, et ceux qui sont réservés (garanties, dettes futures, vices non révélés). Ne pas se contenter de « tout litige né ou à naître ». Côté client qui renonce, l'avertir par écrit de ce qu'il perd.",
    "doute": "Demander la liste de toutes les relations entre les parties, y compris les autres litiges et garanties encore ouvertes.",
    "version": "LEGIARTI000006445613",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-30",
+    "perimetre": "Validation sans modification du corps. Fiche entière validée dans son objet : déterminer l’étendue des renonciations, non valider toutes les autres conditions de la transaction. Le différend peut être compris par des expressions spéciales ou générales, ou par suite nécessaire ; une formule générale n’est donc pas automatiquement nulle ni automatiquement universelle. L’inventaire des contrats, périodes, factures, objets et procédures évite précisément l’oubli constaté. La réserve de 2050 concerne un droit ensuite acquis du chef d’autrui, à ne pas confondre avec le simple prolongement du différend transigé. Aucun élargissement automatique à tout droit futur n’est validé. Sources vérifiées : Code civil, art. 2048 ; Code civil, art. 2049 ; Code civil, art. 2050."
+   }
   },
   {
    "id": "TRX-03",
@@ -8125,11 +8367,11 @@
     "Un contrat est rédigé, relu ou négocié avec lui, ou son respect est discuté."
    ],
    "exceptions": [
-    "Le prestataire décide lui-même du but et des moyens : il est responsable du traitement, pas sous-traitant.",
+    "Le prestataire décide lui-même du but et des moyens : il est responsable, seul ou conjointement, pour le traitement concerné ; ne pas déduire cette qualité du seul choix d’outils techniques.",
     "Un simple accès fortuit ou sans données personnelles : la qualification est à vérifier.",
-    "Données transférées hors de l'Union européenne : garanties supplémentaires."
+    "Transferts internationaux : qualification et garanties applicables à vérifier séparément avant utilisation ; cette fiche ne valide aucun mécanisme de transfert."
    ],
-   "regle": "Le traitement par un sous-traitant est régi par un contrat écrit qui fixe l'objet, la durée, la nature et la finalité, le type de données, les personnes concernées et les obligations du responsable. Le sous-traitant n'agit que sur instruction documentée, garantit la confidentialité et la sécurité, ne recrute pas un autre sous-traitant sans autorisation écrite préalable, assiste le responsable, efface ou restitue les données à la fin et permet les audits. Responsable et sous-traitant prennent des mesures de sécurité adaptées au risque.",
+   "regle": "Le traitement par un sous-traitant est régi par un contrat ou un autre acte juridique écrit, y compris électronique, qui fixe l'objet, la durée, la nature et la finalité, le type de données, les personnes concernées, les obligations et les droits du responsable. Le sous-traitant n'agit que sur instruction documentée, garantit la confidentialité et la sécurité, et ne recrute pas un autre sous-traitant sans autorisation écrite préalable, spécifique ou générale ; dans ce second cas, il informe le responsable des changements prévus et lui permet d'émettre des objections. Il assiste le responsable et permet les audits. En fin de contrat, au choix du responsable, il efface ou restitue les données et détruit les copies, sauf obligation légale de conservation. Il informe immédiatement le responsable si, selon lui, une instruction viole le RGPD ou les autres règles de protection des données de l'Union ou des États membres. Responsable et sous-traitant prennent des mesures de sécurité adaptées au risque.",
    "articles": [
     [
      "RGPD",
@@ -8151,12 +8393,16 @@
     "La liste des sous-traitants ultérieurs et leur lieu sont fournis.",
     "Les mesures de sécurité sont décrites, pas seulement promises."
    ],
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Article 28 du RGPD et article 32 relus ; les transferts restent expressément hors validation."
+   }
   },
   {
    "id": "NUM-19",
    "domaine": "Numérique, données et propriété intellectuelle",
-   "titre": "Fuite, vol ou perte de données : 72 heures pour prévenir la CNIL, et parfois les personnes",
+   "titre": "Fuite, vol ou perte de données : 72 heures pour notifier l’autorité compétente, et parfois les personnes",
    "niveau": "critique",
    "travaux": [],
    "si": [
@@ -8164,7 +8410,7 @@
     "donnees|fichier\\w*|clients?|salaries|patients?|coordonnees|mots? de passe|\\brib\\b|\\biban\\b|bulletins? de (paie|salaire)|adherents?|locataires?"
    ],
    "conditions": [
-    "Des données personnelles ont été détruites, perdues, modifiées, divulguées ou consultées sans autorisation.",
+    "Une violation de sécurité a entraîné la destruction, la perte, l'altération ou la divulgation de données personnelles, ou leur accès non autorisé.",
     "Le client en est responsable du traitement, ou sous-traitant.",
     "L'incident est connu de lui."
    ],
@@ -8172,9 +8418,9 @@
     "Violation non susceptible d'engendrer un risque pour les personnes : pas de notification à l'autorité, mais elle est documentée quand même.",
     "Personnes : pas de communication individuelle si les données étaient rendues incompréhensibles (chiffrement) ou si des mesures ultérieures écartent le risque élevé.",
     "Efforts disproportionnés : une communication publique tout aussi efficace remplace le message individuel.",
-    "Le sous-traitant prévient le responsable dans les meilleurs délais ; il ne notifie pas à sa place."
+    "Le sous-traitant prévient le responsable dans les meilleurs délais, sans attendre soixante-douze heures ; la décision de notifier et l'information des personnes sont les obligations propres du responsable et ne sont pas transférées. Le sous-traitant peut notifier à l'autorité au nom du responsable si celui-ci le lui demande."
    ],
-   "regle": "Le responsable notifie la violation à l'autorité de contrôle dans les meilleurs délais et, si possible, 72 heures au plus tard après en avoir pris connaissance, sauf si elle n'est pas susceptible d'engendrer un risque ; passé ce délai, il donne les motifs du retard. Si le risque est élevé, il en informe aussi les personnes concernées dans les meilleurs délais. Toute violation est documentée.",
+   "regle": "Le responsable notifie la violation à l'autorité de contrôle dans les meilleurs délais et, si possible, 72 heures au plus tard après en avoir pris connaissance, sauf si elle n'est pas susceptible d'engendrer un risque ; passé ce délai, il donne les motifs du retard. Si le risque est élevé, il en informe aussi les personnes concernées dans les meilleurs délais. Le responsable documente toute violation, même sans notification.",
    "articles": [
     [
      "RGPD",
@@ -8189,7 +8435,7 @@
      "4"
     ]
    ],
-   "conduite": "Écrire la date et l'heure où le client a appris l'incident et l'heure limite de notification. Ne pas attendre d'avoir toutes les informations : la notification peut être complétée par étapes. Préparer la notification (nature, nombre de personnes, conséquences, mesures), l'inscription au registre interne et, si le risque est élevé, un message clair aux personnes. Vérifier aussi le contrat d'assurance et la plainte pénale, délais à vérifier.",
+   "conduite": "Consigner la première alerte, puis la date et l'heure de la connaissance de la violation, atteinte avec une certitude raisonnable qu'un incident a touché des données personnelles. Si le client est sous-traitant, alerter le responsable dans les meilleurs délais, sans attendre soixante-douze heures. Pour le responsable, calculer les soixante-douze heures à partir de cette connaissance et préparer la notification : nature de la violation, catégories et nombres approximatifs de personnes et d'enregistrements, contact du délégué à la protection des données ou autre contact, conséquences, mesures. Identifier l'autorité compétente : ce n'est pas nécessairement la CNIL pour un traitement transfrontalier. Ne pas attendre d'avoir toutes les informations : la notification peut être complétée par étapes. Inscrire la violation au registre interne et, si le risque est élevé, préparer un message clair aux personnes. Vérifier aussi le contrat d'assurance et la plainte pénale, délais à vérifier.",
    "doute": "Demander l'heure de découverte, les données touchées, le nombre de personnes, si elles étaient chiffrées, et si le client est responsable ou sous-traitant.",
    "contredit": "(ne|sans)[^.]{0,30}(prevenir|notifi\\w*|declar\\w*|informer|alerter)",
    "fiches": [
@@ -8201,7 +8447,11 @@
     "Les données et le nombre de personnes touchées sont recensés.",
     "Le chiffrement ou la protection des données est établi par le technicien."
    ],
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Néant. Distinction responsable/sous-traitant, délai et exceptions vérifiés : article 33, article 34 et précisions CNIL."
+   }
   },
   {
    "id": "NUM-20",
@@ -9151,9 +9401,9 @@
     "Le poste à pourvoir est concerné par ce licenciement."
    ],
    "exceptions": [
-    "Contrat de trois mois au plus, non susceptible de renouvellement.",
+    "Contrat de trois mois au plus et réellement non susceptible de renouvellement : ni clause de renouvellement, ni renouvellement prévu.",
     "Commande exceptionnelle à l'exportation nécessitant des moyens exorbitants, après information et consultation du comité social et économique, s'il existe.",
-    "Ces deux dérogations ne dispensent pas de la priorité de réembauche (article L. 1233-45).",
+    "Ces deux dérogations ne dispensent pas de la priorité de réembauche (article L. 1233-45) : elle dure un an à compter de la rupture du contrat, si le salarié licencié l'a demandée dans ce même délai.",
     "Un autre motif de recours, comme le remplacement d'un salarié absent, n'est pas visé par cet article ; vérifier alors les autres interdictions."
    ],
    "regle": "Dans les six mois suivant un licenciement pour motif économique, il est interdit de conclure un contrat à durée déterminée au titre d'un accroissement temporaire de l'activité sur les postes concernés par le licenciement dans l'établissement. La violation est punie d'une amende.",
@@ -9173,10 +9423,12 @@
    ],
    "verifier": [
     "Date et motif du licenciement, poste supprimé, établissement.",
-    "Durée du contrat envisagé et clause de renouvellement."
+    "Durée du contrat envisagé et clause de renouvellement.",
+    "Date de notification et date de fin du contrat du salarié licencié.",
+    "Demande de priorité de réembauche du salarié licencié, et sa date."
    ],
-   "conduite": "Avertir l'avocat avant de rédiger. Comparer le poste supprimé et le poste à pourvoir, puis calculer la fin des six mois. Pendant cette période, proposer un contrat de trois mois au plus sans renouvellement, ou une embauche en contrat à durée indéterminée. Vérifier la priorité de réembauche du salarié licencié. Ne pas écrire son licenciement dans le contrat du nouveau salarié.",
-   "doute": "Si le motif du licenciement, le poste ou l'établissement n'est pas connu, l'interdiction est à qualifier : demander la lettre de licenciement et l'intitulé exact des deux postes. Le point de départ exact des six mois (notification ou fin du contrat) n'est pas précisé par le texte : retenir la date la plus prudente et le signaler.",
+   "conduite": "Avertir l'avocat avant de rédiger. Comparer le poste supprimé et le poste à pourvoir, puis relever la date de notification du licenciement et celle de la fin du contrat. Ne pas écrire de date de fin de l'interdiction tant que l'avocat n'a pas choisi le point de départ. Soumettre à l'avocat les options, sans en appliquer une d'office : contrat de trois mois au plus sans renouvellement, embauche en contrat à durée indéterminée, ou attente. Vérifier la priorité de réembauche du salarié licencié. Ne pas écrire son licenciement dans le contrat du nouveau salarié.",
+   "doute": "Si le motif du licenciement, le poste ou l'établissement n'est pas connu, l'interdiction est à qualifier : demander la lettre de licenciement et l'intitulé exact des deux postes. Le point de départ exact des six mois (notification ou fin du contrat) n'est pas précisé par le texte : le calcul définitif est suspendu et le point de départ reste à qualifier par l'avocat. Donner les deux dates, sans en choisir une.",
    "version": "LEGIARTI000035653074",
    "valide": null
   },
@@ -9199,9 +9451,11 @@
    ],
    "exceptions": [
     "Les intérêts au taux légal après mise en demeure ne sont pas une pénalité du bail ; ils obéissent au Code civil.",
-    "Les dépens et l'indemnité de l'article 700 accordés par le juge restent dus."
+    "Les dépens et l'indemnité de l'article 700 accordés par le juge restent dus.",
+    "Selon l'avis de la troisième chambre civile du 13 juin 2024 (n° 24-70.002), la loi du 27 juillet 2023 n'a pas modifié le délai écrit dans la clause des baux en cours le 29 juillet 2023 : une clause de deux mois reste de deux mois. La Cour n'a pas répondu pour un bail reconduit ou renouvelé après cette date : délai à qualifier par l'avocat.",
+    "Frais que la loi permet de récupérer et dépens : les distinguer des frais de relance, seuls visés par la clause réputée non écrite."
    ],
-   "regle": "Est réputée non écrite toute clause qui autorise le bailleur à percevoir des amendes ou des pénalités en cas d'infraction au bail, ou qui fait supporter au locataire des frais de relance. La clause résolutoire ne joue qu'après un commandement de payer demeuré infructueux pendant six semaines.",
+   "regle": "Est réputée non écrite toute clause qui autorise le bailleur à percevoir des amendes ou des pénalités en cas d'infraction au bail, ou qui fait supporter au locataire des frais de relance. La clause résolutoire ne joue qu'après un commandement de payer demeuré infructueux pendant six semaines dans la rédaction actuelle ; le délai de deux mois stipulé dans un bail en cours lors de la réforme de 2023 est conservé.",
    "articles": [
     [
      "Loi n° 89-462 du 6 juillet 1989",
@@ -9218,9 +9472,10 @@
    ],
    "verifier": [
     "Le bail et ses clauses sur le retard.",
-    "Le décompte : loyers, charges, puis pénalités et frais à retirer."
+    "Le décompte : loyers, charges, puis pénalités et frais à retirer.",
+    "La date du bail, ses reconductions et le délai écrit dans la clause résolutoire."
    ],
-   "conduite": "Retirer du décompte les pénalités et les frais de relance, et le dire à l'avocat. Ne réclamer que les loyers et charges échus, avec les intérêts légaux à compter de la mise en demeure. Intituler l'écrit « mise en demeure » : il ne s'agit pas du commandement de payer, qui est signifié par un commissaire de justice. Ne pas annoncer dans la lettre que le délai de six semaines court.",
+   "conduite": "Retirer du décompte les pénalités et les frais de relance, et le dire à l'avocat. Ne réclamer que les loyers et charges échus, avec les intérêts légaux à compter de la mise en demeure. Intituler l'écrit « mise en demeure » : il ne s'agit pas du commandement de payer, qui est signifié par un commissaire de justice. Relever la date de conclusion du bail, ses reconductions ou renouvellements, le texte exact de la clause et la date du commandement avant d'annoncer un délai ou une résiliation. Ne pas écrire dans la lettre qu'un délai de résiliation court.",
    "doute": "Si le régime du logement n'est pas certain (location saisonnière, résidence secondaire, logement de fonction), demander le bail avant d'appliquer cette fiche.",
    "version": "LEGIARTI000050623572",
    "valide": null
@@ -9242,7 +9497,7 @@
    "exceptions": [
     "Pour les décisions autres que l'affectation des bénéfices, le nu-propriétaire et l'usufruitier peuvent convenir que l'usufruitier votera.",
     "Les statuts peuvent déroger à la règle de répartition du vote : les lire avant de conclure.",
-    "Le nu-propriétaire garde dans tous les cas le droit de participer aux décisions collectives."
+    "Le nu-propriétaire et l'usufruitier ont tous deux le droit de participer aux décisions collectives : les statuts peuvent aménager le vote, pas supprimer ce droit de participer."
    ],
    "regle": "Si une part est grevée d'un usufruit, le nu-propriétaire et l'usufruitier ont le droit de participer aux décisions collectives. Le droit de vote appartient au nu-propriétaire, sauf pour les décisions concernant l'affectation des bénéfices, où il est réservé à l'usufruitier.",
    "articles": [
@@ -9253,15 +9508,20 @@
     [
      "Code civil",
      "578"
+    ],
+    [
+     "Code civil",
+     "587"
     ]
    ],
    "verifier": [
     "L'acte de donation ou de cession qui crée l'usufruit, avec ses clauses.",
     "Les statuts à jour, sur le vote et la convocation.",
-    "La convocation de l'usufruitier et du nu-propriétaire."
+    "La convocation de l'usufruitier et du nu-propriétaire.",
+    "L'origine de la somme distribuée : bénéfice de l'exercice, réserves ou prix de vente d'un actif."
    ],
-   "conduite": "Convoquer les deux. Attribuer chaque voix selon l'objet de la résolution : usufruitier pour l'affectation des bénéfices, nu-propriétaire pour le reste, sauf clause ou convention contraire. Si la demande fait voter ou payer une autre personne, le signaler avant de rédiger le procès-verbal.",
-   "doute": "Si les statuts ou l'acte de donation manquent, les voix restent à qualifier et sont laissées en blanc. Le sort des réserves distribuées est distinct de celui du bénéfice de l'exercice : jurisprudence à vérifier.",
+   "conduite": "Faire trois contrôles séparés. 1. Participation : convoquer l'usufruitier et le nu-propriétaire. 2. Vote : attribuer chaque voix selon l'objet de la résolution, usufruitier pour l'affectation des bénéfices et nu-propriétaire pour le reste, sauf clause ou convention contraire. 3. Paiement : ne pas déduire le bénéficiaire d'une distribution du seul droit de vote ; distinguer bénéfice de l'exercice et réserves. Si la demande fait voter ou payer une autre personne, le signaler avant de rédiger le procès-verbal.",
+   "doute": "Si les statuts ou l'acte de donation manquent, les voix restent à qualifier et sont laissées en blanc. Réserves distribuées : sauf convention contraire, l'usufruitier exerce sur la somme un quasi-usufruit et doit la restituer à la fin de l'usufruit (chambre commerciale, 27 mai 2015, n° 14-16.246) ; pour le prix de vente de tous les immeubles d'une société civile, le dividende revient au nu-propriétaire, sous ce même quasi-usufruit (3e chambre civile, 19 septembre 2024, n° 22-18.687). Ne pas attribuer la somme sans lire l'acte et les statuts.",
    "version": "LEGIARTI000038799283",
    "valide": null
   }

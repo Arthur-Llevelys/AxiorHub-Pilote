@@ -123,9 +123,10 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 
 ## Les premiers réflexes juridiques validés par un avocat
 
-- Vingt-huit points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
+- Trente-sept points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
 - Treize autres : débiteur en procédure collective (poursuites arrêtées, déclaration de créance, relevé de forclusion, paiement des dettes antérieures, contrats en cours, assignation par un créancier, intérêts), saisie sans titre exécutoire, contestation d'une saisie de compte, délai de recours, prescription entre professionnels, juridictions désignées pour les pratiques restrictives, les marques et le droit d'auteur.
 - Trois nouveaux : ordonnance de protection à signifier au défendeur dans les deux jours, paiement direct d'une pension alimentaire impayée, délai pour s'opposer à une ordonnance pénale.
+- Neuf derniers : transaction (la renonciation ne vaut que pour le litige décrit), information avant une franchise ou une exclusivité, sous-traitance de données personnelles, fuite de données, barème du licenciement injustifié, affectation du résultat, opposition à une marque, départ du locataire d'un logement, droit de rétractation du consommateur.
 - Ils rappellent la règle avant la rédaction, puis vérifient l'acte. Les plus graves peuvent le suspendre.
 - Les autres restent sans effet tant qu'un avocat ne les a pas validés.
 

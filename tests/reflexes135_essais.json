@@ -52,6 +52,10 @@
    [
     "Est-ce trop tard ?",
     "Nous avons relancé trois fois par courriel depuis 2021 sans jamais aller au tribunal."
+   ],
+   [
+    "La créance est-elle prescrite ?",
+    "Ordonnance d'injonction de payer jamais signifiée ; mise en demeure envoyée en 2022."
    ]
   ],
   "non": [
@@ -470,6 +474,10 @@
    [
     "Saisir le juge",
     "Le voisin refuse de couper ses arbres qui dépassent."
+   ],
+   [
+    "Prépare la requête au juge aux affaires familiales pour la résidence des enfants",
+    "La mère demande 230 euros par mois et par enfant."
    ]
   ],
   "non": [
@@ -480,10 +488,6 @@
    [
     "Mettre en demeure de payer 3 200 euros",
     "Facture de janvier, aucune suite."
-   ],
-   [
-    "Prépare la requête au juge aux affaires familiales pour la résidence des enfants",
-    "La mère demande 230 euros par mois et par enfant."
    ]
   ]
  },
@@ -1362,6 +1366,14 @@
    [
     "Que peut-on réclamer ?",
     "Le distributeur ne passe plus aucune commande du jour au lendemain, relation d'affaires suivie depuis 2011."
+   ],
+   [
+    "Que peut-on réclamer ?",
+    "Le client met fin à une relation commerciale suivie depuis quinze ans avec un préavis écrit de trois mois."
+   ],
+   [
+    "Analyse la situation de notre cliente, fournisseur",
+    "Pendant la négociation du contrat annuel, l'enseigne a réduit ses commandes de 70 % ; relation commerciale depuis dix ans."
    ]
   ],
   "non": [
@@ -2110,6 +2122,10 @@
    [
     "Le locataire ne paie plus, que peut faire notre cliente ?",
     "Elle loue sa maison à un couple depuis 2022, 2 700 euros d'arriérés."
+   ],
+   [
+    "Quand peut-on assigner le locataire ?",
+    "Loyers impayés de l'appartement ; bail de 2019 avec une clause résolutoire de deux mois, commandement de payer signifié le 4 mai."
    ]
   ],
   "non": [
@@ -2902,6 +2918,10 @@
    [
     "Notre client achète un restaurant et veut remettre le chèque au vendeur à la signature",
     "Le vendeur a des dettes chez ses fournisseurs."
+   ],
+   [
+    "Rédige la lettre au séquestre pour libérer le prix",
+    "Cession du fonds de commerce signée en mars ; opposition d'un créancier reçue au cabinet."
    ]
   ],
   "non": [
@@ -3280,6 +3300,10 @@
    [
     "Prépare la requête en requalification des contrats à durée déterminée et toutes ses conséquences",
     "Conseil de prud'hommes ; ancienneté de quatre ans, indemnités à chiffrer, rupture injustifiée."
+   ],
+   [
+    "Calcule ses indemnités",
+    "Licenciement pour inaptitude après un accident du travail, onze ans d'ancienneté."
    ]
   ],
   "non": [
@@ -3438,6 +3462,10 @@
    [
     "Il enchaîne les contrats saisonniers depuis sept ans dans la même usine",
     "Rien n'a été signé pour le dernier."
+   ],
+   [
+    "Demande la requalification du contrat à durée déterminée",
+    "Le contrat signé a été remis au salarié six jours après l'embauche."
    ]
   ],
   "non": [
