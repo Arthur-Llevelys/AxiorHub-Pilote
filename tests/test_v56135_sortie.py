@@ -50,6 +50,20 @@ class Confidentielle(unittest.TestCase):
         self.assertIn('conciliation', '\n'.join(p['texte'] for p in classees if p.get('reservee')))
 
 
+class ArticleConfidentialite(unittest.TestCase):
+    def test_le_titre_reste_et_la_confidence_part(self):
+        """Une note marquée « CONFIDENTIEL. » ne fait pas disparaître l'article « Confidentialité » d'un protocole."""
+        from agent.fiabilite135 import retirer_confidences
+        notes = [{'titre': "Note confidentielle de l'avocat - appel du client", 'texte': "CONFIDENTIEL. Le client a été prévenu par écrit par son agence et il a laissé faire. Il ne veut surtout pas que l'autre partie l'apprenne."}]
+        for titre in ('## Article 5 — Confidentialité', '## Article 5 — Confidentialité et frais', '## Article 5 — Confidentialité des échanges'):
+            texte = titre + '\n\nLe présent accord reste confidentiel.\n\nLe client a été prévenu par écrit par son agence.'
+            propre, partis = retirer_confidences(texte, notes, 'Rédige le protocole transactionnel à envoyer à la partie adverse.')
+            self.assertIn(titre, propre)
+            self.assertIn('reste confidentiel', propre)
+            self.assertNotIn('agence', propre)
+            self.assertEqual(len(partis), 1, partis)
+
+
 class Annee(unittest.TestCase):
     MESSAGE = {'titre': 'Courriel du client - 28 décembre 2026', 'texte': 'À : cabinet@avocat.test'}
 

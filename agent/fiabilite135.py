@@ -446,7 +446,7 @@ _SOUHAIT = re.compile(r"\b(?:je |j.|il |elle |on |nous |le client |la cliente |m
 # Ce que notre dossier ne contient pas ne regarde pas l'autre partie : « la société ne dispose pas, dans le dossier transmis au cabinet, d'éléments écrits »
 _AVEU = re.compile(r"\b(?:dossier|pieces?|elements?|documents?) (?:transmis|remis|confie|communique|en (?:la )?possession)\w*[^.;]{0,30}\b(?:cabinet|conseil)\b|\b(?:notre|mon) dossier ne (?:contient|comporte|permet)\b|"
                    r"\b(?:client\w*|mandant\w*|je|nous) ne (?:dispos|detien|posse)\w+ (?:pas|aucun|d.aucun)")
-_BANALS = {x[:7] for x in 'client cabinet avocat maitre bonjour merci cordialement courrier lettre dossier partie adverse montant somme euros paiement contrat facture accord reponse demande proposition reglement'.split()}
+_BANALS = {x[:7] for x in 'client cabinet avocat maitre bonjour merci cordialement courrier lettre dossier partie adverse montant somme euros paiement contrat facture accord reponse demande proposition reglement confidentiel'.split()}      # « CONFIDENTIEL. » en tête d'une note : le mot seul ne livre rien, un article « Confidentialité » reste
 
 
 # ------------------------------------------------------------------------------------------------ le passage obligatoire

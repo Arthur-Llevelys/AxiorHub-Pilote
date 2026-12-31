@@ -56,6 +56,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **L'article est nommé dans la réponse** : la discussion affichait parfois un repère interne, comme « (L1) ». Elle écrit maintenant l'article et son code, ou le titre de la pièce.
 - **La réponse demandée est bien une lettre** : « Me X propose une transaction, rédige-lui la réponse » préparait parfois la transaction elle-même. AxiorHub prépare maintenant la lettre de réponse.
 - **Le message de la personne avec qui l'accord est trouvé n'est plus pris pour une confidence** : « On s'est mis d'accord avec X, rédige le protocole ». La somme et les conditions que X a écrites arrivent dans le protocole ; les notes du cabinet restent réservées.
+- **L'article « Confidentialité » d'un protocole reste en place** : il disparaissait quand une note du cabinet portait la mention « Confidentiel ».
 - **Rendez-vous proposés par courriel** : une date déjà passée n'est plus jamais offerte au client ; elle reste quand la lettre ne fait que la rappeler.
 - **Coût saisi dans la première heure du mois** : il est rangé dans le bon mois. Entre minuit et une heure, il partait dans le mois précédent.
 - **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
