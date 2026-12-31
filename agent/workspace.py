@@ -545,6 +545,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         result['limits']=list(result.get('limits') or [])+_limites56108
         from .citations56119 import annoter_reponse   # 5.6.119 (lot C, C1) : référence absente des sources → phrase « [À relire] » et limite dite
         from .controles134 import pour_un_tiers as _tiers135
+        if not complet133:result['answer']=__import__('agent.noms_internes134',fromlist=['nommer_sources']).nommer_sources(result.get('answer'),sources)   # 5.6.135 : « (L1) », « (doc-…) » : l'article ou la pièce, jamais notre repère
         annoter_reponse(result,sources,marquer=not (complet133 and _tiers135(question)))   # 5.6.135 : un acte ne porte pas nos marques de travail ; la réserve est dite à côté
     (societe5688.poser_travail if complet133 else societe5688.poser_reponse)(result,controle)   # 5.6.88 : posé par le logiciel, quoi que le modèle ait écrit
     result=_annoter56106(_vision56106,result,return_result)   # 5.6.106 (lot I) : « Image masquée avant envoi : N zones noircies » ou motif du texte seul

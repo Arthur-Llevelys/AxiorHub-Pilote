@@ -26,6 +26,9 @@ _SUPPOSE = re.compile(r"\b(?:si|en cas de|a supposer|en supposant|par exemple)\b
 # « a licencié le 18 juin 2026 » : un fait accompli porte sa date, le programme ne la réécrit pas ; « le délai a expiré le… », lui, se calcule
 _ACCOMPLI = re.compile(r"\b(?:a|ont|avait|avaient|est|sont|etait|etaient|fut|ete)\b(?: \w+){1,4}(?: (?:par|a|au) [^.;,]{0,40})?,? (?:le|du|en date du) $")
 _TERME = re.compile(r"\bexpir|\bprescri|\bech[eu]|\bacqui|\bforclo|\btermin|\battein|\beteint|\bdepuis\b|\bfin\b|\bjusqu|\bavant\b|\btard\b|\blimite\b|\bdelai\b")
+# « la réception du contrat le 28 décembre 2026 », « à compter du 3 mai 2026 » : la date d'un évènement ou d'un départ ne devient jamais une échéance
+_DEPART = re.compile(r"(?:\b(?:%s)\b(?: [\w.]+){0,6}|\ba (?:compter|partir)),? (?:le|du|en date du) (?:lundi |mardi |mercredi |jeudi |vendredi |samedi |dimanche )?$" % '|'.join(m for _, m in EVENEMENTS))
+_SANS_ANNEE = re.compile(r'\b(\d{1,2})(?:er)? (%s)\b(?! \d{4})(?! (?:de )?chaque)' % _MOIS)
 _DECOMPTE = re.compile(r"\b(?:a compter|a partir|depuis|suivant|courir|court|compte[rz]?|part|apres|from|ab dem)\b")
 
 
@@ -47,6 +50,16 @@ def dates(texte):
     return out
 
 
+def _sans_annee(phrase, repere):
+    """[(date, début, fin)] : « hier 28 décembre », dans un courriel du 29 décembre 2026, est le 28 décembre 2026. L'année est celle qui rapproche le plus la date du repère."""
+    out = []
+    for m in _SANS_ANNEE.finditer(_plat(phrase)) if repere else ():
+        possibles = [d for a in (-1, 0, 1) for d in [en_date('%s %s %d' % (m[1], m[2], repere.year + a))] if d]
+        if possibles:
+            out.append((min(possibles, key=lambda d: abs(d - repere)), m.start(), m.end()))
+    return out
+
+
 def _phrases(texte):
     return [' '.join(x.split()) for x in re.split(r'(?<=[.;!?])\s+|\n+', str(texte or '')) if x.strip()]
 
@@ -54,9 +67,14 @@ def _phrases(texte):
 def faits_dates(textes):
     """[(date, {évènements nommés autour}, phrase)] : ce que le dossier et la question datent."""
     out, vus = [], set()
+    textes = [str(t or '') for t in textes]
+    commun = next((d for t in textes for d, _, _ in dates(t)), None)
     for t in textes:
+        repere = next((d for d, _, _ in dates(t)), commun)
         for phrase in _phrases(t):
             p, ds = _plat(phrase), dates(phrase)
+            repere = ds[0][0] if ds else repere      # l'année suit le récit : « jugement du 20 octobre 2026, signifié le 5 novembre »
+            ds = sorted(ds + _sans_annee(phrase, repere), key=lambda x: x[1])
             noms = [set() for _ in ds]
             for n, mots in EVENEMENTS:      # chaque évènement va à la date la plus proche ; il s'écrit d'ordinaire avant elle (« signifié le 5 novembre »)
                 for m in re.finditer(r'\b(?:%s)\b' % mots, p):
@@ -117,7 +135,7 @@ def corriger(texte, lus, faits, jour=None):
     """(texte, [(écrite, juste)], [(phrase, date)]) : la date fausse dont le départ et la durée sont dans la même phrase est refaite ; sinon elle reste à retirer."""
     refaites, restent = [], []
     for phrase, d, justes in fausses(texte, lus, faits, jour):
-        if len(justes) == 1 and not _accompli(phrase, d):
+        if len(justes) == 1 and not _accompli(phrase, d) and not _depart(phrase, d):
             juste = next(iter(justes))
             neuf = _dans(texte, phrase, _ecritures(d), dire(juste))      # la phrase fausse seulement : la même date, ailleurs, peut être un fait
             if neuf != texte:
@@ -131,6 +149,11 @@ def corriger(texte, lus, faits, jour=None):
 def _accompli(phrase, d):
     p = _plat(phrase)
     return any(x == d and m and not _TERME.search(m[0]) for x, debut, _ in dates(phrase) for m in [_ACCOMPLI.search(p[:debut])])
+
+
+def _depart(phrase, d):
+    p = _plat(phrase)
+    return any(x == d and m and not _TERME.search(m[0]) for x, debut, _ in dates(phrase) for m in [_DEPART.search(p[:debut])])
 
 
 def _dans(texte, phrase, motif, neuf):

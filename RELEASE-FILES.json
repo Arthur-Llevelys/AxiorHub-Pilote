@@ -4719,6 +4719,7 @@
   "tests/test_v56135_maintien.py",
   "tests/test_v56135_mandat.py",
   "tests/test_v56135_redacteurs.py",
+  "tests/test_v56135_reperes.py",
   "tests/test_v56135_reproductions.py",
   "tests/test_v56135_rideau.py",
   "tests/test_v56135_sortie.py",

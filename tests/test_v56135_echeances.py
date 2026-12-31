@@ -60,6 +60,27 @@ class Verrou(unittest.TestCase):
         self.assertIn('31 mars 2027', F.passer(t, 'Quand finit le bail ?', [], pieces)['texte'])
         self.assertNotIn('31 mars 2028', F.passer(t.replace('mars 2027', 'mars 2028'), 'Quand finit le bail ?', [], pieces)['texte'])
 
+    def test_date_d_un_evenement_jamais_changee_en_echeance(self):
+        """Constaté le 31 décembre 2026 : « contrat reçu le 28 décembre 2026 » était devenu « le 7 janvier 2027 »."""
+        regle = {'id': 'D1', 'titre': 'Article L330-3, Code de commerce', 'reference': 'Article L330-3, Code de commerce', 'sur': True,
+                 'texte': 'Le document et le projet de contrat sont communiqués vingt jours minimum avant la signature du contrat.'}
+        t = ('Le délai de vingt jours n’est pas respecté entre la réception du contrat le 28 décembre 2026 et la signature du 5 janvier 2027, car la présentation date du 18 décembre 2026 '
+             '(article L330-3 du Code de commerce).')
+        mail = {'titre': 'Courriel', 'texte': 'Date : 29 décembre 2026\nIl m’a envoyé la présentation le 18 décembre, puis le contrat hier 28 décembre. Signature le 5 janvier.'}
+        v = F.passer(t, 'Le délai est-il respecté ?', [regle], [mail])
+        self.assertIn('réception du contrat le 28 décembre 2026', v['texte'])
+        self.assertEqual((v['retires'], v['signales']), ([], []))
+        # la date ne figure nulle part : elle part ou elle est signalée, jamais remplacée par une autre
+        absente = {'titre': 'Courriel', 'texte': 'Date : 29 décembre 2026\nIl m’a envoyé la présentation le 18 décembre. Signature le 5 janvier.'}
+        self.assertNotIn('7 janvier 2027', F.passer(t, 'Le délai est-il respecté ?', [regle], [absente])['texte'])
+
+    def test_annee_retrouvee(self):
+        def lire(*t):
+            return [d.isoformat() for d, _, _ in E.faits_dates(t)]
+        self.assertEqual(lire('Date : 29 décembre 2026. Contrat reçu hier 28 décembre, signature le 5 janvier.'), ['2026-12-29', '2026-12-28', '2027-01-05'])
+        self.assertEqual(lire('Le jugement du 20 octobre 2026 a été signifié le 5 novembre.'), ['2026-10-20', '2026-11-05'])
+        self.assertEqual(lire('Information due avant le 31 mars de chaque année.', 'Le 30 février.'), [])
+
 
 class Candidates(unittest.TestCase):
     def test_l_evenement_de_la_regle(self):

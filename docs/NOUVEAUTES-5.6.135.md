@@ -24,6 +24,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
   Vous choisissez sous la réponse : suivre la règle, ou maintenir votre instruction après un récapitulatif, un motif écrit et une confirmation.
   L'alerte reste en rouge, votre décision et son motif sont gardés au dossier, et rien n'en est écrit dans l'acte. Un maintien n'est jamais présenté comme une validation juridique.
 - **La date d'une pièce ou d'une loi n'est plus prise pour une date limite inventée** : la phrase qui la contient n'est plus retirée de votre lettre.
+- **La date d'un événement reste la sienne** : « contrat reçu hier 28 décembre » est compris, même sans l'année, et n'est plus remplacé par une échéance calculée.
 - **Un fait qui manque est « à qualifier »** : le logiciel demande l'information au lieu d'affirmer que le tribunal est incompétent. Si deux règles désignent des tribunaux différents, il vous laisse choisir.
 - Après la rédaction, l'IA contrôle que chaque règle retenue est bien appliquée. Elle corrige une fois ; ce qui reste vous est signalé, avec sa gravité.
 - **Quand la loi change, le réflexe s'arrête** : si l'article lu n'est plus la version relue par l'avocat, le logiciel le dit et ne conclut pas.
@@ -52,6 +53,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Les codes officiels sur votre poste.** Paramètres › Recherche juridique › Codes officiels : un bouton télécharge les codes, lois et décrets en vigueur, depuis la source officielle (DILA). C'est gratuit.
   Le téléchargement fait 1,3 Go ; il faut 12 Go libres pendant l'installation. La mise à jour se fait ensuite chaque semaine, et la recherche marche sans Internet.
 - **Sans texte lu, plus de règle ni de date limite.** L'IA dit ce que montrent vos pièces et ce qui reste à vérifier. Avant, elle répondait de mémoire avec un avertissement.
+- **L'article est nommé dans la réponse** : la discussion affichait parfois un repère interne, comme « (L1) ». Elle écrit maintenant l'article et son code, ou le titre de la pièce.
 - **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
 - **Le bon article, mais le mauvais point de départ** : si la phrase fait courir un délai d'un autre événement que le texte, elle est à relire.
 - **Les textes sont choisis selon la matière du dossier** (licenciement, bail, marque, divorce, caution…), et plus seulement selon le type d'écrit.
@@ -123,10 +125,11 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 
 ## Les premiers réflexes juridiques validés par un avocat
 
-- Trente-sept points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
+- Cinquante-six points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
 - Treize autres : débiteur en procédure collective (poursuites arrêtées, déclaration de créance, relevé de forclusion, paiement des dettes antérieures, contrats en cours, assignation par un créancier, intérêts), saisie sans titre exécutoire, contestation d'une saisie de compte, délai de recours, prescription entre professionnels, juridictions désignées pour les pratiques restrictives, les marques et le droit d'auteur.
 - Trois nouveaux : ordonnance de protection à signifier au défendeur dans les deux jours, paiement direct d'une pension alimentaire impayée, délai pour s'opposer à une ordonnance pénale.
-- Neuf derniers : transaction (la renonciation ne vaut que pour le litige décrit), information avant une franchise ou une exclusivité, sous-traitance de données personnelles, fuite de données, barème du licenciement injustifié, affectation du résultat, opposition à une marque, départ du locataire d'un logement, droit de rétractation du consommateur.
+- Neuf autres : transaction (la renonciation ne vaut que pour le litige décrit), information avant une franchise ou une exclusivité, sous-traitance de données personnelles, fuite de données, barème du licenciement injustifié, affectation du résultat, opposition à une marque, départ du locataire d'un logement, droit de rétractation du consommateur.
+- Dix-neuf derniers : juge du bail commercial et procédure sur mémoire, créanciers inscrits avant la résiliation du bail, lettre au locataire qui ne paie pas, congé d'un logement, embauche après un licenciement économique, contrat à durée déterminée, délais pour agir en droit du travail, tentative amiable avant procès, dispositif des conclusions, délais en appel, prescription d'une facture due par un particulier, actes qui interrompent la prescription, revendication d'un bien vendu avec réserve de propriété, vices cachés, agent commercial, prix de vente d'un fonds et créanciers, cession de droits d'auteur, création commandée à un indépendant.
 - Ils rappellent la règle avant la rédaction, puis vérifient l'acte. Les plus graves peuvent le suspendre.
 - Les autres restent sans effet tant qu'un avocat ne les a pas validés.
 

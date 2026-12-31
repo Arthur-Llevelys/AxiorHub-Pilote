@@ -304,5 +304,22 @@ class ArticleRepris(unittest.TestCase):
         self.assertEqual(len(r['limits']), 1)
 
 
+class ListesDArticles(unittest.TestCase):
+    """5.6.135 : un seul nom de code vaut pour toute la liste ; un article sans code reste signalé."""
+    SOURCES = [{'code': 'Code de la propriété intellectuelle', 'article': a} for a in ('L122-6', 'L714-1', 'L131-3')] + [{'code': 'Code civil', 'article': a} for a in ('1170', '1171')]
+
+    def _manques(self, texte):
+        from agent import citations56119
+        return [x['reference'] for x in citations56119.controler_reponse(texte, self.SOURCES)['non_verifie']]
+
+    def test_liste_rattachee(self):
+        self.assertEqual(self._manques('Textes lus : L122-6, L714-1 et L131-3 du Code de la propriété intellectuelle ; Code civil, articles 1170 et 1171.'), [])
+
+    def test_article_hors_des_sources_ou_sans_code_reste_signale(self):
+        self.assertTrue(self._manques('Voir L122-9 et L131-3 du Code de la propriété intellectuelle.'))
+        self.assertTrue(self._manques('L’article L. 1471-1 fixe le délai.'))
+        self.assertTrue(self._manques('Les articles 1240 et 1241. Le Code civil est clair.'))
+
+
 if __name__ == '__main__':
     unittest.main()

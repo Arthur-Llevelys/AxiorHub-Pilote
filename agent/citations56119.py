@@ -193,6 +193,28 @@ def _court(texte, n=PHRASE_MAX):
     return t if len(t) <= n else t[:n - 1].rstrip() + '…'
 
 
+_NUMERO = r'(?:(?:articles?|art\.)\s*)?(?:[LRDA]\.?\s?\*?)?\d+(?:-\d+)*'
+_SUITE = re.compile(r'(?:\s*(?:,|et|ou)\s*%s)+\s+(?:du|de la|de l[’\'])\s*' % _NUMERO, re.I)
+_AVANT = re.compile(r'\b((?:code|constitution)\b[^,;:.()|]{0,60}?)\s*,?\s*(?:articles?|art\.)?\s*$', re.I)
+
+
+def _code_en_tete(texte):
+    """Le code nommé au tout début de ``texte`` (« Code de la propriété intellectuelle. », « Code civil et ») : l'écriture reconnue la plus longue."""
+    from .refs470 import canonical_code
+    mots = re.match(r'[^,;:.()|\n«»]*', texte)[0].split()[:9]
+    return next((c for n in range(len(mots), 0, -1) for c in [canonical_code(' '.join(mots[:n]))] if c), '')
+
+
+def _code_de_la_liste(texte, ref):
+    """5.6.135 : « L122-6, L714-1 et L131-3 du Code de la propriété intellectuelle », « Code civil, articles 1170 et 1171 » : un seul nom de code vaut pour toute la liste."""
+    from .refs470 import canonical_code
+    suite = _SUITE.match(texte, ref['fin'])
+    if suite:
+        return _code_en_tete(texte[suite.end():suite.end() + 90])
+    avant = _AVANT.search(texte[max(0, ref['debut'] - 90):ref['debut']])
+    return canonical_code(avant[1]) or '' if avant else ''
+
+
 def controler_reponse(texte, sources_recuperees, contexte=()):
     """Contrôle d'un texte avant sa restitution (carte « Résultat à valider », réponse de l'assistant).
 
@@ -209,6 +231,10 @@ def controler_reponse(texte, sources_recuperees, contexte=()):
     trouvees = detecter(texte)
     codes = {}
     for r in trouvees:
+        if r['type'] == 'article' and not r.get('code'):
+            code = _code_de_la_liste(texte, r)
+            if code:
+                r['code'], r['cle'] = code, 'art:%s:%s' % (code, r['numero'])
         if r['type'] == 'article' and r.get('code'):
             codes.setdefault(r['numero'], {})[r['code']] = r
     for r in trouvees:

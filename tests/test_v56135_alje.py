@@ -238,7 +238,9 @@ class Validation(unittest.TestCase):
     VALIDEES = {'COL-13', 'CON-11', 'BAI-03', 'FAM-01', 'TRX-04', 'PRO-26', 'PRO-12', 'PRO-01', 'PRO-04', 'SOC-07', 'CES-05', 'REC-07',
                 'COL-01', 'COL-02', 'COL-03', 'COL-05', 'COL-06', 'COL-11', 'COL-12', 'COL-14', 'COL-19', 'CON-13', 'NUM-07', 'PRO-13', 'REC-02',
                 'FAM-12', 'FAM-16', 'PRP-09', 'TRX-02',
-                'CON-16', 'NUM-18', 'NUM-19', 'TRA-05', 'SOC-09', 'NUM-06', 'BAI-19', 'CSO-02'}
+                'CON-16', 'NUM-18', 'NUM-19', 'TRA-05', 'SOC-09', 'NUM-06', 'BAI-19', 'CSO-02',
+                'PRO-05', 'BAI-16', 'TRA-20', 'BAI-20', 'PRO-10', 'REC-01', 'COL-04', 'CON-10', 'CON-14', 'BAI-18',
+                'BAI-06', 'TRA-11', 'CES-03', 'PRO-15', 'PRO-14', 'REC-04', 'NUM-01', 'NUM-02', 'TRA-09'}
 
     def test_seules_les_fiches_validees_agissent(self):
         with patch.dict('os.environ', {J.ESSAI: ''}):
