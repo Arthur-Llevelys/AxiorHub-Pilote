@@ -183,6 +183,8 @@ class Echeances(unittest.TestCase):
         self.assertTrue(D.candidates('Le reçu peut être dénoncé dans un délai de six mois à compter de sa signature.', self.FAITS))
 
     def test_date_limite_un_samedi(self):
+        for texte in ('Le délai de paiement, en vigueur depuis le 1er janvier 2027, est de soixante jours.', 'Le délai court à compter du 9 janvier 2027.', 'Ce délai s’applique à partir du samedi 9 janvier 2027.'):
+            self.assertEqual(D.repos(texte, []), [], texte)      # un départ n'est pas une date limite
         self.assertIn('samedi', D.repos('Le délai de quatorze jours expire le 9 janvier 2027.', ['Livré le 26 décembre 2026.'])[0])
         self.assertIn('11 janvier 2027', D.repos('Le délai de quatorze jours expire le 9 janvier 2027.', [])[0])
         for texte in ('Le délai expire le 9 janvier 2027, un samedi ; il est reporté au 11 janvier 2027.', 'Le délai expire le 12 janvier 2027.', 'La réunion a lieu le 9 janvier 2027.'):
@@ -293,6 +295,14 @@ class Reglage(unittest.TestCase):
 
     def test_montant_calcule_explique(self):
         from agent.verifs134 import origine_montant
+        for brut, texte, attendu in (
+                ('16 800 euros', 'Calcul : 8 mois x 2 100 euros = 16 800 euros.', '8 mois × 2\u202f100,00 €'),
+                ('520 euros', 'Une pension de 260 euros par mois et par enfant, soit 520 euros par mois pour les deux enfants.', '2 enfants × 260,00 €'),
+                ('120 euros', 'Capital divisé en 200 parts. Dividendes : 24 000 euros au total, soit 120 euros par part.', '24\u202f000,00 € ÷ 200 parts'),
+                ('50 400 euros', 'Un salaire mensuel de 4 200 euros correspond à 50 400 euros annuels.', '12 mois × 4\u202f200,00 €'),
+                ('22 500 euros', 'La moitié du capital de 45 000 euros est de 22 500 euros.', '45\u202f000,00 € ÷ 2'),
+                ('16 900 euros', 'Calcul : 8 mois x 2 100 euros = 16 900 euros.', '')):
+            self.assertEqual(origine_montant(brut, [x for x in ('2 100 euros', '260 euros', '24 000 euros', '4 200 euros', '45 000 euros') if x in texte], texte), attendu, brut)
         self.assertEqual(origine_montant('80,00 €', ['40,00 €', '5 130 €']), '2 × 40,00 €')
         self.assertEqual(origine_montant('7 900,00 €', ['18 400,00 €', '10 000,00 €', '500,00 €']), '18\u202f400,00 € − 10\u202f000,00 € − 500,00 €')
         self.assertEqual(origine_montant('977 €', ['18 400,00 €', '500,00 €']), '')

@@ -22,6 +22,7 @@ EVENEMENTS = (
 _LIMITE = re.compile(r"\b(?:date limite|dernier jour|expir\w*|prescri\w*|forclos\w*|forclusion|delai|deadline)\b")
 # « loi du 6 juillet 1989 » : la date d'un texte n'est jamais une date limite
 _TEXTE = re.compile(r"\b(?:loi|decret|ordonnance|arrete|directive|reglement|code)\b[^.;,]{0,40}\bdu (?:lundi |mardi |mercredi |jeudi |vendredi )?$")
+_COMMENCE = re.compile(r"\b(?:depuis|a compter du|a partir du|en vigueur|des le|commence|debute|court)\b(?: (?:le|du|au))?(?: (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?\s*$")
 _SUPPOSE = re.compile(r"\b(?:si|en cas de|a supposer|en supposant|par exemple)\b")
 # « a licencié le 18 juin 2026 » : un fait accompli porte sa date, le programme ne la réécrit pas ; « le délai a expiré le… », lui, se calcule
 _ACCOMPLI = re.compile(r"\b(?:a|ont|avait|avaient|est|sont|etait|etaient|fut|ete)\b(?: \w+){1,4}(?: (?:par|a|au) [^.;,]{0,40})?,? (?:le|du|en date du) $")
@@ -211,9 +212,9 @@ def repos(texte, faits):
     for phrase in _phrases(texte):
         if not _LIMITE.search(_plat(phrase)):
             continue
-        for d, _, _ in dates(phrase):
+        for d, debut, _ in dates(phrase):
             r = reporte(d)
-            if d in connues or r == d or re.search(r'\breport|proroge|ouvrable|ferie|samedi|dimanche', _plat(phrase)):
+            if d in connues or r == d or _COMMENCE.search(_plat(phrase)[max(0, debut - 40):debut]) or re.search(r'\breport|proroge|ouvrable|ferie|samedi|dimanche', _plat(phrase)):
                 continue
             ligne = 'Le %s est un %s : vérifiez si ce délai est prolongé jusqu’au premier jour ouvrable, le %s.' % (dire(d), JOURS[d.weekday()] if d.weekday() > 4 else 'jour férié', dire(r))
             if ligne not in out:

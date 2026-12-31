@@ -24,6 +24,7 @@ _REPONSE = r"\brepon\w+ (?:a|au|aux) (?:(?:la|l.|le|les|leur|leurs|sa|ses|son|ce
 _REPONSE_ACTE, _REPONSE_LETTRE = re.compile(_REPONSE % 'assignations?|conclusions|ecritures'), re.compile(_REPONSE % 'mises? en demeure|requetes?|statuts|contrats?|protocoles?|relances?|courriels?|lettres?')
 _VALANT = re.compile(r"\A[^.;:?!\n]{0,12}\b(?:de|d.|valant|portant)\s*(?:mise en demeure|relance|sommation|recouvrement)\b")
 _ELIDE = re.compile(r"[’']")
+_POUR_NOMME = re.compile(r"\bpour (?:(?:la|le|les) |l['’])?(?:[a-zà-ÿ-]+ )?(?!Pâques|Noël)[A-ZÀ-Ý][\wà-ÿ-]+")
 # « Me X propose une transaction. Rédige-lui la réponse » : c'est l'autre qui propose, et c'est une lettre qu'on demande
 _AUTRE_PROPOSE = re.compile(r"(?<=\w) (?<!\bet )(?<!\bpuis )(?<!\bdonc )(?<!\balors )(?<!\bensuite )(?<!\bclient )(?<!\bcliente )(?<!\bon )(?:me |m.|nous |lui |leur )?(?:propose|proposent|a propose|ont propose)\b(?=(?: (?:a|pour|de)\b[^.;:?!\n]{0,40})? (?:une?|la|le|un projet de)\b)")
 _REPONSE_DEMANDEE = re.compile(r"\b(?:redige|prepare|ecris|redigez|preparez|ecrivez)(?:[- ](?:lui|leur|moi))? (?:la|une|ma|notre|sa) reponse\b(?! (?:a|au|aux) )")
@@ -166,9 +167,11 @@ def matieres(ident, contexte):
 
 
 def manquants(f, contexte, question=''):
-    """Renseignements de la fiche dont aucun mot n'apparaît dans la demande ni dans les pièces. ``motif_demande`` : ce que la demande seule suffit à dire (« pour la société X »)."""
+    """Renseignements de la fiche dont aucun mot n'apparaît dans la demande ni dans les pièces. ``motif_demande`` : ce que la demande seule suffit à dire (« pour la société X ») ;
+    ``pour_nomme`` : « pour les Ateliers Pontbréhec », un nom propre après « pour » ; ``sauf_demande`` : le travail demandé n'en a pas besoin."""
     demande = _ELIDE.sub(' ', _plat(question)).replace('.', ' ').replace('  ', ' ')
-    return [x['nom'] for x in f['informations'] if not re.search(x['motif'], contexte) and not (x.get('sauf') and re.search(x['sauf'], contexte)) and not (x.get('motif_demande') and re.search(x['motif_demande'], demande))]
+    return [x['nom'] for x in f['informations'] if not re.search(x['motif'], contexte) and not (x.get('sauf') and re.search(x['sauf'], contexte)) and not (x.get('motif_demande') and re.search(x['motif_demande'], demande))
+            and not (x.get('sauf_demande') and re.search(x['sauf_demande'], demande)) and not (x.get('pour_nomme') and _POUR_NOMME.search(str(question or '')))]
 
 
 # ------------------------------------------------------------------------------------------------ textes lus d'office

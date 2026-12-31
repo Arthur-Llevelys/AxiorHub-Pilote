@@ -4707,6 +4707,7 @@
   "tests/test_v56134_socle.py",
   "tests/test_v56134_tri_courriels.py",
   "tests/test_v56134_volet.py",
+  "tests/test_v56135_alertes.py",
   "tests/test_v56135_alje.py",
   "tests/test_v56135_client.py",
   "tests/test_v56135_cloison.py",

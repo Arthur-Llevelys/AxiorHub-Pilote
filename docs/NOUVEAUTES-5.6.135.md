@@ -151,6 +151,7 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 
 - **Un nom de famille n'est plus supposé.** Si aucune pièce ne donne celui d'un enfant ou d'un proche, l'acte laisse « [À COMPLÉTER : nom de famille] » et vous le signale.
 - **La date d'un fait passé n'est plus recalculée.** Un licenciement notifié le 18 juin garde sa date, même si un délai part de ce jour.
+- **Moins de fausses alertes.** Une date d'entrée en vigueur n'est plus prise pour une date limite. Un montant obtenu par un calcul (« 8 mois × 2 100 euros ») est montré avec son opération au lieu d'être dit introuvable. Le logiciel ne redemande plus ce que votre demande dit déjà : la forme de la société, la juridiction, la partie que vous défendez.
 - **Un calcul juste n'est plus modifié.** Le logiciel ne corrige un résultat que s'il a lu l'opération entière.
 
 ## Document créé pendant une coupure réseau

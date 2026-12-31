@@ -296,6 +296,31 @@ def _somme_ecrite(brut):
     return int(re.sub(r'\D', '', m[1])) * 100 + int((m[2] or '0').ljust(2, '0')) if m else 0
 
 
+_COMPTES = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ \u00a0\u202f]\d{3})*|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze) (?:nouvelles |anciennes )?(mois|ans|ann[ée]es|parts?|actions?|enfants?|trimestres?|semaines?|heures?|[ée]ch[ée]ances?|mensualit[ée]s?)\b")
+_NOMBRES = {m: n for n, m in enumerate('deux trois quatre cinq six sept huit neuf dix onze douze'.split(), 2)}
+_FRACTIONS = {'moitié': 2, 'tiers': 3, 'quart': 4, 'cinquième': 5, 'dixième': 10, 'vingtième': 20}
+
+
+def _produit(brut, cible, connus, texte):
+    """(avant, somme, après) : multiplié ou divisé par un nombre écrit à côté (mois, enfants) ou, pour des parts et des actions, n'importe où dans le texte ; None sinon."""
+    i = texte.index(brut)
+    pres = texte[max(0, i - 160):i + len(brut) + 120]
+    nombre = lambda x: _NOMBRES.get(x) or int(re.sub(r'\D', '', x))      # noqa: E731
+    comptes = [(nombre(m[1]), m[2]) for m in _COMPTES.finditer(pres)] + [(nombre(m[1]), m[2]) for m in _COMPTES.finditer(texte) if m[2][:4] in ('part', 'acti')]
+    comptes += [(12, 'mois')] if re.search(r"\bannuel|\bpar an\b|\bpar mois\b|mensuel", pres) else []
+    ici = {_somme_ecrite(x) for x in re.findall(r'\d[\d \u00a0\u202f.]*(?:,\d{1,2})? ?(?:€|euros?\b)', pres)}
+    for a in (a for a in connus if a in ici):
+        for n, u in dict.fromkeys(c for c in comptes if c[0] > 1):
+            if a * n == cible:
+                return '%s %s × ' % ('{:,}'.format(n).replace(',', '\u202f'), u), a, ''
+            if cible * n == a:
+                return '', a, ' ÷ %s %s' % ('{:,}'.format(n).replace(',', '\u202f'), u)
+        for mot, n in _FRACTIONS.items():
+            if re.search(r'\b%s\b' % mot, pres) and cible * n == a:
+                return '', a, ' ÷ %d' % n
+    return None
+
+
 def origine_montant(brut, montants, texte=''):
     """« 2 000,00 − 1 500,00 » : l'opération, sur des sommes connues, qui donne exactement ce montant ; '' sinon. Une piste montrée à l'avocat, pas une preuve.
     ``texte`` : seules les sommes écrites près de ce montant comptent, sinon trois nombres pris au hasard finissent par tomber juste."""
@@ -314,6 +339,9 @@ def origine_montant(brut, montants, texte=''):
     for a in connus:
         if a <= 10_000 and cible % a == 0 and cible // a <= 12:      # un forfait répété ; au-delà, une coïncidence
             return '%d × %s' % (cible // a, e(a))
+    produit = _produit(brut, cible, connus, texte) if texte and brut in texte else None
+    if produit:
+        return produit[0] + e(produit[1]) + produit[2]
     pres = texte[max(0, texte.index(brut) - 160):texte.index(brut) + 160] if texte and brut in texte else ''
     for taux in dict.fromkeys(re.findall(r'(?<![\d,.])(\d{1,2}(?:,\d{1,2})?) ?(?:%|pour cent)', pres)):      # « 30 % à la signature, soit 4 350 euros »
         a = next((a for a in connus if round(a * float(taux.replace(',', '.')) / 100) == cible), None)
