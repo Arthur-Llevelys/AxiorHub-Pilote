@@ -520,8 +520,8 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
     if suivi:      # les articles que l'avocat a placés en repère de son modèle sont lus avant ceux de la matière
         refs = list(dict.fromkeys([tuple(a) for a in suivi['articles']] + refs))[:ARTICLES_MAX]
     from . import alje135, echeances135
-    reflexes = alje135.declenches(question, pieces, (f or {}).get('id') or '', limite=alje135.LARGE if appeler else alje135.MAX) if francais and (f or appelle_du_droit(question)) else []      # 5.6.135 (ALJE) : ce qu'il faut vérifier avant d'écrire, et ses textes
-    if len(reflexes) > alje135.MAX:
+    reflexes = alje135.declenches(question, pieces, (f or {}).get('id') or '', limite=alje135.LARGE if appeler else alje135.MAX) if francais and (f or appelle_du_droit(question)) else None      # 5.6.135 (ALJE) : ce qu'il faut vérifier avant d'écrire, et ses textes ; None : pas un travail de droit français, [] : aucune fiche, mais les questions générales restent à poser
+    if len(reflexes or ()) > alje135.MAX:
         from .travail133 import trier_reflexes
         reflexes = trier_reflexes(appeler, question, pieces, reflexes)
     if reflexes:

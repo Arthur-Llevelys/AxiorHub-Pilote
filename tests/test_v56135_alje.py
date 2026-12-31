@@ -202,10 +202,17 @@ class Redaction(unittest.TestCase):
         r, _ = self.ecrire(['absente', 'absente'])
         self.assertTrue(J.alertes(r['alje'])[0]['bloque'])
 
-    def test_sans_reflexe_aucun_appel_de_plus(self):
+    def test_sans_fiche_les_questions_generales_se_posent_quand_meme(self):
         r, vus = self.ecrire([], reflexes=())
-        self.assertEqual((r['alje'], len([v for v in vus if 'RÉFLEXES' in v or 'TRAVAIL AVANT' in v])), ([], 0))
+        self.assertEqual((r['alje'], len([v for v in vus if 'TRAVAIL AVANT' in v])), ([], 1))
+        self.assertIn('(aucun point préparé)', vus[0])
 
+    def test_hors_travail_juridique_ou_sans_piece_aucun_appel_de_plus(self):
+        def ia(*a):
+            raise AssertionError('aucun appel attendu')
+        self.assertEqual(T._reflexes_avant(ia, DEMANDE, PIECES, {'reflexes': None, 'droit': []}), [])
+        self.assertEqual(T._reflexes_avant(ia, DEMANDE, PIECES, None), [])
+        self.assertEqual(T._reflexes_avant(ia, DEMANDE, [{'id': DROIT[0]['id'], 'titre': 'x', 'texte': 'y'}], {'reflexes': [], 'droit': DROIT}), [])
 
 
 class Bibliotheque(unittest.TestCase):

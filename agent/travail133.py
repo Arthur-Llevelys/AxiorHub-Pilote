@@ -734,14 +734,15 @@ def trier_reflexes(appeler, consigne, pieces, reflexes):
 def _reflexes_avant(appeler, consigne, pieces, fiche):
     """Les réflexes que le dossier appelle, vérifiés par l'IA condition par condition ; un extrait introuvable dans les pièces ne prouve rien."""
     from . import alje135 as J
-    reflexes = (fiche or {}).get('reflexes') or []
-    if not reflexes:
+    if (fiche or {}).get('reflexes') is None:      # aucune préparation juridique pour ce travail
         return []
+    reflexes, droit = fiche['reflexes'], fiche.get('droit') or []
+    lois = {d['id'] for d in droit}
+    if not reflexes and all(p['id'] in lois for p in pieces):
+        return []      # ni fiche ni pièce : rien à confronter. Avec une pièce, les questions générales se posent même quand aucune fiche ne concerne le dossier
     from datetime import date
 
     from .fiabilite135 import _aujourdhui
-    droit = (fiche or {}).get('droit') or []
-    lois = {d['id'] for d in droit}
     corpus = ' %s ' % _simple(consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces if p['id'] not in lois))      # le texte de loi n'établit aucun fait
     reponse = _objet(appeler(SYSTEME, J.invite(_cadre(consigne, pieces), reflexes, C.dire(date.fromisoformat(_aujourdhui())), str(((fiche or {}).get('fiche') or {}).get('id') or '')), J.SCHEMA))
     dits = '\n'.join([consigne] + ['%s\n%s' % (p['titre'], p['texte']) for p in pieces if p['id'] not in lois])
