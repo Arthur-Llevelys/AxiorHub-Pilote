@@ -337,7 +337,7 @@
     ]
    ],
    "conduite": "Retirer l'indemnité de 40 euros et les pénalités de l'article L. 441-10 du décompte adressé au particulier. Retirer les frais de relance dépourvus d’une base légale ou judiciaire particulière identifiée et contrôlée. Demander l'intérêt au taux légal à compter de la mise en demeure. Examiner séparément toute pénalité contractuelle après lecture, qualification de son objet et contrôle de validité ; ne générer aucun cumul automatique avec l’intérêt légal. Les demandes relevant d’une appréciation judiciaire sont soumises à l’avocat, non ajoutées d’office au calcul.",
-   "doute": "Demander si le débiteur a contracté pour son activité professionnelle et lire les conditions générales signées. L'article L. 441-10 est réécrit au 1er janvier 2027 : la règle sur l'indemnité y est reprise, relire la version en vigueur.",
+   "doute": "Demander si le débiteur a contracté pour son activité professionnelle et lire les conditions générales signées. Depuis le 1er janvier 2027, l’article L. 441-10 ne change que sur la définition de la facture périodique : sans effet sur cette fiche.",
    "contredit": "40 ?(euros?|€)|indemnite forfaitaire|441-10|penalites de retard",
    "verifier": [
     "Une pièce établit si l'achat a été fait à titre privé ou professionnel."
@@ -345,11 +345,14 @@
    "fiches": [
     "R03"
    ],
-   "version": "LEGIARTI000038414392",
+   "version": [
+    "LEGIARTI000038414392",
+    "LEGIARTI000054567689"
+   ],
    "valide": {
     "par": "Avocat auteur du logiciel (AUTHORS.md)",
-    "date": "2026-12-30",
-    "perimetre": "Rédaction corrigée puis validée pour l’exclusion des accessoires commerciaux contre l’acheteur privé et les contrôles prévus : les exceptions de L111-8 sont conservées, sans transfert automatique de frais ; les pénalités contractuelles sont renvoyées à une qualification distincte, sans calcul de cumul automatique. Code de commerce, art. L441-10 ; Code de commerce, art. D441-5 ; Code civil, art. 1231-6 ; Code des procédures civiles d'exécution, art. L111-8 ; Code de la consommation, art. L212-1 ; Code de la consommation, art. R212-2 ; Code civil, art. 1231-5. Validation au 30 décembre 2026 ; la rédaction annoncée au 1er janvier 2027 a été lue séparément sur ce point, sans application anticipée : Code de commerce, art. L441-10."
+    "date": "2026-12-31",
+    "perimetre": "Rédaction corrigée puis validée pour l’exclusion des accessoires commerciaux contre l’acheteur privé et les contrôles prévus : les exceptions de L111-8 sont conservées, sans transfert automatique de frais ; les pénalités contractuelles sont renvoyées à une qualification distincte, sans calcul de cumul automatique. Code de commerce, art. L441-10 ; Code de commerce, art. D441-5 ; Code civil, art. 1231-6 ; Code des procédures civiles d'exécution, art. L111-8 ; Code de la consommation, art. L212-1 ; Code de la consommation, art. R212-2 ; Code civil, art. 1231-5. Validation au 30 décembre 2026 ; la rédaction annoncée au 1er janvier 2027 a été lue séparément sur ce point, sans application anticipée : Code de commerce, art. L441-10. Relue le 31 décembre 2026 pour le texte en vigueur au 1er janvier 2027 : seul le renvoi relatif à la facture périodique change ; les pénalités et l’indemnité forfaitaire demeurent identiques."
    }
   },
   {
@@ -549,7 +552,11 @@
    "doute": "Demander l'acte de cautionnement complet, sa date, la fiche de revenus et de patrimoine remise au créancier et les lettres d'information annuelle.",
    "avec": 2,
    "version": "LEGIARTI000044071230",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur les dispenses et l’information annuelle : les ajouts demandés sont présents. Conserver la séparation entre forme, disproportion et obligations d’information, ainsi qu’entre les deux périodes de déchéance. La loi ancienne doit être déterminée selon la date du cautionnement pour la forme et la proportion ; l’ancien L. 332-1 cité est abrogé et n’est utilisé ici que pour son régime antérieur, non comme droit des engagements nouveaux. Les articles 2302 à 2304 s’appliquent aussi aux cautionnements antérieurs dans les conditions de l’article 37 de l’ordonnance. Sources : Code civil, art. 2297 ; Code civil, art. 2300 ; Code civil, art. 1369 ; Code civil, art. 1374 ; Code civil, art. 2302 ; Code civil, art. 2303 ; Code civil, art. 2304 ; Ordonnance n° 2021-1192 du 15 septembre 2021, art. 37 ; Code de la consommation, art. L332-1"
+   }
   },
   {
    "id": "REC-13",
@@ -1553,7 +1560,22 @@
     "J11"
    ],
    "version": "LEGIARTI000006410179",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur les points repris. Le texte actuel de 446-2, son application aux instances en cours et la règle de date de 446-4 sont correctement distingués de la solution rendue sous l’ancienne rédaction. Les conditions d’organisation effective des échanges restent à établir ; le seul envoi d’un écrit ou la seule existence d’un calendrier ne doivent pas déclencher une irrecevabilité automatique. La portée de l’arrêt du 15 janvier 2026 sous le texte nouveau demeure réservée, comme annoncé. Conserver également le contrôle de la version de 789 selon la date d’introduction de l’instance. Sources : Code de procédure civile, art. 74 ; Code de procédure civile, art. 75 ; Code de procédure civile, art. 789 ; Code de procédure civile, art. 118 ; Code de procédure civile, art. 123 ; Code de procédure civile, art. 446-2 ; Code de procédure civile, art. 446-4 ; Cass. 2e civ., 15 janv. 2026, n° 24-15.672, publié au Bulletin"
+   },
+   "reserves": [
+    {
+     "si": [
+      "procedure orale|oralite|oralement|446.[24]|calendrier (de procedure|des echanges|d echanges)",
+      "exception\\w*|incompeten\\w*|nullite|fins? de non|irrecevab\\w*"
+     ],
+     "porte": "oral\\w*|446|calendrier|echanges",
+     "texte": "Procédure orale : la portée de l’arrêt du 15 janvier 2026 n’est pas établie sous l’article 446-2 en vigueur depuis le 1er septembre 2025. L’envoi d’un écrit ou un calendrier ne suffit pas à rendre l’exception irrecevable.",
+     "faire": "établissez d’abord comment le juge a organisé les échanges écrits"
+    }
+   ]
   },
   {
    "id": "PRO-18",
@@ -3105,19 +3127,20 @@
    "niveau": "majeur",
    "travaux": [],
    "si": [
-    "(delai\\w*|echeance\\w*|modalites|conditions|terme\\w*)[^\\n]{0,30}(de |du )?(paiement|reglement)|(pay\\w*|regl\\w*|payable\\w*)[^\\n]{0,50}(\\d+|soixante|quatre.vingt.dix|cent|trente|quarante.cinq) jours|(\\d+|soixante|quatre.vingt.dix|cent|trente|quarante.cinq) jours[^\\n]{0,30}(fin de mois|facture|net\\w*)"
+    "(delai\\w*|echeance\\w*|modalites|conditions|terme\\w*)[^\\n]{0,30}(de |du )?(paiement|reglement)|(pay\\w*|regl\\w*|payable\\w*)[^\\n]{0,50}(\\d+|soixante|quatre.vingt.dix|cent|trente|quarante.cinq) jours|(\\d+|soixante|quatre.vingt.dix|cent|trente|quarante.cinq) jours[^\\n]{0,30}(fin de mois|facture|net\\w*)|(aucun|sans|pas d.|ni) ?(delai|echeance|date) (de|du|pour le) (paiement|reglement)"
    ],
    "sauf": "bail d.habitation|contrat de travail",
    "conditions": [
     "Les deux parties sont des professionnels.",
-    "Le contrat, les conditions générales ou une facture fixe un délai de paiement."
+    "Le délai de paiement est en cause : un contrat, des conditions générales ou une facture en fixe un, ou aucun délai n’est convenu et le délai supplétif de trente jours s’applique."
    ],
    "exceptions": [
     "Des secteurs ont des plafonds différents (transport, produits périssables, saisonnalité, jouet, horlogerie).",
+    "Denrées périssables et facture périodique : depuis le 1er janvier 2027, l’article L. 441-11, II, 1°, b renvoie à l’article L. 216-42 du code des impositions sur les biens et services, qui traite des registres de transports intra-européens. La branche « trente jours après la fin de la décade de livraison » reste à qualifier : ne pas remplacer ce renvoi par l’article L. 216-34, ne pas appliquer d’office le plafond général de soixante jours.",
     "Un accord professionnel peut réduire le délai.",
     "Le plafond ne concerne pas les paiements dus par un consommateur."
    ],
-   "regle": "Sans délai convenu, le paiement est dû trente jours après la réception des marchandises ou l'exécution. Le délai convenu ne peut dépasser soixante jours après la date d'émission de la facture ou, si le contrat le stipule expressément et sans abus manifeste, quarante-cinq jours fin de mois ; il est de quarante-cinq jours au plus pour une facture périodique.",
+   "regle": "Sans délai convenu, le paiement est dû au plus tard trente jours après la réception des marchandises ou l’exécution de la prestation. Le délai convenu ne peut dépasser soixante jours après la date d’émission de la facture ou, si le contrat le stipule expressément et sans abus manifeste, quarante-cinq jours fin de mois après cette date. Pour une facture périodique, il ne peut dépasser quarante-cinq jours après la date d’émission de la facture.",
    "articles": [
     [
      "Code de commerce",
@@ -3134,10 +3157,18 @@
     [
      "Code de commerce",
      "D441-5"
+    ],
+    [
+     "Code des impositions sur les biens et services",
+     "L216-34"
+    ],
+    [
+     "Code des impositions sur les biens et services",
+     "L216-42"
     ]
    ],
    "conduite": "Appliquer le plafond et le point de départ du régime pertinent : ne pas compter systématiquement depuis la facture si le délai supplétif court de la réception des marchandises ou de l’exécution de la prestation, ou si un régime sectoriel s’applique. Écrire aussi le taux des pénalités (au moins trois fois le taux légal) et l'indemnité forfaitaire de 40 euros. Signaler au client l'amende administrative encourue. Ne pas valider quatre-vingt-dix jours, même acceptés par les deux parties, hors secteur dérogatoire.",
-   "doute": "Demander le secteur, le type de facture et l'accord écrit. L'article L441-10 est réécrit au 1er janvier 2027 pour la seule définition de la facture périodique, sans changement des plafonds.",
+   "doute": "Demander le secteur, le type de facture et l’accord écrit. Depuis le 1er janvier 2027, la facture périodique est celle que permet l’article L. 216-34 du code des impositions sur les biens et services. Il renvoie à un arrêté les délais de facturation, qui ne sont pas des délais de paiement. Cet arrêté n’a pas été identifié, ce qui ne prouve pas son absence : ne pas présumer que le regroupement va jusqu’à la fin du deuxième mois. Cette réserve ne vise que les factures périodiques : les autres délais dont les conditions sont établies s’appliquent.",
    "verifier": [
     "La date d'émission de la facture et la date de réception des marchandises sont connues.",
     "Le secteur du client a été comparé aux délais dérogatoires.",
@@ -3146,12 +3177,33 @@
    "fiches": [
     "R01"
    ],
-   "version": "LEGIARTI000038414392",
+   "version": "LEGIARTI000054567689",
    "valide": {
     "par": "Avocat auteur du logiciel (AUTHORS.md)",
-    "date": "2026-12-30",
-    "perimetre": "Rédaction actuelle validée pour les plafonds de droit commun, leurs points de départ, les pénalités et le renvoi aux secteurs dérogatoires. La rédaction annoncée pour le 1er janvier 2027 a été comparée séparément ; elle n’est pas appliquée avant cette date. Code de commerce, art. L441-10 ; Code de commerce, art. L441-11 ; Code de commerce, art. L441-16 ; Code de commerce, art. D441-5 ; Code de commerce, art. L441-10."
-   }
+    "date": "2026-12-31",
+    "perimetre": "Rédaction validée pour le texte en vigueur au 1er janvier 2027 : délai supplétif en l’absence d’accord, plafonds et points de départ, orientation vers le régime sectoriel. Réserves maintenues : l’arrêté prévu par l’article L. 216-34 du code des impositions sur les biens et services n’a pas été identifié et sa teneur n’est pas validée ; la qualification des factures périodiques et le renvoi de l’article L. 441-11, II, 1°, b à l’article L. 216-42 ne donnent lieu à aucune conclusion automatique lorsqu’ils sont déterminants. Ni extension présumée de la période de regroupement, ni renvoi substitué, ni plafond général de soixante jours appliqué d’office."
+   },
+   "reserves": [
+    {
+     "si": [
+      "factur\\w* (periodique|recapitulative|mensuelle|groupee)\\w*|factur\\w*[^.;]{0,60}(par decade|par quinzaine|(fin de )?chaque mois)|une seule facture[^.;]{0,40}(mois|decade|quinzaine)",
+      "perissable|(legumes?|produits?|viandes?|poissons?) (frais|fraiches?|congele\\w*|surgele\\w*|laitiers?)|\\bfruits\\b|\\bprimeurs?\\b|\\bsurgeles?\\b|plats? cuisines?|boites? de conserve"
+     ],
+     "texte": "Denrées périssables et facture périodique : depuis le 1er janvier 2027, l’article L. 441-11, II, 1°, b renvoie à un article qui ne traite pas de la facturation. Le délai applicable n’est pas établi.",
+     "faire": "qualifiez vous-même ce délai ; ni quarante-cinq ni soixante jours ne sont retenus d’office",
+     "seule": true,
+     "ecrire": "N’affirme aucun délai sur ce cas et ne choisis pas à la place de l’avocat : laisse-le entre crochets."
+    },
+    {
+     "si": [
+      "factur\\w* (periodique|recapitulative|mensuelle|groupee)\\w*|factur\\w*[^.;]{0,60}(par decade|par quinzaine|(fin de )?chaque mois)|une seule facture[^.;]{0,40}(mois|decade|quinzaine)"
+     ],
+     "porte": "periodique|recapitulative|mensuelle|quarante.cinq|\\b45\\b",
+     "texte": "Facture périodique : l’arrêté annoncé par l’article L. 216-34 du code des impositions sur les biens et services n’a pas été identifié.",
+     "faire": "vérifiez que ce regroupement de factures est permis avant d’appliquer les quarante-cinq jours",
+     "ecrire": "N’affirme aucun délai sur ce cas et ne choisis pas à la place de l’avocat : laisse-le entre crochets."
+    }
+   ]
   },
   {
    "id": "CON-12",
@@ -3189,11 +3241,33 @@
    "conduite": "Dire d'abord quelle branche est en cause. Si le client rompt : notifier par écrit une date de fin, un préavis motivé par l'ancienneté et la dépendance, et les conditions pendant ce préavis : poursuite effective de la relation, prix fixé en tenant compte des conditions du marché, sans gel automatique. Si le client subit une rupture : établir la durée, le chiffre d'affaires annuel et la marge, puis demander la réparation du préavis manquant devant la juridiction spécialisée (article L. 442-4, III). Respecter le préavis contractuel ne suffit pas toujours. Si le client subit une réduction des commandes pendant une négociation : établir les volumes avant et après, leurs dates, l'état de la négociation et l'effet sur la relation, sans exiger la preuve d'un préavis manquant.",
    "doute": "Demander la date exacte des faits, l'historique annuel des commandes, le préavis reçu et sa durée, les écrits de rupture, les fautes alléguées et la part du partenaire dans le chiffre d'affaires. La marge et la durée retenues relèvent de la jurisprudence, à vérifier.",
    "version": "LEGIARTI000054716237",
-   "valide": null,
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur la scission demandée : les deux branches sont désormais distinctes et les pièces propres à la réduction des commandes sont identifiées sans exiger un préavis manquant. Validation dans le champ ainsi délimité, pour la rédaction de L. 442-1 en vigueur depuis le 20 août 2026. Les réserves expressément annoncées sur la gravité de l’inexécution, les régimes spéciaux et le chiffrage jurisprudentiel ne sont pas levées par cet avis : ne pas automatiser ces appréciations ni leur appliquer une équivalence forfaitaire entre années de relation et mois de préavis. Sources : Code de commerce, art. L442-1 ; Code de commerce, art. L442-4"
+   },
    "verifier": [
     "La date des faits et la rédaction applicable de l'article L. 442-1.",
     "Le préavis écrit, sa durée et ses conditions d'exécution.",
     "Les volumes et le chiffre d'affaires annuels."
+   ],
+   "reserves": [
+    {
+     "si": [
+      "inexecution|manquement\\w*|fautes?\\b|retards? (de|repetes?)|non.?conform\\w*|malfacon\\w*"
+     ],
+     "porte": "inexecution|manquement|\\bfautes?\\b|retards?",
+     "texte": "Manquements allégués : leur gravité n’est pas appréciée par le logiciel.",
+     "faire": "dites s’ils dispensent de préavis"
+    },
+    {
+     "si": [
+      "preavis|marge|indemnis\\w*|dommages|prejudice"
+     ],
+     "porte": "(?!)",
+     "texte": "Durée du préavis et marge : aucune équivalence entre années de relation et mois de préavis n’est appliquée.",
+     "faire": "fixez-les d’après la jurisprudence que vous aurez vérifiée"
+    }
    ]
   },
   {
@@ -4487,7 +4561,11 @@
    "conduite": "En rédaction : plafonner la garantie en additionnant toutes les sûretés visées par le texte, prévoir le paiement mensuel et la restitution après remise des clés. En litige : dater la remise des clés et la demande de mensualisation, puis réclamer séparément les sommes (trois mois) et les autres garanties, avec leur mainlevée (six mois), en déduisant seulement les sommes justifiées. Choisir la règle selon la date : plafond pour les baux conclus ou renouvelés depuis la promulgation de la loi ; mensualisation aussi pour les baux en cours ; délais de restitution pour les baux en cours si les clés sont remises plus de trois mois après la promulgation. Ne pas recopier un ancien modèle à deux trimestres de garantie.",
    "doute": "Demander l'activité exacte, la date de conclusion ou de renouvellement et la date de remise des clés. Demander aussi l'état des loyers et charges, les contestations déjà écrites, la nature de chaque garantie et toute vente des murs. Dates d'application : article 62 de la loi n° 2026-403 du 26 mai 2026.",
    "version": "LEGIARTI000054142450",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur les points repris. La qualification de l’activité remplace bien l’exclusion générale des bureaux ; les champs de la mensualisation, du plafond et de la restitution sont distingués. Les dates d’application doivent rester vérifiées séparément pour la conclusion ou le renouvellement, la mutation et la remise des clés conformément à l’article 62. Cette validation n’autorise pas à appliquer sans ces contrôles le plafond ou la mensualisation à tout bail commercial. Sources : Code de commerce, art. L145-32-1 ; Code de commerce, art. L145-40 ; Code de commerce, art. L145-15 ; Loi n° 2026-403 du 26 mai 2026, art. 62"
+   }
   },
   {
    "id": "BAI-12",
@@ -4750,12 +4828,27 @@
    "contredit": "(expuls\\w*|resili\\w*|mettre dehors|assign\\w*)[^\\n]{0,60}(immediat\\w*|sans (attendre|commandement|delai|juge))|chang\\w* (les|la) serrure\\w*|coup\\w* (l.eau|l.electricite|le chauffage)",
    "bloque": true,
    "version": "LEGIARTI000047900019",
-   "valide": null,
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur les points repris. Les formalités distinctes, l’extension des II et III par le IV, le quatrième degré inclus et les deux branches du rétablissement personnel sont correctement intégrés. La validation conserve la réserve sur les baux anciens reconduits ou renouvelés après le 29 juillet 2023 : l’avis du 13 juin 2024 ne tranche pas cette situation. Ne pas transformer cette réserve en choix automatique de six semaines ou de deux mois. Sources : Loi n° 89-462 du 6 juillet 1989, art. 24 ; Loi n° 89-462 du 6 juillet 1989, art. 25-3 ; Code de l'organisation judiciaire, art. L213-4-4 ; Cass., 13 juin 2024, n° 24-70.002, publié au Bulletin"
+   },
    "verifier": [
     "La date du bail, ses reconductions et le délai écrit dans la clause.",
     "La date de signification du commandement au locataire et à la caution.",
     "Le signalement ou la saisine de la commission, avec sa date.",
     "La notification de l'assignation au préfet, avec sa date."
+   ],
+   "reserves": [
+    {
+     "si": [
+      "(recondui|renouvel)\\w*",
+      "bail\\w*[^.;]{0,120}(19\\d\\d|20[01]\\d|202[0-3])\\b"
+     ],
+     "porte": "semaines|\\b(deux|2) mois\\b",
+     "texte": "Bail ancien reconduit ou renouvelé après le 29 juillet 2023 : le choix entre six semaines et deux mois n’est pas tranché, l’avis du 13 juin 2024 ne vise pas ce cas.",
+     "faire": "choisissez vous-même le délai de la clause résolutoire, d’après la clause et les dates de reconduction"
+    }
    ]
   },
   {
@@ -5076,7 +5169,11 @@
    "conduite": "Établir d'abord un tableau : produit ou service, période à prouver, preuve datée. Avant d'agir pour le titulaire : réunir des preuves datées, en France, pour chaque produit ou service (factures, catalogues, publicités). Côté défendeur : demander la preuve d'usage et envisager la déchéance : devant l'INPI en principe ; exclusivement devant le tribunal judiciaire désigné si elle est liée à une action en contrefaçon ou à une autre demande relevant de lui, ou si, même demandée seule, des mesures probatoires, provisoires ou conservatoires ordonnées pour faire cesser une atteinte à la marque sont en cours d'exécution avant l'action au fond (article L. 716-5, II). La preuve de l'exploitation incombe au titulaire (article L. 716-3-1). Avant un achat : réduire le prix ou exiger une garantie si l'usage n'est pas prouvé.",
    "doute": "Demander le certificat d'enregistrement, la date exacte, les classes et les preuves d'usage des cinq dernières années. Demander aussi si une saisie-contrefaçon ou une mesure provisoire est en cours. Point de départ des cinq ans : au plus tôt la date à laquelle la marque est réputée enregistrée ; pour une marque française, celle du Bulletin officiel de la propriété industrielle qui publie l'enregistrement, avec des règles propres aux marques internationales (article R. 712-23). Sans cette publication au dossier, le calcul reste à qualifier : ne partir ni du dépôt ni d'une date d'enregistrement supposée. L'absence de preuve au dossier ne prouve pas l'absence d'usage : demander les preuves avant de conclure.",
    "version": "LEGIARTI000039381616",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire. Oui, l’article R. 712-23 répond au point laissé ouvert : pour une marque française, il fixe la date à laquelle la marque est réputée enregistrée, notamment pour L. 714-5, à celle du BOPI publiant l’enregistrement. Cette réserve d’identification du texte est donc levée ; le justificatif de publication reste nécessaire au calcul concret, et les marques internationales ont leurs règles propres. L’exception de compétence du tribunal en présence de mesures en cours d’exécution et les différentes périodes de preuve sont correctement distinguées. Ne pas confondre absence de preuves au dossier et absence d’usage. Sources : Code de la propriété intellectuelle, art. L714-5 ; Code de la propriété intellectuelle, art. R712-23 ; Code de la propriété intellectuelle, art. L716-5 ; Code de la propriété intellectuelle, art. L716-4-3 ; Code de la propriété intellectuelle, art. L716-2-3 ; Code de la propriété intellectuelle, art. L716-3"
+   }
   },
   {
    "id": "NUM-05",
@@ -5849,7 +5946,7 @@
      "L232-23"
     ]
    ],
-   "conduite": "Calculer les deux dates (approbation, dépôt) à partir de la clôture et les écrire. En SARL, convoquer et envoyer les documents quinze jours au moins avant l'assemblée (articles R. 223-18 et R. 223-20 du Code de commerce). Si le délai est dépassé, le dire et régulariser à la date réelle ; ne jamais antidater un procès-verbal.",
+   "conduite": "Calculer les deux dates (approbation, dépôt) à partir de la clôture et les écrire. Compter les mois de quantième à quantième : exercice clos le 30 juin, approbation au plus tard le 30 décembre, et non le 31. En SARL, convoquer et envoyer les documents quinze jours au moins avant l'assemblée (articles R. 223-18 et R. 223-20 du Code de commerce). Si le délai est dépassé, le dire et régulariser à la date réelle ; ne jamais antidater un procès-verbal.",
    "doute": "Demander la date de clôture, la forme sociale, les statuts, l'existence d'un commissaire aux comptes et le mode de dépôt. Vérifier si une déclaration de confidentialité des comptes est ouverte à la société.",
    "contredit": "antidat\\w*|(?:sans|pas de) (?:\\w+ ){0,3}assemblee|dat\\w* (?:\\w+ ){0,6}(?:retroactiv|anterieur)\\w*",
    "verifier": [
@@ -7087,7 +7184,11 @@
     "T03"
    ],
    "version": "LEGIARTI000006901112",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur le point demandé : les deux formules du salaire de référence sont correctement comparées aussi lorsque le service est inférieur à douze mois, avec proratisation des primes dans la formule des trois mois. Conserver les contrôles séparés de l’ouverture du droit, de l’ancienneté de calcul, des tranches et des règles d’inaptitude ; aucun montant ne doit être déduit sans les données et la convention collective applicables. Sources : Code du travail, art. L1234-1 ; Code du travail, art. L1234-9 ; Code du travail, art. R1234-2 ; Code du travail, art. R1234-4 ; Code du travail, art. L1234-5 ; Code du travail, art. L1226-4 ; Code du travail, art. L1226-14"
+   }
   },
   {
    "id": "TRA-05",
@@ -7372,12 +7473,26 @@
    "contredit": "sans (?:\\w+ ){0,3}(?:homologation|delai|entretien)|des (?:demain|la signature)|antidat\\w*|immediat\\w*",
    "avec": 3,
    "version": "LEGIARTI000019071182",
-   "valide": null,
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur la comparaison des salaires de référence : la moyenne de tous les mois de service, si elle remplace la branche des douze mois, n’écarte plus la comparaison avec la formule des trois derniers mois et les primes sont proratisées. Les contrôles de calendrier, de remise d’un exemplaire et de transaction restent distincts. Le minimum conventionnel ne doit pas être généré sans vérification du champ de l’accord interprofessionnel, comme la fiche le prévoit. La branche du salarié protégé reste soumise à son autorisation administrative propre. Sources : Code du travail, art. L1237-13 ; Code du travail, art. L1237-14 ; Code du travail, art. R1234-2 ; Code du travail, art. R1234-4 ; Cass. soc., 23 sept. 2020, n° 18-25.770, publié au Bulletin ; Cass. soc., 26 mars 2014, n° 12-21.136, publié au Bulletin ; Cass. soc., 5 mai 2021, n° 19-24.650, publié au Bulletin"
+   },
    "verifier": [
     "La date de réception de la demande par l'administration.",
     "La remise au salarié d'un exemplaire signé des deux parties.",
     "La convention collective et le calcul comparé des deux indemnités.",
     "Les douze derniers bulletins de paie, ou tous si le service est plus court."
+   ],
+   "reserves": [
+    {
+     "si": [
+      "convention\\w* collective\\w*|indemnite conventionnelle"
+     ],
+     "porte": "convention collective|indemnite conventionnelle|minimum conventionnel",
+     "texte": "Minimum conventionnel : le champ de l’accord interprofessionnel du 11 janvier 2008 n’est pas vérifié pour cet employeur.",
+     "faire": "vérifiez ce champ avant de retenir l’indemnité de la convention collective comme minimum"
+    }
    ]
   },
   {
@@ -7979,7 +8094,11 @@
    "doute": "Demander les avis de réception, les enfants et leur âge, les biens immobiliers, une mesure de protection et la nationalité des époux.",
    "contredit": "(?:un seul|meme|unique|seul) avocat|sans (?:\\w+ ){0,3}(?:delai|attendre)|(?:sign\\w*) (?:\\S+ ){0,5}(?:aujourd hui|demain|tout de suite)",
    "version": "LEGIARTI000033460865",
-   "valide": null,
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire sur la signature, les originaux et les délais de transmission et de dépôt : les exigences des articles 1145 et 1146 sont correctement reprises. Validation dans le champ de la fiche, sans lever la réserve sur l’incidence d’une modification du projet après notification ; aucune règle automatique de maintien ou de recommencement du délai ne doit en être déduite. Sources : Code civil, art. 229-1 ; Code civil, art. 229-2 ; Code civil, art. 229-3 ; Code civil, art. 229-4 ; Code de procédure civile, art. 1145 ; Code de procédure civile, art. 1146"
+   },
    "bloque": true,
    "verifier": [
     "Les deux avis de réception du projet, un par époux.",
@@ -7987,6 +8106,17 @@
     "L'absence de mesure de protection pour chaque époux.",
     "Le texte signé est identique au projet adressé, ou la modification a été qualifiée par l'avocat.",
     "Le nombre d'originaux et les quatre signatures sur chacun."
+   ],
+   "reserves": [
+    {
+     "si": [
+      "(modifi|rectifi|corrig|chang)\\w*[^.;]{0,80}(projet|convention)|(projet|convention)[^.;]{0,80}(modifi|rectifi|corrig|chang)\\w*|nouvelle version",
+      "recommande\\w*|notifi\\w*|recept\\w*|recu\\w*|(quinze|15) jours"
+     ],
+     "porte": "(quinze|15) jours|recept\\w*|sign\\w*",
+     "texte": "Projet modifié après son envoi : l’effet de cette modification sur le délai de quinze jours n’est pas tranché.",
+     "faire": "décidez, avant toute signature, si un nouvel envoi et un nouveau délai sont nécessaires"
+    }
    ]
   },
   {
@@ -9623,7 +9753,21 @@
    "conduite": "Faire trois contrôles séparés. 1. Participation : convoquer l'usufruitier et le nu-propriétaire. 2. Vote : attribuer chaque voix selon l'objet de la résolution, usufruitier pour l'affectation des bénéfices et nu-propriétaire pour le reste, sauf clause ou convention contraire, elle-même valable seulement si elle ne prive aucun titulaire de sa participation ni l'usufruitier du vote sur les bénéfices ; signaler une clause qui dépasse cette limite. 3. Paiement : ne pas déduire le bénéficiaire d'une distribution du seul droit de vote ; distinguer bénéfice de l'exercice et réserves. Si la demande fait voter ou payer une autre personne, le signaler avant de rédiger le procès-verbal.",
    "doute": "Si les statuts ou l'acte de donation manquent, les voix restent à qualifier et sont laissées en blanc. Réserves distribuées : sauf convention contraire, l'usufruitier exerce sur la somme un quasi-usufruit et doit la restituer à la fin de l'usufruit (chambre commerciale, 27 mai 2015, n° 14-16.246) ; pour le prix de vente de tous les immeubles d'une société civile, le dividende revient au nu-propriétaire, sous ce même quasi-usufruit (3e chambre civile, 19 septembre 2024, n° 22-18.687). Ne pas attribuer la somme sans lire l'acte et les statuts.",
    "version": "LEGIARTI000038799283",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Aucune correction supplémentaire. La limite aux aménagements du vote figure bien dans « Sauf » et « Alors ». Les trois contrôles participation/vote/paiement doivent rester distincts. Les décisions lues confirment les limites relatives aux bénéfices, le quasi-usufruit sur les réserves distribuées et, sauf convention contraire, sur les dividendes prélevés sur le produit de la vente de la totalité des actifs immobiliers de la SCI dans la situation jugée en 2024. Le contrôle concret de la clause statutaire et de l’acte de démembrement demeure indispensable. Sources : Code civil, art. 1844 ; Code civil, art. 578 ; Code civil, art. 587 ; Cass. com., 31 mars 2004, n° 03-16.694, publié au Bulletin ; Cass. com., 27 mai 2015, n° 14-16.246, publié au Bulletin ; Cass. 3e civ., 19 sept. 2024, n° 22-18.687, publié au Bulletin"
+   },
+   "reserves": [
+    {
+     "si": [
+      "(statuts?|clause|donation|demembrement)[^.;]{0,90}\\bvot\\w+"
+     ],
+     "porte": "(?!)",
+     "texte": "Clause sur le vote : jusqu’où les statuts peuvent aménager le vote, hors l’affectation des bénéfices réservée à l’usufruitier, n’est pas tranché ici.",
+     "faire": "lisez la clause et l’acte de démembrement ; distinguez participation, vote et paiement"
+    }
+   ]
   }
  ]
 }

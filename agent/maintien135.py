@@ -10,6 +10,7 @@ import json
 import re
 import uuid
 
+from . import client135
 from .common import Stop
 from .navigation133 import tr
 
@@ -156,6 +157,9 @@ def vue(r, compte='', role=''):
     """Ce que l'écran montre : les faits et les conditions restent consultables après la décision."""
     alertes = [{**{k: a.get(k) or '' for k in ('titre', 'niveau', 'regle', 'source', 'probleme', 'passage', 'a_confirmer')}, 'conditions': a.get('conditions') or [], 'maintenu': bool(a.get('maintenu')), 'bloque': bool(a.get('bloque'))}
                for a in json.loads(r['alertes'])]
+    for a, b in zip(alertes, json.loads(r['alertes'])):
+        if client135.est(b):      # nos propres phrases, donc traduites ; les faits et le passage restent tels quels
+            a.update(titre=tr(a['titre']), regle=tr(a['regle']), conditions=[tr(x) for x in a['conditions']])
     bloquees = [a for a in json.loads(r['alertes']) if a['bloque']]
     return {'id': r['id'], 'dossier': r['dossier'], 'etat': r['etat'], 'alertes': alertes, 'motif': r['motif'], 'par': r['par'], 'le': r['le'],
             'suivi': all(a['suivie'] for a in bloquees), 'pret': bool(r['pret']), 'decider': r['etat'] == 'attente' and role in DECIDEURS and r['owner'] == compte}

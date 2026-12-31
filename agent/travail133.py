@@ -598,6 +598,8 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     from .duree135 import etape
     etape('pieges')
     points = _reflexes_avant(appeler, consigne, pieces, fiche)      # 5.6.135 (ALJE) : les pièges se cherchent avant d'écrire
+    toutes_lues, chez_nous = (separe.get('originales') or separe['classees'], separe['juge']) if separe else (pieces, appeler)      # la consigne du client n'est lue que par une IA du cabinet
+    points = _client_avant(chez_nous, consigne, toutes_lues, points)
     from . import alje135 as J
     classees, consignes, toutes = pieces, [], pieces
     if separe:
@@ -609,6 +611,8 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         pieces, classees, consignes = N.separer(_objet(appeler(SYSTEME, N.invite(consigne, liste[:N.MAX_PHRASES]), N.SCHEMA)), pieces, liste, consigne)
         avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
     avis += J.pour_rediger(N.points_du_redacteur(points, classees) if classees is not pieces else points, consigne)
+    if re.search(r"\b(?:ma|notre) cliente\b", consigne, re.I) and not re.search(r"\b(?:mon|notre) client\b", consigne, re.I):
+        avis += '\n\nL’avocat parle de sa cliente : écris « ma cliente » et « elle », jamais « mon client » ni « il ».'
     preuves = []
     if grille and controle_ia:
         internes = {p['id'] for p in R.pieces_internes(pieces)}
@@ -677,7 +681,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         return lire_controle(juge(*invite_controle(consigne, pieces, exigences, etat['texte'], etat['a_verifier'], calculs), SCHEMA_CONTROLE), exigences, reference)
     rendu = {'texte': texte, 'exigences': exigences, 'calculs': calculs, 'analyse': analyse, 'controle': {}, 'a_verifier': absents, 'constats': constats, 'repris': False, 'refaits': refaits,
              'methode': methode, 'autre_ia': controler is not None, 'ecartes': ecartes, 'contradictions': [], 'grille': preuves, 'classees': classees}
-    _reflexes_apres(rendu, points, appeler, consigne, pieces, relire)
+    _reflexes_apres(rendu, points, appeler, consigne, pieces, relire, chez_nous, toutes_lues)
     if not exigences or not controle_ia or not rendu['texte']:   # liste illisible : le document est rendu, le contrôle des faits reste fait et le statut dit ce qui manque
         if textes is not None and controle_ia and texte:
             comparer_citations(rendu, textes, juge, relire, None, pieces)
@@ -740,20 +744,40 @@ def _reflexes_avant(appeler, consigne, pieces, fiche):
     lois = {d['id'] for d in droit}
     corpus = ' %s ' % _simple(consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces if p['id'] not in lois))      # le texte de loi n'établit aucun fait
     reponse = _objet(appeler(SYSTEME, J.invite(_cadre(consigne, pieces), reflexes, C.dire(date.fromisoformat(_aujourdhui())), str(((fiche or {}).get('fiche') or {}).get('id') or '')), J.SCHEMA))
-    return J.qualifier(reponse, reflexes, droit, lambda x: _fondee(x, corpus), consigne)
+    dits = '\n'.join([consigne] + ['%s\n%s' % (p['titre'], p['texte']) for p in pieces if p['id'] not in lois])
+    return J.reserver(J.qualifier(reponse, reflexes, droit, lambda x: _fondee(x, corpus), consigne), dits)
 
 
-def _reflexes_apres(rendu, points, appeler, consigne, pieces, relire):
+def _client_avant(appeler, consigne, pieces, points):
+    """La demande face aux consignes écrites du client (``client135``). Aucun appel quand le dossier n'en contient pas."""
+    from . import client135 as K5
+    siens = K5.ecrits(pieces, consigne) if appeler else []
+    if not siens:
+        return points
+    corpus = ' %s ' % _simple('\n'.join(p['texte'] for p in siens))
+    return K5.ajouter(points, K5.points(_objet(appeler(SYSTEME, K5.invite(_cadre(consigne, pieces), siens), K5.SCHEMA)), siens, consigne, lambda x: _fondee(x, corpus)))
+
+
+def _reflexes_apres(rendu, points, appeler, consigne, pieces, relire, chez_nous=None, toutes=None):
     """La règle établie est cherchée dans le projet ; absente ou contredite, elle est corrigée une fois, relue, puis dite à l'avocat. ``rendu['alje']`` : les points et leur état."""
     from . import alje135 as J
     rendu['alje'] = points
+    from . import client135 as K5
     a_voir = J.a_controler(points)
     if not a_voir or not rendu['texte']:
         return
+    du_client = [p for p in a_voir if K5.est(p)]
 
     def controler(liste):
-        projet = ' %s ' % _simple(rendu['texte'])
-        return J.lire_controle(_objet(appeler(SYSTEME, J.invite_controle(_cadre(consigne, pieces), liste, _borner(rendu['texte'])), J.SCHEMA_CONTROLE)), liste, lambda x: _fondee(x, projet))
+        projet, dites = ' %s ' % _simple(rendu['texte']), []
+        for ia, lues, part in ((appeler, pieces, [p for p in liste if not K5.est(p)]), (chez_nous or appeler, toutes or pieces, [p for p in liste if K5.est(p)])):
+            if not part or not ia:
+                continue
+            trouvees = J.lire_controle(_objet(ia(SYSTEME, J.invite_controle(_cadre(consigne, lues), part, _borner(rendu['texte'])), J.SCHEMA_CONTROLE)), part, lambda x: _fondee(x, projet))
+            if part[0] in du_client:      # la reprise part au rédacteur : la conduite seule, jamais les mots de l'IA, qui livreraient la limite du client
+                trouvees = ['%s : le projet ne la respecte pas. À écrire : %s' % ('« %s »' % p['passage'] if p['passage'] else 'Consigne écrite du client', p['reflexe']['conduite']) for p in part if p['applique'] is False]
+            dites += trouvees
+        return dites
     lignes = controler(a_voir)
     if not lignes:
         return
@@ -788,8 +812,10 @@ def confidences_ecrites(consigne, pieces, texte, juge):
     externe = V.partie_externe(texte) if R._NOTE_DEMANDEE.search(consigne) else texte      # noqa: SLF001
     connues = R.partager(pieces)[1]
     connu = consigne + ' ' + ' '.join('%s %s' % (p.get('titre') or '', p['texte']) for p in connues + R.identites(internes, consigne))
-    return K.lire_confidences(_objet(juge(SYSTEME, K.invite_confidences(consigne, internes, _borner(externe)), K.SCHEMA_CONFIDENCES)), externe, '\n'.join(p['texte'] for p in internes),
+    from .sortie135 import simple_refus
+    lues = K.lire_confidences(_objet(juge(SYSTEME, K.invite_confidences(consigne, internes, _borner(externe)), K.SCHEMA_CONFIDENCES)), externe, '\n'.join(p['texte'] for p in internes),
                               lambda passage, t: _fondee(passage, ' %s ' % _simple(t)), connu)
+    return [x for x in lues if not simple_refus(x, ' '.join(p['texte'] for p in connues))]
 
 
 def reserve(consigne, pieces):

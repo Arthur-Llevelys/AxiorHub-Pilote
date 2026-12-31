@@ -31156,5 +31156,11 @@
 "Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "Kept in the firm, not read by the external AI: %d internal note(s), %d confidential sentence(s). For an answer that takes them into account, choose a local AI.",
 "Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Your saved instructions and objectives for this case file stayed in the firm: the external AI has not read them.",
 "note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "internal note of the firm: its image is not sent to an external provider, even masked",
-"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Internal note kept in the firm: the external AI does not read it. Choose a local AI to create a summary of it."
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Internal note kept in the firm: the external AI does not read it. Choose a local AI to create a summary of it.",
+"Votre demande contredit une consigne écrite de votre client": "Your request contradicts a written instruction from your client",
+"La consigne écrite du client est respectée tant que vous n’avez pas décidé de vous en écarter": "The client’s written instruction is followed until you decide to depart from it",
+"un écrit du client donne une instruction, une limite ou un refus": "a document written by the client gives an instruction, a limit or a refusal",
+"la demande, exécutée telle quelle, ferait le contraire": "the request, carried out as it stands, would do the opposite",
+"aucun écrit plus récent du client ne la change": "no later document from the client changes it",
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "keep on file the client’s written agreement replacing the instruction"
 }

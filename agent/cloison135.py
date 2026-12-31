@@ -133,11 +133,12 @@ def avis(consignes):
 
 def points_du_redacteur(points, classees):
     """Les points vérifiés avant rédaction, sans les mots qui livreraient une confidence. La règle et la conduite à tenir restent ; l'original, complet, reste à l'avocat."""
+    from . import client135
     out = []
     for p in points:
         q = dict(p)
         for cle in ('application', 'a_confirmer', 'a_faire'):
-            if q.get(cle) and trahit(q[cle], classees):
+            if q.get(cle) and (client135.est(p) or trahit(q[cle], classees)):
                 q[cle] = ''
         if p['etat'] == 'signale' and not q['application']:
             continue

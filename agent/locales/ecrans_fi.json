@@ -31156,5 +31156,11 @@
 "Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "Jäänyt toimistoon, ulkoinen tekoäly ei ole lukenut: %d sisäistä muistiinpanoa, %d luottamuksellista lausetta. Jos haluat vastauksen, joka ottaa ne huomioon, valitse paikallinen tekoäly.",
 "Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Tälle asialle tallennetut ohjeesi ja tavoitteesi jäivät toimistoon: ulkoinen tekoäly ei ole lukenut niitä.",
 "note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "toimiston sisäinen muistiinpano: sen kuvaa ei lähetetä ulkoiselle palveluntarjoajalle edes peitettynä",
-"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Toimistossa säilytettävä sisäinen muistiinpano: ulkoinen tekoäly ei lue sitä. Valitse paikallinen tekoäly, jos haluat siitä koosteen."
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Toimistossa säilytettävä sisäinen muistiinpano: ulkoinen tekoäly ei lue sitä. Valitse paikallinen tekoäly, jos haluat siitä koosteen.",
+"Votre demande contredit une consigne écrite de votre client": "Pyyntösi on ristiriidassa asiakkaasi kirjallisen ohjeen kanssa",
+"La consigne écrite du client est respectée tant que vous n’avez pas décidé de vous en écarter": "Asiakkaan kirjallista ohjetta noudatetaan, kunnes päätät poiketa siitä",
+"un écrit du client donne une instruction, une limite ou un refus": "asiakkaan kirjoittama teksti sisältää ohjeen, rajan tai kiellon",
+"la demande, exécutée telle quelle, ferait le contraire": "pyyntö sellaisenaan toteutettuna tekisi päinvastoin",
+"aucun écrit plus récent du client ne la change": "mikään asiakkaan uudempi kirjoitus ei muuta sitä",
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "säilytä asiakirjoissa asiakkaan kirjallinen suostumus, joka korvaa hänen ohjeensa"
 }

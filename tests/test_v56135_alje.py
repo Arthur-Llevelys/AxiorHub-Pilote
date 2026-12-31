@@ -99,6 +99,7 @@ class Qualification(unittest.TestCase):
     def test_texte_modifie_depuis_la_relecture(self):
         lu = [{**DROIT[0], 'url': 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000000000002/2027-01-01'}]
         self.assertEqual(qualifies(point(), reflexes=({**BIENNALE, 'version': 'LEGIARTI000000000002'},), droit=lu)[0]['etat'], 'reuni')
+        self.assertEqual(qualifies(point(), reflexes=({**BIENNALE, 'version': ['LEGIARTI000000000001', 'LEGIARTI000000000002']},), droit=lu)[0]['etat'], 'reuni')      # deux versions relues
         p = qualifies(point(), reflexes=({**BIENNALE, 'version': 'LEGIARTI000000000001'},), droit=lu)
         self.assertEqual((p[0]['etat'], J.alertes(p)[0]['probleme'], J.alertes(p)[0]['bloque']), ('incertain', J.CHANGE, False))
 
@@ -235,7 +236,8 @@ class Bibliotheque(unittest.TestCase):
 
 class Validation(unittest.TestCase):
     """5.6.135 : seules les fiches validées par un avocat agissent ; chacune porte son nom, la date et le périmètre écrit de sa main."""
-    VALIDEES = {'COL-13', 'CON-11', 'BAI-03', 'FAM-01', 'TRX-04', 'PRO-26', 'PRO-12', 'PRO-01', 'PRO-04', 'SOC-07', 'CES-05', 'REC-07',
+    VALIDEES = {'BAI-17', 'SOC-19', 'FAM-05', 'NUM-04', 'PRO-17', 'BAI-11', 'TRA-10', 'REC-11', 'TRA-04', 'CON-12',
+                'COL-13', 'CON-11', 'BAI-03', 'FAM-01', 'TRX-04', 'PRO-26', 'PRO-12', 'PRO-01', 'PRO-04', 'SOC-07', 'CES-05', 'REC-07',
                 'COL-01', 'COL-02', 'COL-03', 'COL-05', 'COL-06', 'COL-11', 'COL-12', 'COL-14', 'COL-19', 'CON-13', 'NUM-07', 'PRO-13', 'REC-02',
                 'FAM-12', 'FAM-16', 'PRP-09', 'TRX-02',
                 'CON-16', 'NUM-18', 'NUM-19', 'TRA-05', 'SOC-09', 'NUM-06', 'BAI-19', 'CSO-02',
@@ -259,6 +261,65 @@ class Validation(unittest.TestCase):
                         vus = {r['id'] for r in J.declenches(demande, [{'titre': '', 'texte': piece}], travaux.get(ident, ''))}
                         self.assertEqual(ident in vus, attendu, (ident, demande))
                         self.assertLessEqual(vus, self.VALIDEES)
+
+
+class ChiffreDemande(unittest.TestCase):
+    def test_le_chiffre_demande_dont_parle_la_regle_est_dit_a_l_avocat(self):
+        r = next(x for x in J.REFLEXES if x['id'] == 'CON-11')
+        p = {'id': 'CON-11', 'reflexe': r, 'etat': 'incertain', 'extrait': 'paiement à 90 jours', 'application': 'Les 90 jours prévus dépassent le plafond de soixante jours.', 'demande_contraire': False, 'a_confirmer': '', 'applique': None}
+        a, = J.alertes([p], 'Rédige les conditions de paiement : elle veut accorder 90 jours.')
+        self.assertEqual((a['a_qualifier'], a['bloque']), (True, False))
+        self.assertEqual(J.alertes([p], 'Rédige les conditions de paiement.'), [])      # un doute sans rapport avec la demande ne dérange pas
+        self.assertEqual(J._chiffres('19 500 euros, 3 % et 90 jours'), {'19500 euro', '3 %', '90 jour'})
+
+
+class Reserves(unittest.TestCase):
+    """Réserves de l'avocat sur CON-11 (31 décembre 2026) : rappelées par le programme, quoi que réponde l'IA."""
+    def points(self, piece, application):
+        r = next(x for x in J.REFLEXES if x['id'] == 'CON-11')
+        return J.reserver([{'id': 'CON-11', 'reflexe': r, 'etat': 'reuni', 'extrait': 'soixante jours', 'application': application, 'demande_contraire': True, 'a_confirmer': '', 'applique': False}], piece)
+
+    def test_legumes_frais_factures_par_decade_aucun_plafond_d_office(self):
+        p = self.points('Légumes frais, facture périodique par décade, paiement à soixante jours.', 'La clause dépasse le plafond de quarante-cinq jours.')
+        a, = J.alertes(p)
+        self.assertTrue(a['a_qualifier'])
+        self.assertIn('L. 441-11', a['probleme'])
+        self.assertNotIn('dépasse le plafond', str(J.lignes([a])))
+        self.assertIn('aucun délai', J.pour_rediger(p))
+        self.assertNotIn('Règle :', J.pour_rediger(p))
+
+    def test_facture_mensuelle_quand_le_raisonnement_en_depend(self):
+        p = self.points('Une seule facture récapitulative à la fin de chaque mois.', 'Soixante jours dépassent les quarante-cinq jours de la facture périodique.')
+        self.assertEqual(p[0]['etat'], 'incertain')
+        self.assertIn('arrêté', J.alertes(p)[0]['probleme'])
+
+    def test_les_autres_branches_continuent_de_conclure(self):
+        p = self.points('Une facture mensuelle. Paiement à 90 jours.', 'Quatre-vingt-dix jours dépassent le plafond de soixante jours.')
+        self.assertEqual(p[0]['etat'], 'reuni')
+        self.assertEqual([x['niveau'] for x in J.alertes(p)], ['majeur', 'a_verifier'])
+        p = self.points('Palettes livrées, paiement à 90 jours.', 'Quatre-vingt-dix jours dépassent le plafond.')
+        self.assertNotIn('reserves', p[0])
+
+    def test_reserves_des_dix_fiches_du_31_decembre(self):
+        def un(ident, piece, application):
+            r = next(x for x in J.REFLEXES if x['id'] == ident)
+            p = J.reserver([{'id': ident, 'reflexe': r, 'etat': 'reuni', 'extrait': 'x', 'application': application, 'demande_contraire': True, 'a_confirmer': '', 'applique': False}], piece)
+            return p[0]['etat'], ' '.join(a['probleme'] for a in J.alertes(p) if a.get('reserve'))
+        for ident, piece, application, etat, mots in (
+                ('BAI-17', 'Bail signé le 3 mai 2019, reconduit tacitement le 3 mai 2025.', 'La clause joue six semaines après le commandement.', 'incertain', 'six semaines et deux mois'),
+                ('BAI-17', 'Bail signé le 3 mai 2024.', 'La clause joue six semaines après le commandement.', 'reuni', ''),
+                ('FAM-05', 'Le projet a été modifié après sa réception par Monsieur.', 'Les quinze jours courent de la réception.', 'incertain', 'quinze jours'),
+                ('FAM-05', 'Projet reçu le 3 décembre 2026.', 'Les quinze jours courent de la réception.', 'reuni', ''),
+                ('PRO-17', 'Procédure orale : l’incompétence sera soulevée à l’audience.', 'En procédure orale, l’exception est encore recevable.', 'incertain', '446-2'),
+                ('TRA-10', 'La convention collective prévoit une indemnité supérieure.', 'L’indemnité conventionnelle devient le minimum.', 'incertain', 'interprofessionnel'),
+                ('TRA-10', 'La convention collective est affichée.', 'La demande est partie avant la fin des quinze jours de rétractation.', 'reuni', 'interprofessionnel'),
+                ('SOC-19', 'Les statuts donnent le vote à l’usufruitier pour toutes les décisions.', 'L’usufruitier vote l’affectation des bénéfices.', 'reuni', 'Clause sur le vote'),
+                ('CON-12', 'Douze ans de relation, trois mois de préavis.', 'Trois mois de préavis pour douze ans de relation.', 'reuni', 'aucune équivalence'),
+                ('CON-12', 'Il invoque des manquements répétés et refuse tout préavis.', 'Les manquements dispensent de préavis.', 'incertain', 'gravité')):
+            e, dit = un(ident, piece, application)
+            self.assertEqual(e, etat, (ident, piece))
+            self.assertEqual(bool(dit), bool(mots), (ident, piece))
+            self.assertIn(mots, dit)
 
 
 class Arbitrage(unittest.TestCase):

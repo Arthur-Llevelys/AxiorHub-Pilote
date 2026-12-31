@@ -143,7 +143,7 @@
    "points": [
     {"point": "chaque résolution donne son résultat de vote, et les chiffres viennent des comptes joints"},
     {"point": "l’affectation est rapprochée du résultat, des pertes antérieures, du report antérieur et des réserves ; contrôler le bénéfice distribuable, les dotations obligatoires, les réserves éventuellement mobilisées et les capitaux propres après distribution, sans double comptage", "textes": ["L232-10", "L232-11", "L232-12"]},
-    {"point": "la date limite d’approbation et celle du dépôt sont données, avec leur point de départ"},
+    {"point": "la date limite d’approbation et celle du dépôt sont données, avec leur point de départ ; les mois se comptent de quantième à quantième (exercice clos le 30 juin : 30 décembre, et non 31)"},
     {"si": "\\b(?:sasu?|actions simplifiee)", "point": "SAS à plusieurs associés : forme, majorité et délai viennent des statuts, qui sont cités", "textes": ["L227-9"]},
     {"point": "les conventions sont recensées puis qualifiées selon le régime de la société ; appliquer les règles de rapport et de décision pertinentes et ne constater une absence qu’après vérification", "textes": ["L223-19", "L227-10"]},
     {"point": "si les capitaux propres sont inférieurs à la moitié du capital, la suite à donner est annoncée", "textes": ["L223-42", "L225-248"]}],

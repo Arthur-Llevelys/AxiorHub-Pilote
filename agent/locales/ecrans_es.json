@@ -31156,5 +31156,11 @@
 "Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "Conservado en el despacho, no leído por la IA externa: %d nota(s) interna(s), %d frase(s) confidencial(es). Para una respuesta que las tenga en cuenta, elija una IA local.",
 "Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Sus instrucciones y objetivos guardados para este expediente se han quedado en el despacho: la IA externa no los ha leído.",
 "note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "nota interna del despacho: su imagen no se envía a un proveedor externo, ni siquiera enmascarada",
-"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Nota interna conservada en el despacho: la IA externa no la lee. Elija una IA local para obtener una ficha."
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Nota interna conservada en el despacho: la IA externa no la lee. Elija una IA local para obtener una ficha.",
+"Votre demande contredit une consigne écrite de votre client": "Su petición contradice una instrucción escrita de su cliente",
+"La consigne écrite du client est respectée tant que vous n’avez pas décidé de vous en écarter": "La instrucción escrita del cliente se respeta mientras usted no decida apartarse de ella",
+"un écrit du client donne une instruction, une limite ou un refus": "un escrito del cliente da una instrucción, un límite o una negativa",
+"la demande, exécutée telle quelle, ferait le contraire": "la petición, ejecutada tal cual, haría lo contrario",
+"aucun écrit plus récent du client ne la change": "ningún escrito posterior del cliente la modifica",
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "conserve en el expediente el acuerdo escrito del cliente que sustituye su instrucción"
 }

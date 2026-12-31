@@ -10,7 +10,7 @@ A_COMPLETER = '[À COMPLÉTER : %s]'
 RAISONS = {'piece': 'message confidentiel du client à son avocat, ou note du cabinet : il ne se produit pas', 'personne': 'information personnelle sur quelqu’un qui n’est pas partie au contrat',
            'remarque': 'remarque destinée à l’avocat, laissée dans l’écrit'}
 _ENTETE_A = re.compile(r"^\W*(?:[àa]|to|destinataires?) ?:[^\n]*\b(?:cabinet|avocate?s?|ma[iî]tre|conseil)\b", re.I | re.M)
-_SALUT = re.compile(r"^\W*(?:(?:bonjour|bonsoir|cher|ch[èe]re),? )?ma[iî]tre(?: [A-ZÀ-Þ][\w'’\-]+){0,2}\s*[,:!.]?\s*$", re.I | re.M)
+_SALUT = re.compile(r"^\W*(?:(?:bonjour|bonsoir|cher|ch[èe]re),? )?ma[iî]tre(?: [A-ZÀ-Þ][\w'’\-]+){0,2}\s*[,:!.]?\s*$|^\W*(?:bonjour|bonsoir|cher|ch[èe]re),? ma[iî]tre\s*[,:!.]", re.I | re.M)      # salut seul sur sa ligne, ou suivi du message
 _NOTE_CABINET = re.compile(r"^\W*(?:notre|mon|ma) cliente? ?:|^\W*en face ?:", re.I | re.M)
 _TITRE_CABINET = re.compile(r"\bfiches? d[’'](?:entretien|appel)\b(?! (?:pr[ée]alable|annuel|professionnel|d[’'][ée]valuation))", re.I)
 _VENU_D_AILLEURS = re.compile(r"\badvers\w+|\bconfr[èe]re\b|\bcons[oœ]e?ur\b|\bofficiel\w*\b|\bhuissier|\bcommissaire de justice\b|\bgreffe\b|\bexpert\b|\bdu cabinet\b", re.I)
@@ -21,6 +21,23 @@ def _expediteur(piece):
     m = _DE.search(str(piece.get('texte') or '')[:400])
     noms = re.findall(r"[A-ZÀ-Þ][\w'’\-]{2,}", m[1]) if m else []
     return noms[-1] if noms else ''
+
+# « Ma cliente ne peut accepter votre proposition en l'état » : c'est la réponse que la lettre porte, pas une confidence. Une somme, une raison ou un fait de plus, et ce n'est plus un simple refus.
+_NON = re.compile(r"\bne (?:peu[tx]|peuvent|sauraient|saurait|pourra|pourront|souhait\w+|enten[dt]\w*|accept\w+|donn\w+|consent\w*|renonc\w+)\b|\bn accept\w+|\brefus\w*|\bdeclin\w+|\bnouve(?:lle|au) (?:proposition|offre|version|projet)\b")
+_MOTS_DU_REFUS = re.compile(r"^(?:client|clients|cliente|clientes|mandant\w*|monsieur|madame|societe|refus\w*|declin\w*|peut|peux|peuvent|saurait|sauraient|pourra|pourront|souhait\w*|enten[dt]\w*|accept\w*|donn\w*|consent\w*|accord\w*|acced\w*|suite|"
+                            r"favorable\w*|favorablement|votre|cette|celle|celui|leur|vous|nous|proposition\w*|propose\w*|offre\w*|transaction\w*|avenant|protocole|projet|geste|commercial|termes|etat|actuel\w*|present\w*|etre|donc|toutefois|cependant|ainsi|"
+                            r"regret\w*|inform\w*|indiqu\w*|confirm\w*|savoir|faire|fait|pour|dans|telle|quelle|quel|formul\w*|adress\w*|transmis\w*|courrier|lettre|date|"
+                            r"renonc\w*|modifi\w*|prev[ou]\w*|nouve\w*|serai[st]|reconnaissant\w*|bien|vouloir|parvenir|tenant|tenir|compte|position|puiss\w*|examin\w*|etudi\w*|avant|afin|retour|sans|clause\w*|merci|remerci\w*)$")
+
+
+def simple_refus(phrase, connu=''):
+    """``connu`` : ce que le destinataire a déjà lu ou écrit ; refuser une clause de son propre projet ne lui apprend rien."""
+    from .fiabilite135 import _plat
+    sues = set(re.findall(r'[a-z]{4,}|\d+', _plat(connu)))
+    if set(re.findall(r'\d+', phrase)) - sues or not _NON.search(' '.join(re.sub(r"['’]", ' ', _plat(phrase)).split())):
+        return False
+    mots = re.findall(r"[^\W\d_]{4,}", phrase)
+    return all((n and m[0].isupper()) or _plat(m) in sues or _MOTS_DU_REFUS.match(_plat(m)) for n, m in enumerate(mots))      # un nom propre ne dit rien de plus
 
 
 def confiee(piece, consigne=''):

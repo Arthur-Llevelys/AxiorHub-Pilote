@@ -31156,5 +31156,11 @@
 "Gardé au cabinet, non lu par l’IA externe : %d note(s) interne(s), %d phrase(s) confidentielle(s). Pour une réponse qui en tient compte, choisissez une IA locale.": "In der Kanzlei geblieben, von der externen KI nicht gelesen: %d interne Notiz(en), %d vertrauliche(r) Satz/Sätze. Für eine Antwort, die sie berücksichtigt, wählen Sie eine lokale KI.",
 "Vos consignes et objectifs enregistrés pour ce dossier sont restés au cabinet : l’IA externe ne les a pas lus.": "Ihre für diese Akte gespeicherten Anweisungen und Ziele sind in der Kanzlei geblieben: Die externe KI hat sie nicht gelesen.",
 "note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée": "interne Notiz der Kanzlei: Ihr Bild wird nicht an einen externen Anbieter gesendet, auch nicht maskiert",
-"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Interne Notiz, die in der Kanzlei bleibt: Die externe KI liest sie nicht. Wählen Sie eine lokale KI, um daraus ein Blatt zu erstellen."
+"Note interne gardée au cabinet : l’IA externe ne la lit pas. Choisissez une IA locale pour en tirer une fiche.": "Interne Notiz, die in der Kanzlei bleibt: Die externe KI liest sie nicht. Wählen Sie eine lokale KI, um daraus ein Blatt zu erstellen.",
+"Votre demande contredit une consigne écrite de votre client": "Ihre Anfrage widerspricht einer schriftlichen Weisung Ihres Mandanten",
+"La consigne écrite du client est respectée tant que vous n’avez pas décidé de vous en écarter": "Die schriftliche Weisung des Mandanten wird befolgt, solange Sie nicht entschieden haben, davon abzuweichen",
+"un écrit du client donne une instruction, une limite ou un refus": "ein Schreiben des Mandanten enthält eine Weisung, eine Grenze oder eine Ablehnung",
+"la demande, exécutée telle quelle, ferait le contraire": "die Anfrage würde, unverändert ausgeführt, das Gegenteil bewirken",
+"aucun écrit plus récent du client ne la change": "kein neueres Schreiben des Mandanten ändert sie",
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "bewahren Sie die schriftliche Zustimmung des Mandanten, die seine Weisung ersetzt, in der Akte auf"
 }

@@ -222,7 +222,7 @@ def separer(desk, question, pieces):
     toutes = [*pieces, *siennes]
     liste = N.phrases(toutes, question)
     if not liste:
-        return {'visibles': pieces, 'classees': pieces, 'consignes': [], 'juge': None, 'lignes': []}
+        return {'visibles': pieces, 'classees': pieces, 'consignes': [], 'juge': None, 'lignes': [], 'originales': pieces}
     for x in liste:      # ce que l'avocat a confié dans sa demande ne s'ouvre jamais
         x['tue'] = x['tue'] or x['piece'].get('id') == 'consigne'
     juge = ia_locale(desk)
@@ -236,7 +236,7 @@ def separer(desk, question, pieces):
         lignes.append(tr(MESSAGES['gardees']) % (len(phrases), ' ; '.join('« %s »' % (x[:140] + ('…' if len(x) > 140 else '')) for x in phrases[:6]) + (' …' if len(phrases) > 6 else '')))
     if not reponse:
         lignes.append(tr(MESSAGES['sans_tri']))
-    return {'visibles': visibles, 'classees': classees, 'consignes': consignes, 'juge': juge if reponse else None, 'lignes': lignes}
+    return {'visibles': visibles, 'classees': classees, 'consignes': consignes, 'juge': juge if reponse else None, 'lignes': lignes, 'originales': pieces}
 
 
 def motif(code):

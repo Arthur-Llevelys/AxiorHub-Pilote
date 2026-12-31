@@ -10,6 +10,7 @@ import os
 import re
 from pathlib import Path
 
+from .client135 import DOUTE as DOUTE_CLIENT, TITRE as CLIENT
 from .fiabilite135 import _plat, normative
 
 NIVEAUX = ('critique', 'majeur', 'a_verifier', 'mineur')
@@ -122,7 +123,8 @@ def lus(reflexe, textes):
 def change(reflexe, textes):
     """Le texte lu n'est plus celui sur lequel le réflexe a été écrit : loi modifiée depuis, ou version plus ancienne applicable au dossier. Le réflexe ne conclut plus."""
     lu = re.search(r'LEGIARTI\d+', str((_lu(reflexe, textes) or {}).get('url') or ''))
-    return bool(lu and reflexe.get('version') and lu[0] != reflexe['version'])
+    relues = reflexe.get('version') or ()      # une seule version, ou toutes celles que l'avocat a relues
+    return bool(lu and relues and lu[0] not in ([relues] if isinstance(relues, str) else relues))
 
 
 # ------------------------------------------------------------------------------------------------ avant la rédaction
@@ -202,6 +204,25 @@ def qualifier(reponse, reflexes, textes, fondee, demande=''):
     return out
 
 
+def reserver(points, tout):
+    """Une réserve que l'avocat a posée en validant la fiche : le programme la rappelle dès que le dossier entre dans son cas. Quand le raisonnement repose sur elle (``porte``), le point ne conclut plus ; les autres branches restent."""
+    tout = norme(tout)
+    for p in points:
+        if p['etat'] not in ('reuni', 'incertain') or not p['reflexe']:
+            continue
+        vues = []
+        for x in p['reflexe'].get('reserves') or ():
+            if all(re.search(m, tout) for m in x['si']):
+                vues.append(x)
+                if x.get('seule'):
+                    break
+        if vues:
+            p['reserves'] = vues
+            if any(not x.get('porte') or re.search(x['porte'], norme(p['application'])) for x in vues):
+                p.update(etat='incertain', demande_contraire=False, reservee=True)
+    return points
+
+
 def tranche(points, motif):
     """Une règle réunie, lue et appliquée porte-t-elle déjà sur ce sujet ? Une alerte générale qui la contredit se tait alors."""
     return any(p['etat'] == 'reuni' and p['applique'] is not False and re.search(motif, norme(p['reflexe']['titre'] + ' ' + p['reflexe']['regle'])) for p in points)
@@ -212,14 +233,17 @@ def pour_rediger(points, question=''):
     lignes, maintenues = [], MAINTENUES.get()
     for p in points:
         r = p['reflexe']
+        lignes += ['- %s\n  %s %s' % (r['titre'], x['texte'], x.get('ecrire') or 'N’affirme rien sur ce point et ne choisis pas à la place de l’avocat ; si le document en dépend, laisse-le entre crochets.') for x in p.get('reserves') or ()]
+        if p.get('reservee'):
+            continue
         if p['id'] and p['id'] in maintenues:
             lignes.append('- %s\n  L’avocat connaît cette règle et maintient sa demande : suis la demande, sans affirmer que la règle ne s’applique pas.' % r['titre'])
         elif p['etat'] == 'reuni':
-            lignes.append('- %s\n  Règle : %s (%s).\n  Dans ce dossier : %s\n  À faire : %s%s' % (
-                r['titre'], r['regle'], ' ; '.join(_nom(a) for a in r['articles'][:2]), p['application'], r['conduite'],
+            lignes.append('- %s\n  Règle : %s%s.%s\n  À faire : %s%s' % (
+                r['titre'], r['regle'], ' (%s)' % ' ; '.join(_nom(a) for a in r['articles'][:2]) if r['articles'] else '', '\n  Dans ce dossier : %s' % p['application'] if p['application'] else '', r['conduite'],
                 ('\n  Pas encore établi, à ne pas affirmer : %s' % p['a_confirmer'] if p.get('a_confirmer') else '')
                 + ('\n  La demande se heurte à cette règle : écris le document conforme à la règle, pas à la demande.' if p['demande_contraire'] else '')))
-        elif p['etat'] == 'incertain' and r['niveau'] in ('critique', 'majeur'):
+        elif p['etat'] == 'incertain' and r['articles'] and r['niveau'] in ('critique', 'majeur'):
             lignes.append('- %s\n  Règle : %s (%s).\n  Une condition n’est pas établie : n’affirme pas qu’elle l’est. Si le document oblige à choisir (juridiction, délai, montant, demande), retiens le choix prudent que cette règle appelle, et laisse entre crochets seulement ce qui manque.' % (r['titre'], r['regle'], _nom(r['articles'][0])))
         elif p['etat'] == 'signale':      # le fait seul : la conduite que l'IA imagine n'a été lue dans aucun texte ; l'avocat la voit, le rédacteur non
             lignes.append('- %s' % p['application'])
@@ -284,6 +308,11 @@ def arbitrage(points):
              'proposition': ARBITRER, 'bloque': False}]
 
 
+def _chiffres(texte):
+    """{'90 jours'} : durées, sommes et taux dits en chiffres."""
+    return {re.sub(r'\s', '', a) + ' ' + u[:4] for a, u in re.findall(r'(\d+(?:[  ]\d{3})*(?:,\d+)?) ?(jours?|mois|ans?|annees?|euros?|€|%)', norme(texte))}
+
+
 def alertes(points, question=''):
     """[{'niveau', 'titre', 'passage', 'probleme', 'regle', 'source', 'proposition', 'bloque'}], les plus graves d'abord. Une règle appliquée sans heurt n'est pas une alerte."""
     maintenues, confirme, out = MAINTENUES.get(), bool(CONFIRME.search(norme(question))), []
@@ -295,8 +324,10 @@ def alertes(points, question=''):
         if p['etat'] == 'ecarte':
             continue
         source = ' ; '.join(_nom(a) for a in r['articles'][:2])
+        out += [{'niveau': 'a_verifier', 'a_qualifier': True, 'reserve': True, 'titre': r['titre'], 'passage': p['extrait'], 'probleme': x['texte'], 'regle': r['regle'], 'source': source, 'proposition': x['faire'], 'bloque': False} for x in p.get('reserves') or ()]
         if p['etat'] == 'incertain':
-            if r['niveau'] == 'critique':      # un doute sur le reste ne dérange pas l'avocat
+            chiffre = r['niveau'] == 'majeur' and _chiffres(question) & _chiffres(p['application'])      # « 90 jours » demandés, et la règle en parle : le projet a pu s'en écarter, l'avocat doit le savoir
+            if not p.get('reservee') and (chiffre or r['niveau'] == 'critique'):      # un doute sur le reste ne dérange pas l'avocat
                 out.append({'niveau': 'a_verifier', 'a_qualifier': True, 'titre': r['titre'], 'passage': p['extrait'], 'probleme': CHANGE if p.get('texte_change') else p['application'], 'regle': r['regle'], 'source': source, 'proposition': r['doute'], 'bloque': False})
             continue
         if not p['demande_contraire'] and (p['applique'] is True or r['niveau'] == 'mineur'):
@@ -309,7 +340,7 @@ def alertes(points, question=''):
     vus, uniques = set(), []
     for x in sorted(out, key=lambda x: (not x['bloque'], NIVEAUX.index(x['niveau']))):      # deux points tirés du même article et restés douteux : un seul suffit
         cle = x['source'].split(' ; ')[0] if x['niveau'] == 'a_verifier' else ''
-        if cle and cle in vus:
+        if cle and cle in vus and not x.get('reserve'):
             continue
         vus.add(cle or x['source'].split(' ; ')[0])
         uniques.append(x)
@@ -333,7 +364,7 @@ def ecartees(points, tr=lambda x: x):
 def lignes(liste, tr=lambda x: x):
     out = []
     for a in liste:
-        corps = [x for x in (tr(a['titre']) if a['titre'] == ARBITRAGE else a['titre'], tr(a['probleme']) if a['probleme'] == CHANGE else a['probleme'], a['source'] and a['source'][0].upper() + a['source'][1:], a['passage'] and tr('Passage : « %s »') % a['passage'],
-                             tr(SUIVIE) if a.get('suivie') else a['proposition'] and tr('À faire : %s') % (tr(ARBITRER) if a['proposition'] == ARBITRER else a['proposition']), a.get('a_confirmer') and tr('À confirmer : %s') % a['a_confirmer']) if x]
+        corps = [x for x in (tr(a['titre']) if a['titre'] in (ARBITRAGE, CLIENT) else a['titre'], tr(a['probleme']) if a['probleme'] == CHANGE else a['probleme'], a['source'] and a['source'][0].upper() + a['source'][1:], a['passage'] and tr('Passage : « %s »') % a['passage'],
+                             tr(SUIVIE) if a.get('suivie') else a['proposition'] and tr('À faire : %s') % (tr(a['proposition']) if a['proposition'] in (ARBITRER, DOUTE_CLIENT) else a['proposition']), a.get('a_confirmer') and tr('À confirmer : %s') % a['a_confirmer']) if x]
         out.append('%s — %s' % (tr(LIBELLES['maintenu' if a.get('maintenu') else 'a_qualifier' if a.get('a_qualifier') else a['niveau']]), ' '.join(x.rstrip('.') + '.' for x in corps)))
     return ([tr(SUSPENDU)] if any(a['bloque'] for a in liste) else []) + out
