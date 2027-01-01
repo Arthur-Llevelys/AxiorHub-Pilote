@@ -467,6 +467,7 @@ def _rechercher(desk, d, requete, matter):
     from .dav import DAV
     from .integration import _ModeleDiffere
     from .model import Model, routed_config
+    from .ia_travaux134 import pour
     from .workspace import chat
     # 5.6.118 (lot F3) : la requête est écrite par le modèle (un courriel ou une pièce a pu la lui dicter) : une recherche PUBLIQUE ne part que
     # si la personne a elle-même écrit « Recherche publique : <ce texte exact> » dans son message ; sinon le texte exact lui est montré.
@@ -482,7 +483,7 @@ def _rechercher(desk, d, requete, matter):
         humaine = ''
     result = chat(desk, {'matter': matter, 'question': requete, 'auteur': d['demandeur'], 'rapide': True, 'purpose': 'assistant',
                          'texte_du_modele': True, 'confirmation_humaine': humaine},
-                  DAV(desk.c['nextcloud']) if matter else None, _ModeleDiffere(Model, routed_config(desk.c, 'assistant')), None, return_result=True)
+                  DAV(desk.c['nextcloud']) if matter else None, _ModeleDiffere(Model, pour(desk, requete)), None, return_result=True)
     return str((result or {}).get('answer') or '').strip()
 
 
@@ -633,6 +634,9 @@ def job(desk, args):
         except Stop as ex:
             return _echouer(desk, d, row, str(ex).split(':')[0])
         reponse, actions, refusees = valider_sortie(brut, ctx, d['nature'])
+        from .fiabilite135 import interne   # 5.6.135 (LOI-4) : la réponse postée ne pose aucune règle sans texte lu
+        reponse = interne(desk, reponse, ctx, row['matter'] or '')
+        actions = [{**a, 'texte': interne(desk, a['texte'], ctx, row['matter'] or '')} if a['type'] in ('repondre', 'resumer') else a for a in actions]
         textes, faits, refus = executer(desk, d, row, ctx, actions)
         mid = _poster(desk, row['id'], 'ia', composer(reponse, textes, faits, refus, refusees))
         desk.db.execute('UPDATE pilote56102_actions SET message=? WHERE demande=?', (mid, did))
@@ -1104,6 +1108,8 @@ def resume_job(desk, args):
             return _resume_bloque(desk, tid, str(ex).split(':')[0])
         if not texte:
             return _resume_bloque(desk, tid, 'json_ia_invalide')
+        from .fiabilite135 import interne   # 5.6.135 (LOI-4) : le résumé rapporte la discussion, il n'ajoute pas de règle
+        texte = interne(desk, texte, ctx)
         dernier = nouveaux[-1][0]
         desk.db.execute("UPDATE pilote56102_resumes SET texte=?, jusqu_a=?, jusqu_a_auteur=?, maj_at=?, motif='', updated=? WHERE thread=?",
                         (texte[:RESUME_MAX], dernier['id'], dernier['author_name'], _now(), _now(), tid))

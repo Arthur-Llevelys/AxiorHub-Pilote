@@ -247,7 +247,9 @@ class Conversation(unittest.TestCase):
         result, recus = self.poser('Que prévoit l’article 1240 du Code civil ?', 'L’article 1240 du Code civil oblige à réparer (R1).', officielles=([source], []))
         self.assertIn('R1', [s['id'] for s in recus[0]['sources']])
         self.assertIn('elles priment', recus[0]['regle_sources_juridiques'])
-        self.assertFalse([x for x in result['limits'] if '1240' in x])
+        self.assertFalse([x for x in result['limits'] if '1240' in x and 'introuvable' in x or 'non contrôlée' in x])
+        self.assertIn('L’article 1240 du Code civil', result['answer'])
+        self.assertEqual('A_RELIRE_AVOCAT', result['verrou135']['etat'], '5.6.135 : texte lu, mais phrase que l’IA n’a pas pu comparer : à relire, jamais « vérifiée »')
         result, _ = self.poser('Que prévoit l’article 1240 du Code civil ?', officielles=([], ['Référence introuvable à la source officielle : article 1240.']))
         self.assertTrue([x for x in result['limits'] if 'introuvable à la source' in x])
 

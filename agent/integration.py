@@ -351,6 +351,14 @@ def answer_question(desk, args):
         from .ecriture134 import suivre as _suivre134   # 5.6.134 (J134-25) : texte affiché pendant que l'IA l'écrit, effacé à la fin
         _ecriture134 = _suivre134(desk.c['state_dir'], message_id)
         _ecriture134.__enter__()
+        if quick is None and not rapide5680.is_voice(purpose):   # 5.6.135 (IA-1) : une question de droit va à l'IA du droit ; à voix haute, l'IA de la discussion garde la parole, sous le même verrou
+            from .ia_travaux134 import pour as _pour135
+            route = _pour135(desk, row['content'], purpose, route)
+        from . import duree135 as _duree135   # 5.6.135 : temps restant estimé, pour cette IA
+        if quick:
+            _duree135.sans_mesure()
+        else:
+            _duree135.preciser('question|' + str(route.get('model') or ''))
         try:
             result = quick or chat(desk, {'matter': matter, 'key': key, 'question': row['content'], 'societe5688': controle,
                                  'attachment_id':args.get('attachment_id',''),
@@ -359,6 +367,11 @@ def answer_question(desk, args):
                                  'fil113': row['thread_id'], **({'sources134': _sources134} if _sources134 else {})},   # 5.6.113 (lot 1) : mémoire du modèle reliée à la discussion
                           DAV(desk.c['nextcloud']) if matter else None,
                           _ModeleDiffere(Model,route), box, return_result=True)
+            if not quick and matter and not key:   # 5.6.135 : IA externe sans dépense maximale fixée : dit une fois par jour, sur un travail qui y aurait eu droit
+                from .externe135 import conseil as _conseil135
+                _dit135 = _conseil135(desk, route, row['content'])
+                if _dit135:
+                    result = {**result, 'answer': str(result['answer']) + '\n\n' + _dit135}
         except Stop as error:
             if str(error) not in rapide5680.BUSY_CODES or _f56119.modele_impose():   # 5.6.119 (lot E3) : modèle forcé muet : aucune réponse de repli, la mission attend
                 raise

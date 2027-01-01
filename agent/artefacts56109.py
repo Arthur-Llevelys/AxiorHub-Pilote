@@ -828,10 +828,12 @@ def _modeles_html(desk, prefix, owner, role):
         import logging
         logging.getLogger(__name__).exception('modèles Word du cabinet')
         word = '<p class="l89-alerte" role="status">Modèles Word du cabinet illisibles pour l’instant.</p>'
-    return ('<section class="ax-card v109-panneau" aria-labelledby="v109-t-trames"><h2 id="v109-t-trames">Trames de livrables</h2>'
+    from .ecran_travaux135 import html as travaux135_html   # 5.6.135 : les travaux fréquents d'abord
+    return travaux135_html(desk, role) + ('<section class="ax-card v109-panneau" aria-labelledby="v109-t-trames"><h2 id="v109-t-trames">Trames de livrables</h2>'
             '<p class="ax-muted">Douze trames de structure, à valider par le cabinet (aucun texte de loi ni clause réputée conforme). Méthode par défaut : '
             'Assistant juridique.</p><ul class="v109-trames">%s</ul></section>%s'
-            '<p><a class="ax-btn ghost" href="%s">Modèle de courrier (bibliothèque existante)</a></p>') % (lignes, word, e(prefix + '/modeles-word', quote=True))
+            '<p><a class="ax-btn ghost" href="%s">Modèle de courrier (bibliothèque existante)</a></p>') % (lignes, word, e(prefix + '/modeles-word', quote=True)) + (
+        '<div id="ax-toast" role="status" aria-live="polite"></div><script defer src="%s/static/v500.js"></script>' % e(prefix, quote=True))
 
 
 def vues_html(desk, prefix, owner, role, args):

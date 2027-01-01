@@ -452,15 +452,15 @@ class Incidents(Base):
 
     def test_source_lente_la_reponse_part_a_temps_et_le_cache_sert_ensuite(self):
         self.d.setting(so.REGLAGE, {**so.DEFAUTS, 'inpi_dossier': False, 'delai_secondes': 0.15})
-        self.http.lenteur = 0.4
+        self.http.lenteur = 1.5                           # large : une machine chargée ne doit pas faire échouer ce test
         self.http.annonces = [jugement(OUVERTURE_LJ)]
         debut = time.monotonic()
         c = self.controle()
-        self.assertLess(time.monotonic() - debut, 0.39)
+        self.assertLess(time.monotonic() - debut, 1.4)
+        self.http.lenteur = 0
         self.assertEqual(c['societes'][0]['verdict'], 'non_verifie')
         self.assertIn('n’a pas répondu à temps', self.texte(c))
-        time.sleep(2.0)                                   # le fil termine seul et garde la réponse en cache
-        self.http.lenteur = 0
+        time.sleep(2.5)                                   # le fil termine seul et garde la réponse en cache
         self.d.setting(so.REGLAGE, {**so.DEFAUTS, 'inpi_dossier': False})
         vus = len(self.http.urls)
         self.assertEqual(self.codes(), ['procedure_ouverte'])

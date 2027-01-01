@@ -69,8 +69,10 @@ def date_warnings(text, today=None):
     for m in re.finditer(r'\b(' + '|'.join(WEEKDAYS) + r')\s+(\d{1,2})(?:er)?\s+(' + MONTH_RX + r')\b(?!\s+\d{4})', folded):
         wd, day, month = WEEKDAYS.index(m.group(1)), int(m.group(2)), MONTHS.index(m.group(3)) + 1
         hits = []
-        for year in (today.year, today.year + 1):
+        for year in (today.year - 1, today.year, today.year + 1):
             try:
+                if year < today.year and (today - date(year, month, day)).days > 60:   # 5.6.135 : « mercredi 30 décembre » dicté en janvier
+                    continue
                 if date(year, month, day).weekday() == wd:
                     hits.append(year)
             except ValueError:

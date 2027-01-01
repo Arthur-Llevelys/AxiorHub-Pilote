@@ -21,6 +21,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 from .common import Stop, clean_path, digest, fold, load_matters, matter_display, under
+from . import rideau135
 
 KINDS = {'auto': 'Laisser l’agent choisir', 'courrier': 'Courrier / lettre', 'courriel': 'Projet de courriel', 'conclusions': 'Conclusions',
          'assignation': 'Assignation / requête', 'mise_en_demeure': 'Mise en demeure', 'contrat': 'Contrat / acte', 'note': 'Note / consultation',
@@ -360,7 +361,8 @@ def _model(desk,matter_id=''):
     from .model import Model, routed_config
     try:
         cfg=routed_config(desk.c,'document_drafting');cfg['external_context']={'matter':matter_id}
-        return Model(cfg)
+        from .ia_travaux134 import modele   # 5.6.135 (IA-1) : actes et révisions
+        return modele(desk,'document_drafting',base=cfg)
     except Stop:
         cfg=routed_config(desk.c,'assistant');cfg['purpose']='document_drafting';cfg['external_context']={'matter':matter_id}
         return Model(cfg)
@@ -414,7 +416,26 @@ class _AppelsComptes:
         return getattr(self._model, name)
 
 
+INTERNES135 = frozenset(('note', 'compte_rendu'))
+
+
+@rideau135.demande
 def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, controle=None, avant_appel=None):
+    """5.6.135 (LOI-4) : ``_rediger``, avec les textes de la copie locale, puis le passage obligatoire du verrou commun sur le document fini."""
+    from . import fiabilite135 as F135
+    lois = F135.lois_du_dossier(desk, request, matter_id, place=15000, limite=4, modele=lambda: _model(desk, matter_id))
+    doc = _rediger(desk, request, kind, ctx, previous_text, matter_id, legal, controle, avant_appel, lois)
+    lus = [{'id': s['id'], 'titre': s['titre'], 'reference': s['reference'], 'texte': s['extrait'], 'url': s.get('url') or '', 'sur': s.get('statut') == 'verifiee'} for s in (legal or {}).get('sources') or []]
+    consigne = 'Rédige : %s. %s' % (KINDS.get(kind, kind), request)
+    doc = F135.document(desk, doc, consigne, F135.pieces_du_contexte(ctx) + ([{'titre': 'Document de départ', 'texte': previous_text}] if previous_text else []), lois + lus, matter_id, kind not in INTERNES135)
+    tues = rideau135.lignes()      # ce que l'IA externe n'a pas lu : dans les notes de contrôle, jamais dans le document
+    if tues:
+        relu = doc.get('verrou135') or {'word': True, 'lignes': []}
+        doc['verrou135'] = {**relu, 'lignes': tues + list(relu['lignes'])}
+    return doc
+
+
+def _rediger(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, controle=None, avant_appel=None, lois=()):
     """Rédaction d'un document (moteur unique : demande de document, bibliothèque « Rédiger par l'IA », parcours « acte » des missions).
     5.6.118 (lot O) : ``avant_appel`` (facultatif) est appelé avant chaque appel au modèle (budget et mandat d'une mission complexe)."""
     task = ('Réécris intégralement le document ci-dessous selon la demande de modification, en conservant ce qui n’est pas visé.'
@@ -424,6 +445,9 @@ def draft(desk, request, kind, ctx, previous_text='', matter_id='', legal=None, 
     if legal:   # 5.6.49 : textes et décisions trouvés par les connecteurs juridiques avant la rédaction
         from .juridique5649 import for_model
         payload.update(for_model(legal))
+    if lois:
+        from .fiabilite135 import CONSIGNE_ECRIT, pour_ia
+        payload.update(textes_de_loi=pour_ia(lois), regle_textes_de_loi=CONSIGNE_ECRIT)
     if controle:   # 5.6.88 : situation des sociétés citées : à prendre en compte, sans la reproduire dans le document
         from .societe5688 import pour_modele
         payload.update(pour_modele(controle, 'tiers'))
@@ -765,6 +789,13 @@ def run(desk, args, dav=None):
         raise Stop('redaction_document_impossible') from None
     from .pause5629 import checkpoint
     checkpoint(desk)
+    relu135 = doc.get('verrou135') or {'word': True, 'lignes': []}
+    notes.extend(relu135['lignes'])
+    if not relu135['word']:   # 5.6.135 (LOI-4) : un écrit destiné à un tiers ne sort pas en Word tant qu'une règle y manque ; le texte sûr reste lisible dans la fiche
+        from .fiabilite135 import motif_arret
+        motif135 = motif_arret(relu135)
+        _set(desk, rid, 'echec', result={'error': motif135, 'notes': notes, 'to_complete': doc['a_completer'], 'texte_produit': pilote5613.plain_text(doc)[:60000]})
+        raise Stop(motif135)
     couverture = None
     try:   # 5.6.40 (B05), 5.6.42 (audit 5.6.41, F06) : couverture structurelle des sections attendues de la trame
         from .bibliotheque5639 import coverage_report
@@ -787,7 +818,7 @@ def run(desk, args, dav=None):
     if couverture:
         doc['couverture_trame'] = couverture
     text = pilote5613.plain_text(doc)
-    unsourced = juridique5649.unsourced_references(text, legal)   # 5.6.49 : référence citée sans source consultée
+    unsourced = [r for r in relu135.get('references', []) if r not in text] + juridique5649.unsourced_references(text, legal)   # 5.6.49 : référence citée sans source consultée
     if unsourced:
         doc['a_completer'] = list(doc.get('a_completer') or []) + ['Référence à vérifier (absente des sources juridiques consultées) : ' + r
                                                                    for r in unsourced]

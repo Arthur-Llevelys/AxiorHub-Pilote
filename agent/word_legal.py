@@ -18,6 +18,7 @@ import xml.etree.ElementTree as ET
 
 from . import confirmations56111 as garde
 from .common import Stop, clean_path, digest, under, xml_office
+from .ia_travaux134 import config as _config135
 from .documents import extract
 from .model import Model, WORD_REVISION_PLAN, routed_config, validate
 from .document_projects import _blank_docx, _dav, _inventory, _pdf, _resolve_matter
@@ -373,8 +374,12 @@ def prepare_word_project(desk,args,dav=None,model=None):
       'rules':{'new_files_only':True,'tracked_and_clean_versions':True,'exact_unique_anchors':True}}
     from .learning392 import learning_context
     prompt['apprentissage_metier']=learning_context(desk,matter['id'],'word_revision')
-    writer=model or Model(routed_config(desk.c,'document_drafting'));plan=writer.ask('word_revision_plan',prompt)
+    writer=model or Model(_config135(desk,'document_drafting'));plan=writer.ask('word_revision_plan',prompt)
     control=validate_plan(plan,catalog['paragraphs'],catalog['available_styles'],valid)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : la révision n'ajoute pas de règle que personne n'a lue
+    droit135,_=F135.separer(packet)
+    refus135=[r for r in (F135.proposition(desk,base_text,e['text'],F135.est_contrat(PurePosixPath(selected['path']).stem.replace('_',' ')),droit135,matter['id']) for e in plan['edits'] if e['operation']!='delete') if r]
+    if refus135:raise Stop('source_juridique_non_verifiee')
     day=datetime.now(timezone.utc).date().isoformat();subfolder=str(desk.c.get('word_legal',{}).get(
       'destination_subfolder','20_Actes_et_conclusions/90_AxiorHub_Brouillons')).strip('/')
     destination=clean_path(matter['path']+'/'+subfolder)

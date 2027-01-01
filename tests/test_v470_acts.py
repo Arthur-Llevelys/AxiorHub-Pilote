@@ -74,6 +74,12 @@ class Mentions(Base):
             templates470.save_customization(self.desk, 'inconnu', {})
 
 
+def lu(numero):
+    titre = 'Article %s, Code civil' % numero
+    return {'id': 'V1', 'titre': titre, 'reference': titre, 'sur': True, 'url': '', 'version': 'en vigueur depuis le 2016-10-01',
+            'texte': 'Le débiteur est condamné, s’il y a lieu, au paiement. Les contrats légalement formés tiennent lieu de loi à ceux qui les ont faits.'}
+
+
 class StrategicActs(Base):
     class Model:
         text_body = ''
@@ -114,7 +120,11 @@ class StrategicActs(Base):
         body = ("Destinataire : société BETA. Objet : mise en demeure. En vertu de la facture n° 3 et de l'article 1231-1 du Code civil, "
                 "vous devez 12 000 euros. Je vous mets en demeure de payer dans un délai de 8 jours. À défaut, je saisirai le tribunal. "
                 "Lettre recommandée avec accusé de réception. Tous droits réservés. Maître Dupont, avocat.")
-        result = self.draft('mise_en_demeure', body)
+        with self.assertRaisesRegex(Stop, 'source_juridique_non_verifiee'):       # 5.6.135 : sans texte lu, l'acte n'est pas créé
+            self.draft('mise_en_demeure', body)
+        self.assertEqual(strategic.act_projects(self.desk, 'DOS-001'), [])
+        with patch('agent.fiabilite135.lire_manquantes', return_value=[lu('1231-1')]):      # texte lu, mais absent du corpus de contrôle : à vérifier, comme avant
+            result = self.draft('mise_en_demeure', body)
         self.assertEqual(result['statut'], 'propose')
         self.assertTrue(result['references_a_verifier'])
         project = strategic.act_projects(self.desk, 'DOS-001')[0]
@@ -133,7 +143,7 @@ class StrategicActs(Base):
         body = ("Destinataire : société BETA. Objet : mise en demeure. En vertu de l'article 1103 du Code civil et de la facture, "
                 "vous devez 12 000 euros. Je vous mets en demeure de payer dans un délai de 8 jours. À défaut, je saisirai le tribunal. "
                 "Lettre recommandée avec accusé de réception. Tous droits réservés. Maître Dupont, avocat.")
-        with patch('agent.verify470.sources470.Sources', Fake):
+        with patch('agent.verify470.sources470.Sources', Fake), patch('agent.fiabilite135.lire_manquantes', return_value=[lu('1103')]):
             result = self.draft('mise_en_demeure', body)
         self.assertFalse(result['references_a_verifier'])
         project = strategic.act_projects(self.desk, 'DOS-001')[0]

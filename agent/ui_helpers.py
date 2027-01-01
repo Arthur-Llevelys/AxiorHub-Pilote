@@ -224,13 +224,17 @@ def icone_html(prefix=''):
 def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=''):
     from .dictee56110 import active_contexte as _poste56110
     poste56110=_poste56110()   # 5.6.110 (lot D) : dictée sur ce poste active : drapeau audio vrai même si la passerelle n'est pas activée
-    audio_enabled=bool(audio_enabled) or poste56110
+    from .tinyasr135 import langue_contexte as _tiny135,tete as _tete135
+    whisper135=bool(audio_enabled) or poste56110
+    audio_enabled=whisper135 or bool(_tiny135())   # 5.6.135 : TinyASR, fourni avec le logiciel, ouvre tous les micros
     head='<meta name="axiorhub-prefix" content="'+escape(prefix,quote=True)+'"><meta name="axiorhub-csrf" content="'+escape(csrf,quote=True)+'"><meta name="axiorhub-audio" content="'+('enabled' if audio_enabled else 'disabled')+'">'
     from .i18n5631 import current as _lang5634
     from .ecrans5632 import signature as _ecrans5634
     if _lang5634() not in ('fr',''):head+='<meta name="axiorhub-ecrans" content="'+escape(_ecrans5634(_lang5634()),quote=True)+'">'
     if poste56110:   # 5.6.110 (lot D) : conversion en WAV 16 kHz mono de l'audio dicté, chargée avant tout autre script
         head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56110-dictee.js"></script>'
+    head+=_tete135(prefix,whisper135)   # 5.6.135 : moteur de dictée choisi ; après la conversion WAV de Whisper, qu'il laisse agir
+    if selected_matter:head+='<meta name="axiorhub-dictee-dossier" content="'+escape(str(selected_matter),quote=True)+'">'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5680.js"></script>'   # 5.6.80 : très court, le premier exécuté : boutons de l'assistant actifs aussitôt
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5682.js"></script>'   # 5.6.82 : état des listes, lecteurs (palette Ctrl+K : v420.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v5681.js"></script>'   # 5.6.81 : liste des modèles des fournisseurs
@@ -257,6 +261,7 @@ def enhance(html,prefix,csrf,audio_enabled,matters=None,path='',selected_matter=
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-mission.js"></script>'   # 5.6.118 (lot I) : accord de mission et échanges réellement effectués dans la carte (avant v567.js : la première carte l’affiche déjà)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56118-moteur.js"></script>'   # 5.6.118 (lot L) : « Refuser » de 3 s avant l'envoi d'une instruction du volet (avant v567.js)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56119-forcages.js"></script>'   # 5.6.119 (lot E1) : roue crantée (panneau, pastille, rappel) ; avant v567.js (window.AX119F lu à l'envoi)
+    head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56135-maintien.js"></script><script defer src="'+escape(prefix,quote=True)+'/static/v56135-duree.js"></script>'   # 5.6.135 : temps restant estimé (avant v567.js : la première carte l’affiche déjà)
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v567.js"></script><script defer src="'+escape(prefix,quote=True)+'/static/v56134-ecriture.js"></script>'
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56134-volet.js"></script>'   # 5.6.134 : loupes, document à côté, IA et outils employés
     head+='<script defer src="'+escape(prefix,quote=True)+'/static/v56134-equipe.js"></script>'   # 5.6.134 (lot EQ) : « Confier à mon équipe » et tableau « Mon équipe »

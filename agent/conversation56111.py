@@ -269,6 +269,8 @@ def suivi(desk, acteur, mid, tid='', prefix=''):
             etat = H._etat_message(row, dict(job) if job else None)
             demande = {'message_id': row['id'], 'job_id': row.get('job_id'), 'etat': etat, 'etat_libelle': H.ETATS[etat],
                        'actif': etat in H.ETATS_ACTIFS, 'arretable': bool(job and job['status'] in ('pending', 'running', 'suspended'))}
+            from .duree135 import du_fil, du_travail      # 5.6.135 : temps restant estimé, de la question puis du travail de fond qu'elle a lancé
+            demande['duree'] = (du_travail(desk, job['id'], job['status']) if job else None) or du_fil(desk, tid)
     return {'dossier': mid, 'demande': demande, 'missions': missions(desk, a, mid, prefix), 'pause': _pause(desk, mid)}
 
 
@@ -682,7 +684,7 @@ def onglet_html(desk, auth, prefix, m, args):
             '<p class="ax-muted"><a href="%s">Toutes mes discussions (renommer, épingler, partager, supprimer)</a></p></div>'
             '<div class="c111-zone" data-c111-zone-contenu="missions" hidden>%s</div></div>'
             '<div class="c111-bas conversation-dossier__composeur">%s'
-            '<div class="c111-suivi"><p data-c111-suivi role="status" class="ax-muted">Aucune demande en cours.</p>'
+            '<div class="c111-suivi"><p data-c111-suivi role="status" class="ax-muted">Aucune demande en cours.</p><p data-c111-duree hidden></p>'
             '<button type="button" class="ax-btn ghost" data-c111-arreter hidden>Arrêter</button>%s</div>'
             '<form class="c111-composeur" data-c111-form novalidate><label class="sr-only" for="c111-saisie">Votre instruction</label>'
             '<textarea id="c111-saisie" name="question" rows="3" maxlength="12000" data-no-dictation '

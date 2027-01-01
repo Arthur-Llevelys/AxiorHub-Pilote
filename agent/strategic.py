@@ -8,6 +8,7 @@ import json
 import re
 
 from .common import Stop, digest, load_matters
+from .ia_travaux134 import config as _config135
 from .index import DocumentIndex
 from .model import (Model, STRATEGY_ANALYSIS, EVIDENCE_MATRIX, ACT_PROJECT, routed_config,
                     validate)
@@ -125,12 +126,16 @@ def _check_strategy(result, valid):
 def analyze_strategy(desk,args):
     ensure_schema(desk);mid=args.get('matter','');objective=_text(args.get('objective'),3000)
     m,sources=case_sources(desk,mid,objective);valid={x['id'] for x in sources}
+    from . import fiabilite135 as F135
+    lois135=F135.lois_du_dossier(desk,objective,mid,limite=5)
     payload={'dossier':{'id':mid,'nom':m.get('client_name','')},
-      'objectif_avocat':objective,'sources':sources,
+      'objectif_avocat':objective,'sources':sources,'textes_de_loi':F135.pour_ia(lois135),
       'regles':{'analyse_interne':True,'decision_humaine_requise':True,
         'recherche_juridique_externe_absente':True}}
-    result=Model(routed_config(desk.c,'legal_analysis')).ask('strategy_analysis',payload)
+    result=Model(_config135(desk,'legal_analysis')).ask('strategy_analysis',payload)
     validate(result,STRATEGY_ANALYSIS);_check_strategy(result,valid)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : analyse interne, une règle sans texte lu devient un point ouvert
+    F135.structure(desk,result,objective,sources,lois135,mid)
     version=desk.db.execute('SELECT COALESCE(MAX(version),0)+1 FROM strategy_analyses WHERE matter=?',(mid,)).fetchone()[0]
     stamp=desk.now();sid=digest(mid+'|strategy|'+str(version)+'|'+stamp)
     desk.db.execute('INSERT INTO strategy_analyses VALUES(?,?,?,?,?,?,?,?,?,?)',
@@ -159,11 +164,13 @@ def build_matrix(desk,args):
         objective=old[0] if old else 'Cartographier les faits, prétentions, défenses et pièces du dossier.'
     objective=_text(objective,3000);m,sources=case_sources(desk,mid,objective)
     valid={x['id'] for x in sources}
-    result=Model(routed_config(desk.c,'legal_analysis')).ask('evidence_matrix',{
+    result=Model(_config135(desk,'legal_analysis')).ask('evidence_matrix',{
       'dossier':{'id':mid,'nom':m.get('client_name','')},'objectif_avocat':objective,
       'sources':sources,'regles':{'une_ligne_une_proposition':True,
       'absence_de_piece_ne_prouve_pas_absence_du_fait':True}})
     validate(result,EVIDENCE_MATRIX);_check_matrix(result,valid)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4)
+    F135.structure(desk,result,objective,sources,matter=mid)
     version=desk.db.execute('SELECT COALESCE(MAX(version),0)+1 FROM matrix_runs WHERE matter=?',(mid,)).fetchone()[0]
     stamp=desk.now();run=digest(mid+'|matrix|'+str(version)+'|'+stamp)
     desk.db.execute('INSERT INTO matrix_runs VALUES(?,?,?,?,?,?,?)',(run,mid,version,objective,
@@ -213,7 +220,9 @@ def draft_act(desk,args):
     if act_type not in ACT_TYPES:raise Stop('type_acte_invalide')
     instruction=_text(args.get('instruction'),3000);m,sources=case_sources(desk,mid,instruction,36)
     valid={x['id'] for x in sources}
-    result=Model(routed_config(desk.c,'document_drafting')).ask('act_project',{
+    from . import fiabilite135 as F135
+    lois135=F135.lois_du_dossier(desk,ACT_TYPES[act_type]+' '+instruction,mid,limite=5)
+    result=Model(_config135(desk,'document_drafting')).ask('act_project',{'textes_de_loi':F135.pour_ia(lois135),
       'dossier':{'id':mid,'nom':m.get('client_name','')},'type_acte':act_type,
       'libelle_type':ACT_TYPES[act_type],'instruction_avocat':instruction,'sources':sources,
       'regles':{'projet_interne':True,'aucun_depot_ni_envoi':True,'validation_avocat_requise':True}})
@@ -224,6 +233,8 @@ def draft_act(desk,args):
     for section in result['sections']:_validate_ids(section['source_ids'],valid,bool(section['body'].strip()))
     for request in result['requests']:_validate_ids(request['source_ids'],valid,True)
     for exhibit in result['exhibits_referenced']:_validate_ids(exhibit['source_ids'],valid,True)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : un acte n'est pas créé avec une règle que personne n'a lue
+    F135.structure(desk,result,'Rédige : %s. %s'%(ACT_TYPES[act_type],instruction),sources,lois135,mid,externe=True,exiger=True)
     content=_render_act(result)
     from .control470 import quality,banner
     from .templates470 import kind_for_document

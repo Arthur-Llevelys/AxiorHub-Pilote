@@ -179,6 +179,7 @@ JOBS |= {'banc_note56126'}   # 5.6.126 (lot BQ) : banc noté avec le modèle loc
 JOBS |= {'revue56117_remplir'}   # 5.6.117 (lot B, B3) : remplissage de la revue des documents par le modèle configuré (droits de la personne relus, jamais d'envoi)
 JOBS |= {'legi56126_telecharger'}   # 5.6.126 (lot BK) : copie locale des codes (données ouvertes LEGI), lancée par l'administrateur
 USER_JOBS |= {'legi56126_telecharger'}
+JOBS |= {'sens135_codes'}   # 5.6.135 : empreintes des articles des codes, calculées sur ce poste
 JOBS |= {'jurisprudence56128_telecharger'}   # 5.6.128 (P5) : décisions et conventions collectives hors ligne (DILA), lancées par l'administrateur
 USER_JOBS |= {'jurisprudence56128_telecharger'}
 JOBS |= {'essai_connecteur134'}   # 5.6.134 (J134-09) : l'IA choisie sait-elle se servir de cette source ? (aucune donnée de client)
@@ -1303,6 +1304,9 @@ class Desk:
         if kind=='legi56126_telecharger':   # 5.6.126 (lot BK)
             from .legi56126 import job as _legi
             return _legi(self,args)
+        if kind=='sens135_codes':   # 5.6.135 : empreintes des articles, pour la recherche par le sens
+            from .sens135 import job as _sens135
+            return _sens135(self,args)
         if kind=='jurisprudence56128_telecharger':   # 5.6.128 (P5)
             from .jurisprudence56128 import job as _jurisprudence
             return _jurisprudence(self,args)
@@ -1885,7 +1889,8 @@ class Desk:
                 from .queue567 import producer_lock
                 from .competences5632 import for_job   # 5.6.32 (R16) : compétences retenues pour CE travail seulement
                 from .forcages56119 import au_travail as _forcages56119   # 5.6.119 (lot E3) : choix forcés de la mission (modèle, compétences via args['skills'], connecteurs), avant for_job
-                with _forcages56119(self,row,_args), producer_lock(self.c,row['kind'],_args), for_job(self,row,_args):
+                from .duree135 import cle_travail,compter   # 5.6.135 : temps restant estimé, d'après les durées observées ici ; l'attente du verrou n'en fait pas partie
+                with _forcages56119(self,row,_args), producer_lock(self.c,row['kind'],_args), for_job(self,row,_args), compter(self.c['state_dir'],row['id'],cle_travail(self,row,_args)):
                     note_holder(self.c['state_dir'],'Travail n° %s (%s)'%(row['id'],row['kind']))
                     from .decision56109 import au_travail as _decision56109;_decision56109(self,row,_args)   # 5.6.109 (lot K, F07) : décision locale (désactivée par défaut ; observation : tracée, parcours inchangé)
                     result=self.perform(row['kind'],with_consignes(self,json.loads(row['args'])))
@@ -2314,6 +2319,13 @@ def worker(c,worker_id='1'):
                             from .maj5661 import auto_tick as _maj_auto, check as _maj_check
                             _maj_check(desk)
                             _maj_auto(desk)   # mode « automatique la nuit », si l'administrateur l'a choisi
+                        except Exception:   # noqa: BLE001 — jamais bloquant pour la file
+                            pass
+                        try:   # 5.6.135 (LOI-1) : codes officiels, une vérification par semaine une fois installés
+                            from .ecran_codes135 import tick as _codes135
+                            _codes135(desk)
+                            from .sens135 import tick as _sens135   # empreintes des articles : seulement ce qui manque, la file libre
+                            _sens135(desk)
                         except Exception:   # noqa: BLE001 — jamais bloquant pour la file
                             pass
                         try:   # 5.6.134 (lot AZ) : conduite des dossiers (événements reçus, étapes à préparer)

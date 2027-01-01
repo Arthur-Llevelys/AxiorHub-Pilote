@@ -91,6 +91,8 @@ class Reconnaissance(unittest.TestCase):
     def test_ce_qui_n_est_pas_reconnu(self):
         for question, documents in (('Quelles sont les dates dans ce jugement ?', 1),           # une question n'est pas une action
                                     ('Inscris les dates dans l’agenda', 0),                     # aucun document joint ni nommé
+                                    ('Écris un courriel à M. Exemple pour lui expliquer simplement son jugement : ce qu’il doit payer, quand, et s’il peut faire appel', 0),      # 5.6.135 : une lettre
+                                    ('Rédige une lettre à mon confrère sur le jugement ci-joint', 1),
                                     ('Résume ce jugement ci-joint', 1),                         # ni agenda ni information
                                     ('Prépare un devis d’analyse de CGV à 800 € HT pour DURAND', 1), ('', 3)):
             self.assertIsNone(X.procedure_demandee(question, documents), question)

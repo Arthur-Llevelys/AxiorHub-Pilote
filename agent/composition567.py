@@ -73,6 +73,9 @@ def compact_sources(desk,sources,question,model,limit):
     """Rassembler les sources indispensables sans tronquer ou supprimer un document sélectionné."""
     from .context import payload_size
     from .long_context363 import _ask
+    from .rideau135 import garde as _garde135   # 5.6.135 : une note interne n'est ni transmise ni fondue dans une synthèse faite par une IA externe
+    cfg=getattr(model,'cfg',None) or {'provider_type':'ollama'}
+    notes=[s for s in sources if s.get('kind')=='piece_jointe_locale' and _garde135(cfg,s)];sources=[s for s in sources if s not in notes]
     mandatory=[s for s in sources if s.get('kind')=='piece_jointe_locale']
     optional=[s for s in sources if s.get('kind')!='piece_jointe_locale']
     desk.db.execute('''CREATE TABLE IF NOT EXISTS composition_cache_v567(
@@ -95,4 +98,4 @@ def compact_sources(desk,sources,question,model,limit):
                            'source_paths':list(dict.fromkeys(path for x in group for path in x.get('source_paths',[x.get('path','')])) )})
         if len(merged)>=len(mandatory):raise Stop('synthese_sources_non_convergente')
         mandatory=merged
-    return mandatory+optional
+    return mandatory+notes+optional

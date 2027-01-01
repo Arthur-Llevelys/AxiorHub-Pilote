@@ -825,7 +825,14 @@ def executer(desk, args, model=None):
             resume += ' Le document a changé depuis la relecture : chaque correction sera relue au moment de l’appliquer.'
         if ecartees:
             resume += ' %d objection(s) de l’IA écartée(s) : extrait non retrouvé à l’identique ou réponse incomplète.' % ecartees
+        from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : une correction qui apporte une règle sans texte lu n'est pas proposée
         for o in nouvelles:
+            bloc = next((str(b['text']) for b in blocs if b['block_id'] == (o.get('ancre') or {}).get('bloc')), '')
+            motif = F135.proposition(desk, bloc, o.get('proposition') or '', matter=r['matter']) if o.get('proposition') else ''
+            if motif:
+                o['proposition'] = ''
+                o['a_relire'] = ' '.join(x for x in (o.get('a_relire', ''), 'Correction non proposée : %s.' % motif) if x)
+            F135.structure(desk, o, 'Objections internes sur un écrit', [{'titre': 'Écrit relu', 'texte': bloc}], matter=r['matter'], champs=('objection', 'raisonnement'), rapporte=True)
             o['droits_hv'] = codes
         toutes = sorted(existantes + nouvelles, key=lambda o: RANG[o['gravite']])
         desk.db.execute("UPDATE ra56122_relectures SET objections=?, ia_etat='pret', ia_resume=?, updated=? WHERE id=?",

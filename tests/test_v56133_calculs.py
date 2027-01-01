@@ -79,5 +79,20 @@ class Calculs(unittest.TestCase):
         self.assertEqual(C.decaler(C.en_date('2025-03-17'), 1, 'jours_ouvrables', 'avant'), C.en_date('2025-03-15'))
 
 
+class OperationLueEnEntier(unittest.TestCase):
+    """5.6.135 (W06) : le programme changeait un résultat juste quand il ne lisait que la fin d'une opération, ou un résultat intermédiaire."""
+
+    def test_un_resultat_juste_n_est_jamais_change(self):
+        from agent.calculs133 import egalites_fausses, refaire
+        for t in ('8,25 × 1/4 × 2 100 euros = 8,25 × 525 euros = 4 331,25 euros', 'Soit 8,25 années × 1/4 × 2 100 euros = 4 331,25 euros.', '50 × 2 jours = 100 jours × 3 euros = 300 euros'):
+            self.assertEqual(refaire(t, ''), (t, []), t)
+            self.assertEqual(egalites_fausses(t), [], t)
+
+    def test_un_resultat_faux_est_toujours_refait(self):
+        from agent.calculs133 import refaire
+        for t in ('- 2 000 + 300 = 2 400 euros', 'Au 3 mai 2026\n- 2 000 + 300 = 2 400 euros', 'Au prix 2 000 + 300 = 2 400 euros', '(2 000 + 300 = 2 400 euros)', 'Point 2 : 2 000 + 300 = 2 400 euros'):
+            self.assertEqual(refaire(t, '')[1], [('2 400', '2 300')], t)
+
+
 if __name__ == '__main__':
     unittest.main()

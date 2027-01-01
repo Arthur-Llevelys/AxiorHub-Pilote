@@ -1,0 +1,4636 @@
+{
+ "REC-01": {
+  "oui": [
+   [
+    "Relancez M. Dupuis pour le solde du chantier",
+    "Notre cliente, une entreprise de menuiserie, a posé des fenêtres dans leur maison ; la facture de mars 2024 reste due."
+   ],
+   [
+    "Peut-on encore récupérer cet argent ?",
+    "Le garagiste a réparé la voiture d'un couple en 2023, ils n'ont jamais payé."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvrer la facture de 4 000 euros",
+    "La SARL Alpha a livré des palettes à la SAS Bêta pour son entrepôt."
+   ],
+   [
+    "Faire rembourser un prêt",
+    "Mon client a prêté 3 000 euros à son frère par virement."
+   ]
+  ]
+ },
+ "REC-02": {
+  "oui": [
+   [
+    "Nos factures de 2021 sont-elles prescrites ?",
+    "Factures adressées par notre cliente, société de nettoyage, à la SAS Orion."
+   ],
+   [
+    "Est-il trop tard pour réclamer ?",
+    "Le restaurant n'a jamais payé son fournisseur de vin, les livraisons datent de 2020."
+   ]
+  ],
+  "non": [
+   [
+    "Relire ce contrat de travail",
+    "La salariée est embauchée le 3 mai avec une période d'essai."
+   ],
+   [
+    "Relancer le locataire",
+    "Le locataire de l'appartement n'a pas payé le loyer de juin."
+   ]
+  ]
+ },
+ "REC-04": {
+  "oui": [
+   [
+    "Faites une mise en demeure pour interrompre la prescription",
+    "Facture du 14 février 2022."
+   ],
+   [
+    "Est-ce trop tard ?",
+    "Nous avons relancé trois fois par courriel depuis 2021 sans jamais aller au tribunal."
+   ],
+   [
+    "La créance est-elle prescrite ?",
+    "Ordonnance d'injonction de payer jamais signifiée ; mise en demeure envoyée en 2022."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une mise en demeure",
+    "La facture est échue depuis quinze jours."
+   ],
+   [
+    "Calculer la prescription",
+    "Le tribunal a été saisi le 4 mars et le débiteur a signé une reconnaissance de dette."
+   ]
+  ]
+ },
+ "REC-05": {
+  "oui": [
+   [
+    "Réclamer la totalité du prêt",
+    "L'emprunteur a cessé de payer deux mensualités sur trente-six."
+   ],
+   [
+    "Mettre en demeure le client",
+    "Le prix devait être réglé en plusieurs fois, le dernier versement est prévu en septembre 2027."
+   ]
+  ],
+  "non": [
+   [
+    "Réclamer la facture",
+    "Facture payable à réception, livraison faite le 2 mars, aucun règlement."
+   ],
+   [
+    "Rédiger des statuts",
+    "Le capital est libéré en totalité à la constitution."
+   ]
+  ]
+ },
+ "REC-06": {
+  "oui": [
+   [
+    "Mettre en demeure de payer 8 400 euros",
+    "Facture de 8 400 euros. Le client a versé 2 000 euros en janvier."
+   ],
+   [
+    "Préparer le décompte de la créance",
+    "Un avoir de 350 euros a été émis après le retour de deux cartons."
+   ]
+  ],
+  "non": [
+   [
+    "Mettre en demeure de payer",
+    "Facture de 5 000 euros, aucun règlement à ce jour."
+   ],
+   [
+    "Rédiger une promesse de vente",
+    "Un acompte est prévu à la signature chez le notaire."
+   ]
+  ]
+ },
+ "REC-07": {
+  "oui": [
+   [
+    "Mise en demeure avec les 40 euros de frais de recouvrement",
+    "Le client a fait refaire sa salle de bain et n'a pas payé le plombier."
+   ],
+   [
+    "Ajoutez les pénalités de retard habituelles",
+    "Facture adressée à un couple pour le traiteur de leur fête."
+   ]
+  ],
+  "non": [
+   [
+    "Mise en demeure avec les 40 euros par facture",
+    "La SAS Delta a commandé des machines à notre cliente, la SARL Gamma."
+   ],
+   [
+    "Rédiger la lettre de relance",
+    "Le retraité n'a pas payé la réparation de sa chaudière."
+   ]
+  ]
+ },
+ "REC-08": {
+  "oui": [
+   [
+    "Préparer l'assignation en paiement",
+    "Trois factures de la société Vega restent impayées depuis l'échéance du 31 mars."
+   ],
+   [
+    "Relancer ce client",
+    "Le restaurant tarde à payer les légumes : factures de juin et juillet."
+   ]
+  ],
+  "non": [
+   [
+    "Réclamer le loyer",
+    "Le locataire de l'appartement n'a pas versé son loyer."
+   ],
+   [
+    "Rédiger la lettre de licenciement",
+    "La salariée est absente depuis le 3 mai."
+   ]
+  ]
+ },
+ "REC-09": {
+  "oui": [
+   [
+    "Demander le paiement avec intérêts au taux légal depuis la facture",
+    "Prêt de 6 000 euros entre deux amis, sans écrit sur le taux."
+   ],
+   [
+    "Conclure sur la capitalisation",
+    "La dette court depuis trois ans, le jugement devra fixer la condamnation."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une clause sur les conflits d'intérêts",
+    "Le dirigeant signe la convention au nom des deux sociétés."
+   ],
+   [
+    "Demander des dommages et intérêts",
+    "Le voisin a abattu la haie."
+   ]
+  ]
+ },
+ "REC-10": {
+  "oui": [
+   [
+    "Requête en injonction de payer pour la facture",
+    "Par courriel du 3 avril, le client signale des malfaçons et retient le solde."
+   ],
+   [
+    "Relancer la cliente",
+    "Elle refuse de payer car la machine est tombée en panne le lendemain de la livraison."
+   ]
+  ],
+  "non": [
+   [
+    "Relancer la cliente",
+    "Elle demande un délai jusqu'à fin juin pour régler la facture."
+   ],
+   [
+    "Contester un licenciement",
+    "Le salarié a été licencié pour faute grave."
+   ]
+  ]
+ },
+ "REC-11": {
+  "oui": [
+   [
+    "Rédiger l'engagement du gérant",
+    "Le dirigeant se porte garant sur ses biens personnels du prêt de la société."
+   ],
+   [
+    "Assigner la caution",
+    "Par acte du 4 mai 2023, Mme Leroy s'est portée caution solidaire de la SARL."
+   ]
+  ],
+  "non": [
+   [
+    "Relire le contrat de vente",
+    "Le vendeur livre le matériel sous huit jours."
+   ],
+   [
+    "Restituer le dépôt",
+    "Le bailleur retient la caution locative de 900 euros après l'état des lieux."
+   ]
+  ]
+ },
+ "REC-13": {
+  "oui": [
+   [
+    "Demander la condamnation solidaire des deux acheteurs",
+    "Le bon de commande est signé par deux amis, sans autre précision."
+   ],
+   [
+    "Réclamer le remboursement à l'un d'eux",
+    "Ils ont emprunté l'argent tous les deux, un seul est solvable."
+   ]
+  ],
+  "non": [
+   [
+    "Réclamer la facture",
+    "La société Alpha n'a pas réglé la livraison du 6 mai."
+   ],
+   [
+    "Rédiger un pacte d'associés",
+    "Les associés conviennent d'une clause de préemption."
+   ]
+  ]
+ },
+ "REC-14": {
+  "oui": [
+   [
+    "Réclamer l'indemnité de résiliation",
+    "Les conditions générales prévoient une indemnité de résiliation égale à tous les loyers restant à courir."
+   ],
+   [
+    "Défendre notre client",
+    "On lui demande 15 % du solde en plus du principal, au titre de l'article 9 des conditions de vente."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une plainte",
+    "Le code pénal réprime l'escroquerie."
+   ],
+   [
+    "Réclamer la facture",
+    "Facture de 2 000 euros payable à trente jours, sans autre stipulation."
+   ]
+  ]
+ },
+ "REC-15": {
+  "oui": [
+   [
+    "Peut-on récupérer les machines ?",
+    "Les machines vendues en avril ne sont payées qu'à moitié."
+   ],
+   [
+    "Rédiger la clause",
+    "Le vendeur veut rester propriétaire jusqu'au paiement complet du véhicule vendu."
+   ]
+  ],
+  "non": [
+   [
+    "Réclamer la facture de conseil",
+    "La prestation intellectuelle a été rendue le 5 mai."
+   ],
+   [
+    "Relire le bail",
+    "Le locataire occupe les bureaux depuis 2019."
+   ]
+  ]
+ },
+ "REC-16": {
+  "oui": [
+   [
+    "Préparer une requête en injonction de payer au tribunal de Lyon",
+    "Le client demeure à Nantes ; clause attribuant compétence aux tribunaux de Lyon."
+   ],
+   [
+    "Quelle suite donner ?",
+    "Nous avons reçu l'ordonnance portant injonction de payer datée du 12 octobre 2026."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner en paiement",
+    "Le contrat est contesté et le montant du préjudice reste à évaluer."
+   ],
+   [
+    "Demander une injonction de communiquer",
+    "L'adversaire refuse de produire ses comptes."
+   ]
+  ]
+ },
+ "REC-17": {
+  "oui": [
+   [
+    "Rédiger une lettre au créancier pour contester l'injonction de payer",
+    "Le commissaire de justice a remis l'acte à son épouse le 7 novembre."
+   ],
+   [
+    "Que faire ?",
+    "Notre client a reçu une ordonnance portant injonction de payer et dit ne rien devoir."
+   ]
+  ],
+  "non": [
+   [
+    "Former opposition au jugement",
+    "Le jugement a été rendu par défaut contre notre client."
+   ],
+   [
+    "Contester une contrainte",
+    "La caisse a signifié une contrainte à l'artisan."
+   ]
+  ]
+ },
+ "PRO-01": {
+  "oui": [
+   [
+    "Assigner Mme Garnier devant le tribunal de commerce",
+    "Elle a commandé une cuisine à notre cliente, la société Cuisines du Sud."
+   ],
+   [
+    "Préparer l'acte pour le tribunal des activités économiques",
+    "Le débiteur est un médecin installé en ville, qui n'a pas payé ses fauteuils."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner la SAS Delta devant le tribunal de commerce",
+    "Livraison de palettes à la SAS Delta, facture impayée."
+   ],
+   [
+    "Assigner M. Garnier devant le tribunal judiciaire",
+    "Il a commandé une cuisine à notre cliente."
+   ]
+  ]
+ },
+ "PRO-02": {
+  "oui": [
+   [
+    "Assigner devant le tribunal judiciaire de Lille",
+    "La SARL Alpha réclame à la SAS Bêta le prix de trois machines."
+   ],
+   [
+    "Quel tribunal saisir ?",
+    "Un grossiste contre un autre commerçant, pour des caisses de fruits jamais payées."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner devant le tribunal judiciaire",
+    "Le voisin a construit un mur sur le terrain de notre cliente."
+   ],
+   [
+    "Assigner devant le tribunal de commerce",
+    "La SARL Alpha réclame à la SAS Bêta le prix de trois machines."
+   ]
+  ]
+ },
+ "PRO-04": {
+  "oui": [
+   [
+    "Assigner devant le tribunal judiciaire pour récupérer l'ordinateur",
+    "Notre cliente, employeur, réclame à son ancienne employée du matériel non rendu."
+   ],
+   [
+    "Quel tribunal saisir ?",
+    "Le salarié réclame ses heures supplémentaires."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner devant le tribunal judiciaire",
+    "Le locataire n'a pas rendu les clés du logement."
+   ],
+   [
+    "Rédiger l'assignation",
+    "La société sous-traitante n'a pas livré le logiciel commandé."
+   ]
+  ]
+ },
+ "PRO-05": {
+  "oui": [
+   [
+    "Assigner le locataire devant le tribunal de commerce",
+    "La SARL exploite une boutique, trois loyers impayés."
+   ],
+   [
+    "Faire expulser le restaurant",
+    "Le bailleur, une SCI, a délivré un commandement resté sans effet ; locaux à Reims, siège du locataire à Paris."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner le locataire",
+    "Bail d'habitation d'un appartement de deux pièces."
+   ],
+   [
+    "Assigner la SAS devant le tribunal de commerce",
+    "Vente de marchandises impayée entre deux sociétés."
+   ]
+  ]
+ },
+ "PRO-07": {
+  "oui": [
+   [
+    "Assigner devant le tribunal judiciaire de Lyon",
+    "Le client habite Bordeaux et le chantier était à Bordeaux ; notre cliente est à Lyon."
+   ],
+   [
+    "Relire ces conditions générales",
+    "Article 14 : les tribunaux de Paris sont seuls compétents, y compris pour les ventes aux particuliers."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la mise en demeure",
+    "Facture impayée du 4 mars, client établi à Bordeaux."
+   ],
+   [
+    "Relire la clause de confidentialité",
+    "Les informations transmises restent secrètes pendant cinq ans."
+   ]
+  ]
+ },
+ "PRO-09": {
+  "oui": [
+   [
+    "Le client peut-il y aller sans avocat ?",
+    "Assignation devant le tribunal de commerce pour 18 000 euros."
+   ],
+   [
+    "Préparez l'assignation",
+    "Bail commercial, loyers impayés de 6 000 euros, tribunal judiciaire."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la lettre au confrère",
+    "Pièces à communiquer avant vendredi."
+   ],
+   [
+    "Relire le contrat de maintenance",
+    "Le prestataire intervient sous quatre heures."
+   ]
+  ]
+ },
+ "PRO-10": {
+  "oui": [
+   [
+    "Assigner M. Blanc devant le tribunal judiciaire",
+    "Il doit 3 200 euros à notre cliente ; une mise en demeure est restée sans réponse."
+   ],
+   [
+    "Saisir le juge",
+    "Le voisin refuse de couper ses arbres qui dépassent."
+   ],
+   [
+    "Prépare la requête au juge aux affaires familiales pour la résidence des enfants",
+    "La mère demande 230 euros par mois et par enfant."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner la société devant le tribunal",
+    "La facture impayée est de 48 000 euros."
+   ],
+   [
+    "Mettre en demeure de payer 3 200 euros",
+    "Facture de janvier, aucune suite."
+   ]
+  ]
+ },
+ "PRO-11": {
+  "oui": [
+   [
+    "Rédiger l'assignation contre la société Orion",
+    "Factures impayées ; statuts et extrait d'immatriculation joints."
+   ],
+   [
+    "Vérifiez cet acte introductif",
+    "Document signifié le 6 mai, sans indication de l'heure d'audience."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une requête au conseil de prud'hommes",
+    "Le salarié conteste son licenciement."
+   ],
+   [
+    "Rédiger une mise en demeure",
+    "Facture impayée du 12 février."
+   ]
+  ]
+ },
+ "PRO-12": {
+  "oui": [
+   [
+    "Quand faut-il placer l'assignation ?",
+    "Audience d'orientation fixée au 14 mai devant le tribunal judiciaire."
+   ],
+   [
+    "Préparer la suite du dossier",
+    "L'assignation a été signifiée le 2 mars pour l'audience du 20 mars au tribunal de commerce."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger des conclusions",
+    "L'affaire est renvoyée pour dépôt des écritures en défense."
+   ],
+   [
+    "Préparer la requête aux prud'hommes",
+    "La salariée a été licenciée en mars."
+   ]
+  ]
+ },
+ "PRO-13": {
+  "oui": [
+   [
+    "Peut-on encore faire appel ?",
+    "L'ordonnance de référé a été signifiée à notre client le 3 octobre."
+   ],
+   [
+    "Notre client a perdu, que faire ?",
+    "Le jugement le condamne à payer 22 000 euros ; il veut le contester, recours possible ?"
+   ]
+  ],
+  "non": [
+   [
+    "Relire l'appel d'offres",
+    "Le marché est attribué au candidat le mieux classé."
+   ],
+   [
+    "Rédiger la mise en demeure",
+    "La facture est impayée depuis juin."
+   ]
+  ]
+ },
+ "PRO-14": {
+  "oui": [
+   [
+    "Quand devons-nous conclure ?",
+    "Déclaration d'appel du 12 septembre, nous représentons l'intimée."
+   ],
+   [
+    "Établir le calendrier",
+    "L'avis de fixation à bref délai a été reçu le 4 novembre, notre cliente est appelante."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger des conclusions en défense",
+    "L'affaire est pendante devant le tribunal judiciaire en première instance."
+   ],
+   [
+    "Répondre à l'appel d'offres",
+    "Le dossier doit être déposé avant le 3 mars."
+   ]
+  ]
+ },
+ "PRO-15": {
+  "oui": [
+   [
+    "Rédiger les conclusions d'appel",
+    "Nous demandons 12 000 euros de dommages et intérêts et la réformation du jugement."
+   ],
+   [
+    "Relire ce projet avant dépôt",
+    "PAR CES MOTIFS : dire que la demande est fondée."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une mise en demeure",
+    "Le client doit 900 euros."
+   ],
+   [
+    "Faire la synthèse du contrat",
+    "Le contrat a été conclu pour trois ans."
+   ]
+  ]
+ },
+ "PRO-16": {
+  "oui": [
+   [
+    "Ajouter une demande de 10 000 euros pour préjudice moral",
+    "Conclusions d'appel n° 1 déposées en mars ; cette demande n'y figurait pas."
+   ],
+   [
+    "Préparer nos premières conclusions",
+    "Notre cliente est intimée et veut réclamer des sommes qu'elle avait oubliées devant le tribunal."
+   ]
+  ],
+  "non": [
+   [
+    "Compléter l'assignation",
+    "Le tribunal judiciaire est saisi, première audience en avril."
+   ],
+   [
+    "Calculer le délai",
+    "L'appel a été formé le 2 mai."
+   ]
+  ]
+ },
+ "PRO-17": {
+  "oui": [
+   [
+    "Conclure au fond et subsidiairement sur l'incompétence du tribunal",
+    "Notre client est assigné à Paris alors qu'il habite Rennes."
+   ],
+   [
+    "Préparer notre défense",
+    "La société qui nous assigne n'est pas la propriétaire : défaut de qualité à agir."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une mise en demeure",
+    "Le client reconnaît devoir la facture."
+   ],
+   [
+    "Préparer nos conclusions en demande",
+    "Nous demandons la réparation du préjudice causé par le retard."
+   ]
+  ]
+ },
+ "PRO-18": {
+  "oui": [
+   [
+    "Assigner en référé pour obtenir le paiement et des dommages et intérêts",
+    "Le client conteste la qualité des travaux par lettre du 3 mai."
+   ],
+   [
+    "Il faut agir en urgence",
+    "Le voisin démolit le mur de notre cliente depuis ce matin."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner au fond",
+    "La créance est contestée, une expertise a été faite."
+   ],
+   [
+    "Relire le contrat de travail",
+    "Le salarié est cadre au forfait."
+   ]
+  ]
+ },
+ "PRO-19": {
+  "oui": [
+   [
+    "Faire appel et dire au client de ne rien payer en attendant",
+    "Le tribunal de commerce l'a condamné par jugement du 5 septembre."
+   ],
+   [
+    "Conclure en défense",
+    "L'adversaire demande 80 000 euros ; il faut éviter que le jugement soit exécuté tout de suite."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger le contrat de prêt",
+    "Le prêteur remet les fonds à la signature."
+   ],
+   [
+    "Relancer le client",
+    "La facture n'est pas payée depuis mars."
+   ]
+  ]
+ },
+ "PRO-20": {
+  "oui": [
+   [
+    "Rédiger les conclusions en défense",
+    "Le demandeur réclame 9 000 euros."
+   ],
+   [
+    "Peut-on récupérer ce que le client a dépensé ?",
+    "Il a réglé 2 400 euros de frais d'avocat pour ce procès."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un contrat de location de matériel",
+    "Le locataire assure le matériel."
+   ],
+   [
+    "Faire la chronologie du dossier",
+    "Les échanges vont de mars à juin."
+   ]
+  ]
+ },
+ "PRO-22": {
+  "oui": [
+   [
+    "Envoyer cette nouvelle attestation au tribunal",
+    "L'ordonnance de clôture a été rendue le 6 juin, plaidoiries le 20."
+   ],
+   [
+    "Répondre au confrère",
+    "Il nous reproche de citer un constat dans nos conclusions sans l'avoir joint aux pièces."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la facture",
+    "Livraison de trois cartons le 6 mai."
+   ],
+   [
+    "Relire la clause",
+    "Le vendeur fournit la notice en français."
+   ]
+  ]
+ },
+ "PRO-23": {
+  "oui": [
+   [
+    "Reprendre la procédure",
+    "L'affaire a été radiée du rôle en octobre 2024, aucune écriture depuis."
+   ],
+   [
+    "Où en est ce dossier ?",
+    "Le procès dort : rien n'a été fait depuis les conclusions adverses de janvier 2025."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger les conclusions",
+    "L'assignation date du mois dernier."
+   ],
+   [
+    "Radier la société",
+    "Le gérant veut fermer l'entreprise et la faire disparaître du registre."
+   ]
+  ]
+ },
+ "PRO-24": {
+  "oui": [
+   [
+    "Assigner la société Martin Déco",
+    "L'extrait du registre indique qu'elle est radiée depuis le 4 février après clôture de la liquidation."
+   ],
+   [
+    "Poursuivre le paiement",
+    "Notre débiteur est mort en juin, le jugement n'était pas encore rendu."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner la société Martin Déco",
+    "Extrait à jour, société immatriculée et en activité."
+   ],
+   [
+    "Rédiger le procès-verbal de dissolution",
+    "Les associés veulent fermer la société d'un commun accord."
+   ]
+  ]
+ },
+ "COL-01": {
+  "oui": [
+   [
+    "Assigner la société Orion en paiement",
+    "L'annonce au BODACC indique un redressement judiciaire ouvert le 4 septembre ; factures de mai."
+   ],
+   [
+    "Se faire payer au plus vite par une saisie",
+    "Notre client a appris que l'entreprise avait déposé le bilan et qu'un mandataire judiciaire était nommé."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner la société Orion en paiement",
+    "Factures de mai, société en activité, aucune annonce."
+   ],
+   [
+    "Rédiger la clause de résiliation",
+    "Le contrat est conclu pour trois ans entre deux sociétés."
+   ]
+  ]
+ },
+ "COL-02": {
+  "oui": [
+   [
+    "Que faire pour notre facture de 12 000 euros ?",
+    "Le client est en redressement judiciaire depuis le 3 novembre."
+   ],
+   [
+    "Écrire au débiteur",
+    "Un liquidateur judiciaire a été nommé ; il nous doit encore deux livraisons."
+   ]
+  ],
+  "non": [
+   [
+    "Que faire pour notre facture de 12 000 euros ?",
+    "Le client demande un échéancier, il est à jour de ses déclarations fiscales."
+   ],
+   [
+    "Liquider le régime matrimonial",
+    "Les époux divorcent et possèdent une maison."
+   ]
+  ]
+ },
+ "COL-03": {
+  "oui": [
+   [
+    "Peut-on encore déclarer ?",
+    "Le redressement judiciaire de notre débiteur a été publié il y a quatre mois ; le délai est passé."
+   ],
+   [
+    "Notre cliente a oublié",
+    "Elle n'a pas déclaré sa créance, le liquidateur judiciaire refuse de l'inscrire."
+   ]
+  ],
+  "non": [
+   [
+    "Déclarer la créance",
+    "Redressement judiciaire publié la semaine dernière."
+   ],
+   [
+    "Répondre à l'assureur",
+    "Il soutient que la déclaration de sinistre est tardive."
+   ]
+  ]
+ },
+ "COL-04": {
+  "oui": [
+   [
+    "Récupérer nos machines",
+    "La société est en liquidation judiciaire ; les machines louées sont dans son atelier."
+   ],
+   [
+    "Déclarer la créance de notre cliente",
+    "Redressement judiciaire du 2 octobre. Les marchandises livrées n'ont pas été payées, clause de réserve de propriété."
+   ]
+  ],
+  "non": [
+   [
+    "Récupérer nos machines",
+    "Le locataire n'a pas payé deux mois de loyer, la société est en activité."
+   ],
+   [
+    "Déclarer la créance de notre cliente",
+    "Redressement judiciaire du 2 octobre. Honoraires de conseil impayés."
+   ]
+  ]
+ },
+ "COL-05": {
+  "oui": [
+   [
+    "Rédiger un échéancier pour le fournisseur",
+    "Notre cliente est en redressement judiciaire depuis le 5 mai ; les factures datent de mars."
+   ],
+   [
+    "Écrire que nous réglerons l'ancienne facture pour qu'il continue à livrer",
+    "Période d'observation ouverte en juin, livraison d'avril impayée."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un échéancier pour le fournisseur",
+    "Notre cliente traverse une baisse d'activité, factures de mars."
+   ],
+   [
+    "Faire une note sur la procédure",
+    "Le mandataire judiciaire a déposé son rapport, l'audience est en mai."
+   ]
+  ]
+ },
+ "COL-06": {
+  "oui": [
+   [
+    "Résilier le contrat de maintenance",
+    "Le client vient d'être placé en redressement judiciaire et doit deux mensualités."
+   ],
+   [
+    "Peut-on arrêter de livrer ?",
+    "Un mandataire judiciaire a été désigné chez notre acheteur, qui nous doit les livraisons de l'été."
+   ]
+  ],
+  "non": [
+   [
+    "Résilier le contrat de maintenance",
+    "Le client ne paie plus depuis deux mois, malgré une mise en demeure."
+   ],
+   [
+    "Déclarer notre facture",
+    "Le client est en redressement judiciaire, facture unique du 3 mars déjà exécutée."
+   ]
+  ]
+ },
+ "COL-07": {
+  "oui": [
+   [
+    "Rembourser le compte courant de l'associé",
+    "La société est déjà en cessation des paiements."
+   ],
+   [
+    "Répondre au liquidateur",
+    "Il demande la restitution du virement reçu trois semaines avant le jugement d'ouverture ; paiement d'une facture ancienne."
+   ]
+  ],
+  "non": [
+   [
+    "Rembourser le compte courant de l'associé",
+    "La société est bénéficiaire, trésorerie de 200 000 euros."
+   ],
+   [
+    "Réclamer la facture",
+    "La facture a été envoyée juste avant les vacances, aucun désaccord."
+   ]
+  ]
+ },
+ "COL-08": {
+  "oui": [
+   [
+    "Assigner le gérant qui s'est porté caution",
+    "La société emprunteuse est en redressement judiciaire depuis mars."
+   ],
+   [
+    "Notre cliente est poursuivie sur ses biens personnels",
+    "Elle avait garanti le prêt de sa société, aujourd'hui en période d'observation."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner la caution",
+    "La société emprunteuse est en activité mais ne paie plus."
+   ],
+   [
+    "Déclarer la créance",
+    "Le fournisseur est en redressement judiciaire, facture de mai."
+   ]
+  ]
+ },
+ "COL-09": {
+  "oui": [
+   [
+    "Rédiger les lettres de licenciement économique",
+    "La société est en redressement judiciaire, le chiffre d'affaires a chuté."
+   ],
+   [
+    "Défendre ce salarié",
+    "Son employeur a été mis en liquidation judiciaire et ses salaires impayés datent de juillet."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la lettre de licenciement économique",
+    "La société ferme un magasin, sa situation reste saine."
+   ],
+   [
+    "Déclarer notre facture",
+    "Le client est en redressement judiciaire, livraison de mai."
+   ]
+  ]
+ },
+ "COL-10": {
+  "oui": [
+   [
+    "Conseiller le gérant",
+    "La société ne peut plus payer ses fournisseurs ni les charges sociales depuis deux mois."
+   ],
+   [
+    "Négocier avec les créanciers",
+    "Notre client, artisan, est en cessation des paiements depuis le 10 septembre."
+   ]
+  ],
+  "non": [
+   [
+    "Conseiller le gérant",
+    "La société veut distribuer un dividende, trésorerie confortable."
+   ],
+   [
+    "Réclamer la pension",
+    "Le père dit que ses revenus ont baissé."
+   ]
+  ]
+ },
+ "COL-11": {
+  "oui": [
+   [
+    "Assigner en liquidation judiciaire et en paiement de 30 000 euros",
+    "Le débiteur n'a pas exécuté le jugement, factures impayées."
+   ],
+   [
+    "Faire mettre la société en redressement",
+    "Elle ne paie plus notre cliente depuis un an malgré un jugement."
+   ]
+  ],
+  "non": [
+   [
+    "Assigner en paiement",
+    "La société doit trois factures à notre cliente."
+   ],
+   [
+    "Conseiller l'associé sur la liquidation amiable",
+    "Les associés veulent fermer la société, sans dettes."
+   ]
+  ]
+ },
+ "COL-12": {
+  "oui": [
+   [
+    "Contester la saisie-attribution",
+    "Elle a été dénoncée à notre client le 12 novembre."
+   ],
+   [
+    "Notre cliente n'a plus accès à son argent",
+    "La banque a bloqué son compte à la demande d'un commissaire de justice."
+   ]
+  ],
+  "non": [
+   [
+    "Obtenir le paiement",
+    "Aucune mesure n'a encore été prise contre le débiteur."
+   ],
+   [
+    "Contester la facture de la banque",
+    "Le client conteste des frais de découvert."
+   ]
+  ]
+ },
+ "COL-13": {
+  "oui": [
+   [
+    "Demander au tribunal un échéancier sur trente-six mois",
+    "Notre client reconnaît devoir 9 000 euros."
+   ],
+   [
+    "Notre cliente veut plus de temps pour payer",
+    "Le jugement la condamne et un commandement lui a été délivré."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un prêt remboursable en vingt-quatre mois",
+    "Les parties conviennent du taux."
+   ],
+   [
+    "Demander un délai pour conclure",
+    "Le confrère n'a pas communiqué ses pièces à l'audience."
+   ]
+  ]
+ },
+ "COL-14": {
+  "oui": [
+   [
+    "Faire une saisie sur le compte du client",
+    "Facture de 7 000 euros restée impayée malgré deux relances."
+   ],
+   [
+    "Envoyer l'huissier récupérer l'argent",
+    "Le débiteur a signé une reconnaissance de dette et vend ses biens."
+   ],
+   [
+    "Peut-on saisir son compte ?",
+    "Notre client n'a qu'une facture et une mise en demeure."
+   ]
+  ],
+  "non": [
+   [
+    "Saisir le tribunal judiciaire",
+    "Facture de 7 000 euros restée impayée."
+   ],
+   [
+    "Rédiger une clause de saisine du médiateur",
+    "Les parties conviennent d'une médiation préalable."
+   ],
+   [
+    "Quel tribunal saisir ?",
+    "Facture impayée de 9 000 euros entre deux sociétés."
+   ]
+  ]
+ },
+ "COL-16": {
+  "oui": [
+   [
+    "Saisir la maison du plombier",
+    "Notre client a vendu des fournitures à cet artisan, qui ne paie pas."
+   ],
+   [
+    "Protéger notre client",
+    "Il travaille à son compte et ses fournisseurs menacent ses biens personnels."
+   ]
+  ],
+  "non": [
+   [
+    "Saisir le compte de la SARL",
+    "La société a été condamnée à payer 10 000 euros."
+   ],
+   [
+    "Assurer la maison",
+    "Le propriétaire demande un devis multirisque habitation."
+   ]
+  ]
+ },
+ "CON-01": {
+  "oui": [
+   [
+    "L'association peut-elle sortir de son contrat de photocopieur ?",
+    "Contrat de location signé par le président de l'association sportive, reconduit chaque année."
+   ],
+   [
+    "Relis ces conditions générales pour notre cliente",
+    "Bon de commande au nom du syndicat des copropriétaires de la résidence, entretien de l'ascenseur."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat de distribution",
+    "La SAS Alpha vend ses produits à la SARL Beta, grossiste."
+   ],
+   [
+    "Rédige un bail pour un appartement",
+    "Le locataire est étudiant, le bailleur une personne physique."
+   ]
+  ]
+ },
+ "CON-02": {
+  "oui": [
+   [
+    "La société conteste être engagée par ce contrat",
+    "Contrat de maintenance signé par la responsable du magasin, tampon de la société."
+   ],
+   [
+    "Peut-on leur réclamer le prix ?",
+    "Devis de 18 000 euros accepté par le fils du dirigeant ; la direction dit n'avoir jamais donné son accord."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat",
+    "Contrat signé par le président de la SAS, extrait K bis joint."
+   ],
+   [
+    "Rédige le contrat de travail du directeur",
+    "Embauche d'un directeur commercial au 1er mars."
+   ]
+  ]
+ },
+ "CON-03": {
+  "oui": [
+   [
+    "Fais la mise en demeure avec les pénalités de nos CGV",
+    "Devis signé sans mention des conditions, facture impayée de 4 200 euros."
+   ],
+   [
+    "Peut-on appliquer cette clause ?",
+    "La clause figure en petits caractères au dos de la facture, le client dit ne l'avoir jamais vue."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un pacte d'associés",
+    "Trois associés, capital de 30 000 euros."
+   ],
+   [
+    "Relis ce bail",
+    "Bail signé et paraphé à chaque page, sans annexe."
+   ]
+  ]
+ },
+ "CON-04": {
+  "oui": [
+   [
+    "Notre client veut arrêter ce contrat tout de suite",
+    "Contrat de maintenance conclu pour 5 ans le 1er février 2025, sans clause de sortie."
+   ],
+   [
+    "Rédige l'accord de concession",
+    "Le licencié s'engage tant que la société existera, sans limitation de durée."
+   ]
+  ],
+  "non": [
+   [
+    "Assigne le client en paiement",
+    "Trois factures impayées de travaux de peinture, chantier fini."
+   ],
+   [
+    "Prépare le courrier de réclamation",
+    "Le meuble livré est rayé, le client demande un remboursement."
+   ]
+  ]
+ },
+ "CON-05": {
+  "oui": [
+   [
+    "Le client refuse de payer, que répondre ?",
+    "Intervention de deux jours sur le serveur, aucun devis signé, facture de 3 600 euros."
+   ],
+   [
+    "Doit-elle payer ?",
+    "Le plombier n'avait pas annoncé son tarif et réclame 1 900 euros pour la réparation."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvre cette facture",
+    "Devis accepté et signé pour 5 000 euros, travaux réceptionnés."
+   ],
+   [
+    "Relis la promesse de vente du véhicule",
+    "Le prix de vente est de 12 000 euros."
+   ]
+  ]
+ },
+ "CON-06": {
+  "oui": [
+   [
+    "Cette clause est-elle valable ?",
+    "Contrat d'adhésion : seul le fournisseur peut modifier le tarif ; notre cliente, restauratrice, n'a rien pu changer."
+   ],
+   [
+    "Trouve comment attaquer ce contrat",
+    "C'était à prendre ou à laisser : la centrale peut tout arrêter du jour au lendemain, nous non. Le contrat dure trois ans."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un contrat de prestation équilibré",
+    "Deux sociétés de conseil collaborent sur un projet."
+   ],
+   [
+    "Relance le client",
+    "Facture impayée depuis mars, commande livrée."
+   ]
+  ]
+ },
+ "CON-07": {
+  "oui": [
+   [
+    "Relis le contrat d'hébergement de données",
+    "Le prestataire ne saurait être tenu responsable d'une perte de données, quelle qu'en soit la cause."
+   ],
+   [
+    "Que peut-on leur demander ?",
+    "Colis perdu ; ils disent que leur indemnité est plafonnée au prix du transport, 12 euros."
+   ]
+  ],
+  "non": [
+   [
+    "Relis le contrat de maintenance",
+    "Intervention sous 4 heures, paiement mensuel."
+   ],
+   [
+    "Rédige la mise en demeure de payer",
+    "Loyers impayés de janvier à mars."
+   ]
+  ]
+ },
+ "CON-08": {
+  "oui": [
+   [
+    "Écris-leur que le contrat est résilié immédiatement",
+    "Le prestataire n'a rien livré depuis trois mois malgré nos appels."
+   ],
+   [
+    "Notre client veut arrêter le contrat avec son fournisseur",
+    "Livraisons en retard à chaque commande, clause 12 : clause résolutoire en cas de manquement."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un avenant",
+    "Les parties prolongent le contrat d'un an, d'un commun accord."
+   ],
+   [
+    "Prépare la lettre de résiliation à l'échéance",
+    "Contrat reconductible chaque année, préavis de deux mois ; tout s'est bien passé."
+   ]
+  ]
+ },
+ "CON-09": {
+  "oui": [
+   [
+    "Notre client peut-il arrêter de livrer au prix convenu ?",
+    "Contrat de fourniture signé en 2024 ; le prix de l'acier a doublé et il travaille à perte."
+   ],
+   [
+    "Prépare une lettre au fournisseur pour revoir le contrat",
+    "Depuis l'été, le coût de l'électricité a explosé, l'engagement court jusqu'en 2028."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la hausse de loyer",
+    "Bail d'habitation, révision annuelle selon l'indice."
+   ],
+   [
+    "Le client ne paie plus",
+    "Il dit avoir des difficultés de trésorerie."
+   ]
+  ]
+ },
+ "CON-10": {
+  "oui": [
+   [
+    "Peut-on encore agir contre le vendeur ?",
+    "Voiture achetée d'occasion en 2023, moteur cassé, expertise de janvier 2025."
+   ],
+   [
+    "Ils ont acheté la maison, que faire ?",
+    "Infiltrations dans la cave découvertes après l'emménagement, le vendeur n'en avait pas parlé."
+   ]
+  ],
+  "non": [
+   [
+    "Le peintre a mal travaillé",
+    "Contrat de travaux de peinture, traces sur les murs."
+   ],
+   [
+    "Recouvre le prix de vente",
+    "Machine vendue et livrée, l'acheteur est satisfait mais ne paie pas."
+   ]
+  ]
+ },
+ "CON-11": {
+  "oui": [
+   [
+    "Rédige les conditions de paiement de notre grossiste",
+    "Il souhaite accorder 90 jours fin de mois à ses revendeurs."
+   ],
+   [
+    "Relis ce contrat de sous-traitance informatique",
+    "Article 7 : factures payables à soixante-quinze jours, soit 75 jours nets après validation interne."
+   ],
+   [
+    "Quand notre cliente doit-elle être payée ?",
+    "Vente de palettes entre deux sociétés. Le bon de commande ne dit rien : aucun délai de paiement convenu."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un bail d'habitation",
+    "Loyer payable le premier de chaque mois."
+   ],
+   [
+    "Relis la clause de confidentialité",
+    "Durée de cinq ans après la fin du contrat."
+   ]
+  ]
+ },
+ "CON-12": {
+  "oui": [
+   [
+    "Notre cliente veut changer de fournisseur le mois prochain",
+    "Ils travaillent ensemble depuis douze ans, sans contrat écrit, commandes chaque semaine."
+   ],
+   [
+    "Que peut-on réclamer ?",
+    "Le distributeur ne passe plus aucune commande du jour au lendemain, relation d'affaires suivie depuis 2011."
+   ],
+   [
+    "Que peut-on réclamer ?",
+    "Le client met fin à une relation commerciale suivie depuis quinze ans avec un préavis écrit de trois mois."
+   ],
+   [
+    "Analyse la situation de notre cliente, fournisseur",
+    "Pendant la négociation du contrat annuel, l'enseigne a réduit ses commandes de 70 % ; relation commerciale depuis dix ans."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un contrat de fourniture",
+    "Premier contrat entre les deux sociétés, durée d'un an."
+   ],
+   [
+    "Le salarié a été renvoyé après dix ans",
+    "Licenciement notifié en mars par son employeur."
+   ]
+  ]
+ },
+ "CON-13": {
+  "oui": [
+   [
+    "Prépare l'assignation devant le tribunal de commerce du siège",
+    "Rupture brutale de la relation commerciale après neuf ans de commandes."
+   ],
+   [
+    "On va en justice contre ce distributeur, rédige l'acte",
+    "Il a cessé toute commande du jour au lendemain après quinze ans."
+   ]
+  ],
+  "non": [
+   [
+    "Prépare l'assignation en paiement",
+    "Facture impayée de 8 000 euros, marchandises livrées."
+   ],
+   [
+    "Rédige le courrier de rupture",
+    "Préavis de douze mois accordé au fournisseur."
+   ]
+  ]
+ },
+ "CON-14": {
+  "oui": [
+   [
+    "Le mandant a rompu, que peut-elle demander ?",
+    "Agent commercial depuis huit ans, contrat terminé le 30 avril, clause : aucune indemnité ne sera due."
+   ],
+   [
+    "Peut-on arrêter avec lui sans rien payer ?",
+    "Il prospecte pour nous en indépendant, payé à la commission, depuis 2019 ; nous voulons mettre fin à la relation."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le licenciement du commercial",
+    "VRP salarié, contrat de travail, objectifs non atteints."
+   ],
+   [
+    "Relis le contrat de distribution",
+    "Le distributeur achète et revend en son nom, résiliation avec préavis de six mois."
+   ]
+  ]
+ },
+ "CON-15": {
+  "oui": [
+   [
+    "Notre électricien n'est pas payé, contre qui agir ?",
+    "Il est sous-traitant sur un chantier de bureaux ; l'entreprise générale ne répond plus."
+   ],
+   [
+    "Relis ce contrat avant signature",
+    "Le constructeur confie à la SARL une partie des travaux de couverture de l'immeuble de son client."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvre la facture du plombier",
+    "Le particulier a commandé directement les travaux et ne paie pas."
+   ],
+   [
+    "Rédige un contrat de prestation",
+    "Une agence crée un site pour une boutique."
+   ]
+  ]
+ },
+ "CON-16": {
+  "oui": [
+   [
+    "Le candidat doit signer vendredi, relis le contrat",
+    "Contrat de franchise de restauration, exclusivité d'approvisionnement ; document d'information remis lundi."
+   ],
+   [
+    "Peut-elle récupérer son argent ?",
+    "Elle a versé un droit d'entrée pour ouvrir sous leur enseigne, sans avoir reçu les comptes."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat de fourniture",
+    "Achat ponctuel de mobilier de bureau."
+   ],
+   [
+    "Rédige les statuts",
+    "Société exploitant une boulangerie indépendante."
+   ]
+  ]
+ },
+ "CSO-01": {
+  "oui": [
+   [
+    "Rédige les CGV de notre cliente",
+    "Elle vend des bijoux à des particuliers sur sa boutique en ligne."
+   ],
+   [
+    "Relis ce devis",
+    "Pose d'une véranda chez M. et Mme A., devis d'une page sans délai de travaux."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige les CGV entre sociétés",
+    "Fabricant de pièces industrielles qui vend à des garagistes."
+   ],
+   [
+    "Prépare la requête en divorce",
+    "Mme A. et M. B. sont mariés depuis 2010."
+   ]
+  ]
+ },
+ "CSO-02": {
+  "oui": [
+   [
+    "Est-ce trop tard pour qu'elle annule ?",
+    "Canapé commandé sur internet il y a trois mois, aucun formulaire de rétractation reçu."
+   ],
+   [
+    "Ils regrettent leur achat, que faire ?",
+    "Un commercial est venu chez eux et leur a fait signer un contrat pour des panneaux solaires."
+   ]
+  ],
+  "non": [
+   [
+    "Le client veut se faire rembourser",
+    "Achat en magasin d'un manteau, taille trop petite."
+   ],
+   [
+    "Peut-on annuler la vente de l'appartement ?",
+    "Promesse signée chez le notaire en mai."
+   ]
+  ]
+ },
+ "CSO-03": {
+  "oui": [
+   [
+    "Le professionnel refuse la rétractation, a-t-il raison ?",
+    "Rideaux sur mesure commandés en ligne par Mme A."
+   ],
+   [
+    "Doit-on rembourser la cliente ?",
+    "Elle a annulé au bout de cinq jours ; le coaching avait commencé dès le lendemain, à distance."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le bail",
+    "Local loué pour une salle de sport."
+   ],
+   [
+    "Annule la réunion de mardi",
+    "Rendez-vous client reporté."
+   ]
+  ]
+ },
+ "CSO-04": {
+  "oui": [
+   [
+    "Le client conteste la commande, est-elle valable ?",
+    "Bon de commande signé à leur domicile, chèque de 3 000 euros remis le jour même."
+   ],
+   [
+    "Recouvre le solde des travaux",
+    "Notre artisan a fait signer le devis chez la cliente ; elle ne paie pas les fenêtres posées."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le contrat de vente",
+    "Vente conclue dans notre boutique du centre-ville, paiement comptant."
+   ],
+   [
+    "Recouvre cette facture",
+    "Fourniture de ciment à une entreprise de maçonnerie, bon signé au dépôt."
+   ]
+  ]
+ },
+ "CSO-05": {
+  "oui": [
+   [
+    "Peut-elle sortir de ce contrat de site internet ?",
+    "Coiffeuse, deux salariées ; le commercial est venu au salon et l'a fait signer pour 48 mois."
+   ],
+   [
+    "Le fournisseur réclame les loyers du photocopieur",
+    "Le cabinet d'infirmières a été démarché sur place, sans salarié ; aucun formulaire remis."
+   ]
+  ],
+  "non": [
+   [
+    "Relis l'offre signée au siège du fournisseur",
+    "Société de 80 personnes, achat de logiciels de gestion."
+   ],
+   [
+    "Rédige le contrat",
+    "Un grossiste vend des légumes à un restaurateur qui commande par courriel."
+   ]
+  ]
+ },
+ "CSO-06": {
+  "oui": [
+   [
+    "Relis les CGV de notre client",
+    "Abonnement sport pour particuliers : le club peut modifier le tarif à tout moment."
+   ],
+   [
+    "Ont-ils le droit de garder l'acompte ?",
+    "Mme A. a annulé sa cuisine ; le contrat type permet au vendeur de conserver l'acompte sans contrepartie."
+   ]
+  ],
+  "non": [
+   [
+    "Relis les conditions d'achat",
+    "Accord entre un industriel et son transporteur."
+   ],
+   [
+    "Rédige la lettre au locataire",
+    "Le locataire a quitté le logement sans payer le dernier mois."
+   ]
+  ]
+ },
+ "CSO-07": {
+  "oui": [
+   [
+    "Le magasin renvoie notre cliente vers la marque",
+    "Lave-linge acheté il y a quatorze mois, en panne."
+   ],
+   [
+    "Que peut-il demander au garage ?",
+    "M. A. a acheté une voiture d'occasion en mars, la boîte de vitesses est cassée depuis juin."
+   ],
+   [
+    "Le vendeur refuse toute prise en charge",
+    "Mme A. a acheté une montre connectée il y a trois ans, avec un service de cinq ans ; elle ne synchronise plus."
+   ]
+  ],
+  "non": [
+   [
+    "Le mur du voisin s'effondre",
+    "Dommages au jardin après la tempête."
+   ],
+   [
+    "Le bail prend fin",
+    "Restitution du dépôt de garantie après le départ."
+   ]
+  ]
+ },
+ "CSO-08": {
+  "oui": [
+   [
+    "Relis la clause litiges de nos CGV",
+    "Vente aux particuliers : le client devra obligatoirement recourir à la médiation avant tout procès."
+   ],
+   [
+    "Complète les conditions générales de la boutique",
+    "Elle vend des poussettes à des familles ; rien n'est prévu en cas de réclamation."
+   ]
+  ],
+  "non": [
+   [
+    "Organise la médiation entre les deux sociétés",
+    "Conflit entre associés d'une SAS."
+   ],
+   [
+    "Rédige la convocation",
+    "Assemblée générale annuelle de la SARL."
+   ]
+  ]
+ },
+ "CSO-09": {
+  "oui": [
+   [
+    "Peut-elle quitter sa salle de sport ?",
+    "Abonnement d'un an reconduit automatiquement, aucun courrier reçu."
+   ],
+   [
+    "Le prestataire réclame encore une année au syndicat",
+    "Entretien de l'ascenseur, contrat renouvelé d'année en année pour la copropriété."
+   ]
+  ],
+  "non": [
+   [
+    "Le locataire reste après la fin du bail",
+    "Bail d'habitation, congé non donné."
+   ],
+   [
+    "Rédige la prolongation du CDD",
+    "Salarié engagé pour remplacer une absente."
+   ]
+  ]
+ },
+ "CSO-10": {
+  "oui": [
+   [
+    "Relis les CGU de l'application",
+    "Appli de recettes pour le grand public, abonnement mensuel, service fourni en l'état sans garantie."
+   ],
+   [
+    "Que peut réclamer ce joueur ?",
+    "Jeu vidéo téléchargé l'an dernier par un particulier, il ne fonctionne plus depuis la dernière version."
+   ]
+  ],
+  "non": [
+   [
+    "Relis le contrat de logiciel",
+    "Éditeur et hôpital, licence pour 300 postes, garantie de disponibilité."
+   ],
+   [
+    "Rédige le contrat de travail",
+    "Développeur en CDI à Lyon."
+   ]
+  ]
+ },
+ "CSO-11": {
+  "oui": [
+   [
+    "Rédige les CGV de la boutique en ligne",
+    "Vente de cosmétiques ; le client clique sur « Valider mon panier »."
+   ],
+   [
+    "Notre cliente lance son site, que doit-elle prévoir ?",
+    "Elle vendra des bougies sur internet, commande et paiement par carte."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le contrat de création de site",
+    "Agence web et cabinet comptable, livraison en deux mois."
+   ],
+   [
+    "Relis le bail",
+    "Local pour ouvrir une librairie."
+   ]
+  ]
+ },
+ "CSO-12": {
+  "oui": [
+   [
+    "Rédige la lettre pour récupérer l'argent",
+    "Mme A. a commandé une cuisine en janvier, acompte de 4 000 euros, toujours pas livrée."
+   ],
+   [
+    "Que peut faire notre client ?",
+    "Il a acheté un vélo pour l'anniversaire de sa fille, le vendeur le savait ; le colis n'est jamais arrivé. C'est un particulier."
+   ]
+  ],
+  "non": [
+   [
+    "Calcule le délai d'appel",
+    "Jugement signifié le 3 mars."
+   ],
+   [
+    "Le fournisseur a du retard",
+    "Pièces détachées destinées à l'usine, pénalités de retard prévues."
+   ]
+  ]
+ },
+ "CSO-13": {
+  "oui": [
+   [
+    "Est-elle engagée ?",
+    "Mme A. a reçu un appel et dit oui à un contrat d'électricité ; rien signé."
+   ],
+   [
+    "Relis notre campagne commerciale",
+    "Le client fait appeler des particuliers par un centre d'appels pour vendre des mutuelles."
+   ]
+  ],
+  "non": [
+   [
+    "Rappelle le confrère par téléphone",
+    "Il attend nos conclusions pour lundi."
+   ],
+   [
+    "Rédige les conditions de l'abonnement",
+    "Vente en boutique d'un journal aux lecteurs."
+   ]
+  ]
+ },
+ "BAI-01": {
+  "oui": [
+   [
+    "Quel bail faut-il rédiger ?",
+    "Une ostéopathe, profession libérale, veut louer un local en rez-de-chaussée."
+   ],
+   [
+    "Notre client propriétaire refuse le renouvellement",
+    "Le locataire de la boutique a été radié du registre du commerce l'an dernier, bail de 2016."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un bail d'habitation meublé",
+    "Studio pour un étudiant, neuf mois."
+   ],
+   [
+    "Recouvre la facture",
+    "Artisan peintre impayé, chantier fini."
+   ]
+  ]
+ },
+ "BAI-02": {
+  "oui": [
+   [
+    "Le locataire veut partir, quand le peut-il ?",
+    "Bail commercial du 1er avril 2024, boutique de vêtements, durée de neuf ans."
+   ],
+   [
+    "Notre cliente ferme son restaurant et souhaite quitter les lieux",
+    "Le propriétaire répond qu'elle est engagée ferme et doit les loyers jusqu'en 2031 ; le local est loué depuis 2022."
+   ]
+  ],
+  "non": [
+   [
+    "Le locataire quitte son appartement",
+    "Préavis d'un mois, zone tendue."
+   ],
+   [
+    "Rédige la clause de loyer",
+    "Local commercial, loyer mensuel de 1 200 euros."
+   ]
+  ]
+ },
+ "BAI-03": {
+  "oui": [
+   [
+    "Écris au locataire pour lui donner congé",
+    "Bail commercial d'un magasin de chaussures, échéance au 30 septembre."
+   ],
+   [
+    "Le propriétaire veut récupérer son local, prépare le courrier",
+    "La boulangerie y est installée depuis 2015, neuf ans passés, aucun nouveau contrat signé."
+   ]
+  ],
+  "non": [
+   [
+    "Donne congé au locataire de l'appartement",
+    "Reprise pour loger la fille du bailleur."
+   ],
+   [
+    "Rédige la clause de charges",
+    "Bail commercial, taxe foncière à la charge du preneur."
+   ]
+  ]
+ },
+ "BAI-04": {
+  "oui": [
+   [
+    "Le propriétaire a reçu une lettre du locataire, faut-il répondre ?",
+    "Demande de renouvellement du bail commercial reçue il y a deux mois."
+   ],
+   [
+    "Que doit faire notre cliente fleuriste ?",
+    "Le bail de sa boutique est terminé depuis 2024 et elle paie toujours le loyer."
+   ]
+  ],
+  "non": [
+   [
+    "Renouvelle l'abonnement",
+    "Maintenance informatique d'une société."
+   ],
+   [
+    "Le bail d'habitation se termine",
+    "Locataire d'un appartement, reconduction de trois ans."
+   ]
+  ]
+ },
+ "BAI-05": {
+  "oui": [
+   [
+    "Résilie le bail, le locataire ne paie plus",
+    "Local commercial loué à une SARL, trois mois d'arriérés, clause résolutoire à l'article 14."
+   ],
+   [
+    "Prépare l'assignation en expulsion",
+    "Le restaurant doit cinq loyers ; le bailleur a envoyé deux lettres de relance."
+   ]
+  ],
+  "non": [
+   [
+    "Le locataire de l'appartement ne paie plus",
+    "Bail d'habitation, deux mois impayés."
+   ],
+   [
+    "Rédige la cession de la boutique",
+    "Fonds et bail cédés ensemble, loyers à jour."
+   ]
+  ]
+ },
+ "BAI-06": {
+  "oui": [
+   [
+    "Rédige l'assignation en résiliation",
+    "Bail commercial d'une pizzeria, commandement du 2 mai resté sans effet."
+   ],
+   [
+    "Les deux parties sont d'accord pour arrêter, prépare le protocole",
+    "Le locataire du magasin rendra les clés le 30 juin ; sa banque a financé l'achat du fonds."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige l'avenant de loyer",
+    "Local commercial, baisse de loyer de 10 pour cent."
+   ],
+   [
+    "Le locataire du studio s'en va",
+    "Accord amiable, remise des clés samedi."
+   ]
+  ]
+ },
+ "BAI-07": {
+  "oui": [
+   [
+    "Notre cliente a reçu un congé, doit-elle partir ?",
+    "Bail commercial, congé avec refus de renouvellement, salon de coiffure exploité depuis dix-huit ans."
+   ],
+   [
+    "Le propriétaire demande de libérer les lieux sans rien verser",
+    "Elle tient une épicerie dans ce local depuis 2008, il veut y installer son fils."
+   ]
+  ],
+  "non": [
+   [
+    "Le locataire part de lui-même",
+    "Congé donné par la librairie à la fin de la période triennale, local rendu."
+   ],
+   [
+    "Reprise du logement",
+    "Congé pour habiter donné au locataire de l'appartement."
+   ]
+  ]
+ },
+ "BAI-08": {
+  "oui": [
+   [
+    "Quel loyer peut demander le bailleur ?",
+    "Renouvellement du bail commercial d'une pharmacie, loyer actuel de 24 000 euros par an."
+   ],
+   [
+    "Le propriétaire veut doubler le prix, est-ce possible ?",
+    "Boutique louée depuis 2011 ; le contrat s'est poursuivi sans nouveau bail."
+   ]
+  ],
+  "non": [
+   [
+    "Révise le loyer de l'appartement",
+    "Indice de référence, bail d'habitation en cours."
+   ],
+   [
+    "Rédige le bail d'un premier locataire",
+    "Local commercial neuf, loyer libre."
+   ]
+  ]
+ },
+ "BAI-09": {
+  "oui": [
+   [
+    "Relis la clause d'indexation",
+    "Bail commercial : le loyer varie selon l'ILC sans pouvoir être inférieur au loyer de base."
+   ],
+   [
+    "Notre client trouve qu'il paie trop",
+    "Le loyer du restaurant est trop élevé depuis la fermeture du cinéma voisin ; entré en 2021."
+   ]
+  ],
+  "non": [
+   [
+    "Révise la pension",
+    "Pension alimentaire indexée chaque janvier."
+   ],
+   [
+    "Calcule la hausse du loyer de l'appartement",
+    "Bail d'habitation vide, indice de référence des loyers."
+   ]
+  ]
+ },
+ "BAI-10": {
+  "oui": [
+   [
+    "Peut-elle encore réclamer une indemnité d'éviction ?",
+    "Bail commercial, congé pour le 31 mars 2024, aucune procédure engagée."
+   ],
+   [
+    "Est-il trop tard pour contester ?",
+    "La boutique a reçu en 2023 un congé sans motif, le locataire a discuté avec le propriétaire depuis."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvre les loyers de l'appartement",
+    "Bail d'habitation, arriérés de 2025."
+   ],
+   [
+    "Rédige le bail",
+    "Nouveau local commercial pour une librairie, prise d'effet au 1er mars."
+   ]
+  ]
+ },
+ "BAI-11": {
+  "oui": [
+   [
+    "Rédige le bail commercial",
+    "Boutique de décoration, loyer payable par trimestre d'avance, dépôt de garantie de six mois."
+   ],
+   [
+    "Le propriétaire garde l'argent, que faire ?",
+    "Le restaurant a rendu les clés du local en août 2026 et n'a pas revu ses trois mois de loyer versés au départ."
+   ]
+  ],
+  "non": [
+   [
+    "Restitution du dépôt de l'appartement",
+    "Locataire parti en juin, logement vide."
+   ],
+   [
+    "Rédige la garantie du matériel",
+    "Vente d'un four professionnel, garantie de deux ans."
+   ]
+  ]
+ },
+ "BAI-12": {
+  "oui": [
+   [
+    "Le bailleur peut-il s'opposer à la vente ?",
+    "Bail commercial interdisant toute cession ; notre cliente vend son fonds de fleuriste."
+   ],
+   [
+    "On réclame à notre client les loyers de son successeur",
+    "Il a vendu son bar en 2021 et le propriétaire du local lui demande dix mois d'impayés."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la vente de l'appartement loué",
+    "Locataire en place, bail d'habitation."
+   ],
+   [
+    "Cession des parts de la société",
+    "Associé sortant, pas de locaux."
+   ]
+  ]
+ },
+ "BAI-13": {
+  "oui": [
+   [
+    "Relis le bail commercial",
+    "Le preneur supportera toutes les charges, y compris les gros travaux de toiture et les honoraires de gérance."
+   ],
+   [
+    "Doit-elle payer cette facture ?",
+    "Le propriétaire de l'institut de beauté demande au locataire 14 000 euros pour refaire la toiture."
+   ]
+  ],
+  "non": [
+   [
+    "Répartis les charges du mariage",
+    "Contribution des époux, deux enfants."
+   ],
+   [
+    "Charges de l'appartement",
+    "Régularisation annuelle, bail d'habitation, eau et ascenseur."
+   ]
+  ]
+ },
+ "BAI-14": {
+  "oui": [
+   [
+    "Notre client peut-il faire sortir le locataire ?",
+    "Bail dérogatoire de deux ans terminé le 31 octobre, local commercial toujours occupé."
+   ],
+   [
+    "Prépare un contrat pour tester le quartier",
+    "Une société veut louer une boutique pour 23 mois avant de s'engager."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un bail de neuf ans",
+    "Bail commercial classique pour une pharmacie."
+   ],
+   [
+    "Location de vacances",
+    "Appartement à la mer loué deux semaines en août."
+   ]
+  ]
+ },
+ "BAI-15": {
+  "oui": [
+   [
+    "Prépare la promesse de vente des murs",
+    "Local occupé par une boulangerie, bail commercial en cours, acquéreur trouvé à 280 000 euros."
+   ],
+   [
+    "Notre cliente apprend que son propriétaire a tout signé avec un autre",
+    "Elle loue la boutique depuis 2017, le local a été vendu en juin sans qu'on la prévienne."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la vente du fonds de commerce",
+    "Boulangerie cédée avec son matériel, bailleur informé."
+   ],
+   [
+    "Vente de l'appartement loué",
+    "Logement occupé par une famille."
+   ]
+  ]
+ },
+ "BAI-16": {
+  "oui": [
+   [
+    "Prépare l'assignation devant le tribunal de commerce",
+    "Bail commercial, loyers impayés par la SARL locataire."
+   ],
+   [
+    "Quel juge saisir ?",
+    "Le propriétaire du magasin et son locataire ne s'entendent pas sur le prix du renouvellement."
+   ]
+  ],
+  "non": [
+   [
+    "Assigne le locataire de l'appartement",
+    "Impayés, bail d'habitation, saisir le juge."
+   ],
+   [
+    "Assigne le fournisseur",
+    "Tribunal de commerce, facture de marchandises."
+   ]
+  ]
+ },
+ "BAI-17": {
+  "oui": [
+   [
+    "Prépare l'assignation en expulsion",
+    "Appartement loué vide, commandement de payer du 4 mai, trois loyers impayés."
+   ],
+   [
+    "Le locataire ne paie plus, que peut faire notre cliente ?",
+    "Elle loue sa maison à un couple depuis 2022, 2 700 euros d'arriérés."
+   ],
+   [
+    "Quand peut-on assigner le locataire ?",
+    "Loyers impayés de l'appartement ; bail de 2019 avec une clause résolutoire de deux mois, commandement de payer signifié le 4 mai."
+   ]
+  ],
+  "non": [
+   [
+    "Le locataire a quitté le logement",
+    "État des lieux de sortie, aucune somme due au bailleur."
+   ],
+   [
+    "Le restaurant ne paie plus son loyer",
+    "Bail commercial, local en centre-ville."
+   ]
+  ]
+ },
+ "BAI-18": {
+  "oui": [
+   [
+    "Rédige la lettre au locataire",
+    "Le propriétaire veut récupérer l'appartement pour y loger sa fille en janvier, bail jusqu'au 31 mai."
+   ],
+   [
+    "Notre client vend son studio",
+    "Il est loué meublé à une étudiante et il souhaite la faire partir avant la fin du contrat de location."
+   ]
+  ],
+  "non": [
+   [
+    "La locataire quitte son appartement",
+    "Mutation professionnelle à Nantes, préavis réduit, bail vide."
+   ],
+   [
+    "Donne congé au restaurant",
+    "Bail commercial, échéance au 30 juin."
+   ]
+  ]
+ },
+ "BAI-19": {
+  "oui": [
+   [
+    "Rédige la mise en demeure à l'ancien propriétaire",
+    "Logement rendu le 2 avril, état des lieux identique, dépôt de garantie de 850 euros jamais rendu."
+   ],
+   [
+    "Combien de temps doit-elle encore payer ?",
+    "Notre cliente a quitté son appartement pour un nouvel emploi, l'agence lui réclame trois mois."
+   ]
+  ],
+  "non": [
+   [
+    "Rends le dépôt du restaurant",
+    "Bail commercial, clés remises en mai."
+   ],
+   [
+    "Rédige la vente de la maison",
+    "Les vendeurs déménagent, acte chez le notaire."
+   ]
+  ]
+ },
+ "NUM-01": {
+  "oui": [
+   [
+    "Relis le contrat de prestation",
+    "L'agence cède tous droits sur le logo et la charte graphique, présents et à venir, sans limitation."
+   ],
+   [
+    "Rédige l'accord avec le photographe",
+    "Les photos serviront au catalogue, au site et à la publicité ; elles appartiendront au client."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la cession de parts sociales",
+    "Deux associés, une SARL de transport."
+   ],
+   [
+    "Rédige le contrat de maintenance du site",
+    "Mises à jour mensuelles et assistance, prix de 200 euros."
+   ]
+  ]
+ },
+ "NUM-02": {
+  "oui": [
+   [
+    "Peut-on modifier le site sans son accord ?",
+    "Site internet créé par un développeur indépendant, facture payée, rien de signé."
+   ],
+   [
+    "Le graphiste réclame de l'argent, que répondre ?",
+    "Notre cliente a réglé le logo en 2022 et l'imprime maintenant sur ses emballages."
+   ]
+  ],
+  "non": [
+   [
+    "Le salarié réclame ses heures",
+    "Développeur en CDI, heures supplémentaires impayées."
+   ],
+   [
+    "Rédige la vente du tableau",
+    "Particulier vendant un meuble ancien à un voisin."
+   ]
+  ]
+ },
+ "NUM-03": {
+  "oui": [
+   [
+    "Rédige la clause du contrat de travail",
+    "Graphiste en CDI : toutes ses créations futures appartiendront à la société."
+   ],
+   [
+    "Notre ancien employé veut garder son programme",
+    "Il a développé le logiciel de stock pendant ses heures de travail, à la demande du patron."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le contrat du comptable",
+    "CDI, trente-cinq heures, aucun travail créatif."
+   ],
+   [
+    "L'agence nous facture le logo",
+    "Prestataire extérieur, devis accepté."
+   ]
+  ]
+ },
+ "NUM-04": {
+  "oui": [
+   [
+    "Prépare la mise en demeure pour contrefaçon",
+    "Marque française enregistrée en 2014, notre client n'a plus vendu ces produits depuis longtemps."
+   ],
+   [
+    "Un concurrent nous attaque avec sa vieille marque",
+    "On ne trouve aucun magasin ni site qui l'utilise, déposée en 2009."
+   ]
+  ],
+  "non": [
+   [
+    "Rachète le véhicule",
+    "Voiture de marque allemande, 2019."
+   ],
+   [
+    "Dépose une nouvelle marque",
+    "Nom choisi hier pour une gamme de thés."
+   ]
+  ]
+ },
+ "NUM-05": {
+  "oui": [
+   [
+    "Rédige la cession de la marque",
+    "Vente d'une marque française de cosmétiques entre deux sociétés, prix de 15 000 euros."
+   ],
+   [
+    "Notre cliente a racheté l'affaire, peut-elle agir contre l'imitateur ?",
+    "Elle a repris l'atelier et la marque en 2023 mais le registre indique toujours l'ancien patron."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la vente du fonds de boulangerie",
+    "Matériel, clientèle et bail ; aucun signe déposé."
+   ],
+   [
+    "Oppose-toi au dépôt",
+    "Le concurrent vient de déposer un signe proche."
+   ]
+  ]
+ },
+ "NUM-06": {
+  "oui": [
+   [
+    "Peut-on encore s'opposer ?",
+    "Demande de marque publiée au BOPI le 10 octobre, signe proche du nôtre."
+   ],
+   [
+    "Un concurrent vient de prendre notre nom",
+    "Il a fait un dépôt à l'INPI pour les mêmes produits ; notre cliente l'utilise depuis 2016."
+   ]
+  ],
+  "non": [
+   [
+    "Forme opposition au jugement",
+    "Jugement par défaut du tribunal judiciaire, signifié hier."
+   ],
+   [
+    "Relis la licence de marque",
+    "Contrat de cinq ans avec un distributeur belge."
+   ]
+  ]
+ },
+ "NUM-07": {
+  "oui": [
+   [
+    "Prépare l'assignation devant le tribunal de commerce",
+    "Contrefaçon de marque par une société concurrente, produits identiques."
+   ],
+   [
+    "Quel juge saisir ?",
+    "Un site marchand a recopié les photos et les textes de notre cliente sans autorisation."
+   ]
+  ],
+  "non": [
+   [
+    "Assigne le client en paiement",
+    "Factures impayées d'une agence de voyages."
+   ],
+   [
+    "Relis le contrat de licence",
+    "Logiciel concédé pour trois ans, accord des deux parties."
+   ]
+  ]
+ },
+ "NUM-08": {
+  "oui": [
+   [
+    "Que faire maintenant ?",
+    "Procès-verbal de saisie-contrefaçon du 3 novembre dans l'entrepôt du concurrent."
+   ],
+   [
+    "Écris-leur pour négocier",
+    "Le commissaire de justice a emporté la semaine dernière des exemplaires des copies vendues dans leur magasin."
+   ]
+  ],
+  "non": [
+   [
+    "Conteste la saisie du compte bancaire",
+    "Saisie-attribution pour une dette de loyer."
+   ],
+   [
+    "Rédige la plainte",
+    "Vol de matériel dans l'entrepôt."
+   ]
+  ]
+ },
+ "NUM-09": {
+  "oui": [
+   [
+    "Peut-on encore agir ?",
+    "Contrefaçon de notre marque connue depuis 2020, le concurrent vend toujours."
+   ],
+   [
+    "Notre distributeur veut attaquer un imitateur",
+    "Il vend les produits sous notre marque ; un site propose des articles au nom identique depuis l'an dernier."
+   ]
+  ],
+  "non": [
+   [
+    "Dépose la marque",
+    "Recherche d'antériorité à faire pour un nouveau nom."
+   ],
+   [
+    "Le voisin copie notre clôture",
+    "Mur mitoyen, litige de voisinage."
+   ]
+  ]
+ },
+ "NUM-10": {
+  "oui": [
+   [
+    "Rédige la lettre à l'employeur",
+    "Il utilise toujours la photo de la salariée partie en 2024 sur son site internet."
+   ],
+   [
+    "Que peut faire cette mère ?",
+    "Le père publie des vidéos de leur fille de six ans sur TikTok sans son accord."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le contrat du photographe",
+    "Photographies de maisons pour une agence, façades seulement."
+   ],
+   [
+    "Produis les images de vidéosurveillance",
+    "Vol dans l'entrepôt, plainte déposée."
+   ]
+  ]
+ },
+ "NUM-11": {
+  "oui": [
+   [
+    "Notre client veut acheter un fichier d'adresses",
+    "Campagne de courriels publicitaires vers 20 000 particuliers."
+   ],
+   [
+    "Relis ce projet de promotion",
+    "Envoi d'un SMS à toutes les personnes ayant laissé leur numéro au salon, sans leur demander."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la clause de confidentialité",
+    "Échanges de données techniques entre deux sociétés."
+   ],
+   [
+    "Écris au prospect pour fixer un rendez-vous",
+    "Il a demandé un devis ce matin."
+   ]
+  ]
+ },
+ "NUM-12": {
+  "oui": [
+   [
+    "Rédige la politique de cookies",
+    "Boutique en ligne avec publicité ciblée et mesure d'audience."
+   ],
+   [
+    "Relis le texte de la page d'accueil",
+    "Le bandeau indique : en continuant votre visite, vous acceptez le suivi publicitaire."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige les statuts",
+    "Association sportive de quartier."
+   ],
+   [
+    "Rédige la clause de garantie du logiciel",
+    "Licence vendue à un cabinet comptable."
+   ]
+  ]
+ },
+ "NUM-13": {
+  "oui": [
+   [
+    "Rédige les mentions légales",
+    "Site vitrine d'une société de rénovation, hébergé en France."
+   ],
+   [
+    "Comment faire enlever ça ?",
+    "Un blog publie l'adresse personnelle de notre cliente et refuse de supprimer la page."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le contrat de bail",
+    "Local loué pour un centre d'appels."
+   ],
+   [
+    "Retire la pièce du dossier",
+    "Pièce numéro sept communiquée par erreur au confrère."
+   ]
+  ]
+ },
+ "NUM-14": {
+  "oui": [
+   [
+    "Prépare une mise en demeure",
+    "Article diffamatoire publié sur un site local il y a dix semaines."
+   ],
+   [
+    "Que faire contre cet ancien client ?",
+    "Il a laissé un avis Google où il traite notre cliente d'escroc et de voleuse."
+   ]
+  ],
+  "non": [
+   [
+    "Le salarié a insulté son chef",
+    "Propos tenus dans un bureau fermé, licenciement envisagé."
+   ],
+   [
+    "Rédige l'avis juridique",
+    "Consultation sur la validité d'un testament."
+   ]
+  ]
+ },
+ "SOC-01": {
+  "oui": [
+   [
+    "Faire annuler le bail signé par le gérant de la SARL, il a outrepassé ses pouvoirs",
+    "Les statuts imposent l'autorisation de l'assemblée au-delà de 50 000 euros."
+   ],
+   [
+    "Notre client ne veut pas payer cette commande",
+    "Le président de la SAS a signé seul, sans jamais en parler ni demander l'accord des associés."
+   ]
+  ],
+  "non": [
+   [
+    "Contester la facture du fournisseur",
+    "Le gérant a signé le bon de commande et la livraison est incomplète."
+   ],
+   [
+    "Un salarié conteste sa mutation",
+    "Le contrat ne prévoit aucune clause de mobilité."
+   ]
+  ]
+ },
+ "SOC-02": {
+  "oui": [
+   [
+    "Rédiger le procès-verbal d'assemblée générale extraordinaire",
+    "La SARL a été immatriculée en 2002 ; trois associés sur quatre sont présents."
+   ],
+   [
+    "Notre client a 60 % des parts sociales et veut changer le nom de sa boîte tout seul",
+    "Son associé n'est pas d'accord."
+   ]
+  ],
+  "non": [
+   [
+    "Changer l'objet social",
+    "La SAS compte trois actionnaires et les statuts fixent la majorité."
+   ],
+   [
+    "Approuver les comptes de la SARL",
+    "L'assemblée ordinaire annuelle se tient en juin."
+   ]
+  ]
+ },
+ "SOC-03": {
+  "oui": [
+   [
+    "Préparer la décision du président qui augmente le capital de la SAS",
+    "Deux associés, 70 % et 30 %."
+   ],
+   [
+    "Mettre dans les statuts que personne ne pourra vendre ses titres pendant cinq ans (inaliénabilité)",
+    "Notre client dirige une SAS ; un des trois fondateurs refuse."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger le procès-verbal d'assemblée",
+    "La SARL a deux associés à parts égales."
+   ],
+   [
+    "Relancer un client débiteur",
+    "La SAS cliente n'a pas payé trois factures."
+   ]
+  ]
+ },
+ "SOC-04": {
+  "oui": [
+   [
+    "Rédiger l'acte de cession de parts sociales de la SARL à un repreneur",
+    "Trois associés ; l'acquéreur est extérieur à la société."
+   ],
+   [
+    "Mon client veut vendre ses parts à un ami dès vendredi",
+    "Il est gérant d'une petite société avec son frère, qui n'est au courant de rien."
+   ]
+  ],
+  "non": [
+   [
+    "Cession des actions d'une SAS",
+    "L'acquéreur est un fonds."
+   ],
+   [
+    "Vendre le fonds de commerce de la SARL",
+    "Un restaurant avec un bail en cours."
+   ]
+  ]
+ },
+ "SOC-05": {
+  "oui": [
+   [
+    "Préparer la cession des actions de la SAS à un investisseur",
+    "Les statuts prévoient un agrément par la collectivité des associés."
+   ],
+   [
+    "Mon client veut sortir du capital et céder sa participation à un concurrent",
+    "Il est actionnaire à 20 % depuis 2021."
+   ]
+  ],
+  "non": [
+   [
+    "Vendre les parts sociales du gérant",
+    "La SARL compte deux associés."
+   ],
+   [
+    "Engager une action en justice contre le vendeur du véhicule",
+    "La voiture a un vice caché."
+   ]
+  ]
+ },
+ "SOC-06": {
+  "oui": [
+   [
+    "Approuver les comptes et les conventions réglementées",
+    "La SARL a deux associés."
+   ],
+   [
+    "Relire ce contrat avant signature",
+    "La SCI du gérant loue les murs à la SARL pour 3 000 euros par mois."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un bail commercial",
+    "Le bailleur, étranger à la société, loue la boutique à la SAS."
+   ],
+   [
+    "Recouvrer une facture",
+    "La SAS a vendu du matériel à une clinique."
+   ]
+  ]
+ },
+ "SOC-07": {
+  "oui": [
+   [
+    "Rédiger le contrat de prêt entre la SARL et son gérant",
+    "La société prête 40 000 euros à son gérant pour sa maison."
+   ],
+   [
+    "Peut-il se servir dans la trésorerie de sa boîte pour acheter une voiture ?",
+    "Il est président et seul dirigeant ; il rembourserait plus tard."
+   ]
+  ],
+  "non": [
+   [
+    "Contester l'engagement du dirigeant",
+    "Le gérant s'est porté caution personnelle auprès de la banque."
+   ],
+   [
+    "Rédiger un prêt entre particuliers",
+    "Un frère prête 10 000 euros à sa sœur."
+   ]
+  ]
+ },
+ "SOC-08": {
+  "oui": [
+   [
+    "Préparer l'approbation des comptes de la SARL",
+    "Exercice clos le 31 décembre."
+   ],
+   [
+    "Mon client n'a rien envoyé au greffe depuis deux ans",
+    "Les comptes annuels de sa société sont prêts chez l'expert-comptable."
+   ]
+  ],
+  "non": [
+   [
+    "Obtenir les comptes de la copropriété",
+    "Le syndic refuse de les communiquer."
+   ],
+   [
+    "Réclamer le solde d'un compte bancaire",
+    "La banque a clôturé le compte de ma cliente."
+   ]
+  ]
+ },
+ "SOC-09": {
+  "oui": [
+   [
+    "Rédiger la résolution d'affectation du résultat",
+    "Bénéfice de 30 000 euros, capital de 10 000 euros, déficit reporté de 12 000 euros."
+   ],
+   [
+    "Les deux frères veulent se verser tout le bénéfice de l'année",
+    "Leur SARL a gagné de l'argent pour la première fois."
+   ]
+  ],
+  "non": [
+   [
+    "Calculer la prime du salarié",
+    "Elle dépend du chiffre d'affaires de l'agence."
+   ],
+   [
+    "Rédiger la cession du fonds",
+    "Le résultat d'exploitation des trois derniers exercices est indiqué."
+   ]
+  ]
+ },
+ "SOC-10": {
+  "oui": [
+   [
+    "Approuver les comptes de la SAS",
+    "Capital 50 000 euros, capitaux propres 8 000 euros."
+   ],
+   [
+    "Que doit faire mon client ?",
+    "Sa société a accumulé des pertes : il ne reste presque plus rien des 20 000 euros du capital."
+   ]
+  ],
+  "non": [
+   [
+    "Réclamer une indemnité pour perte de clientèle",
+    "L'agent commercial a été évincé."
+   ],
+   [
+    "Approuver les comptes",
+    "La SARL dégage un bénéfice et n'a aucune dette."
+   ]
+  ]
+ },
+ "SOC-11": {
+  "oui": [
+   [
+    "Rédiger les statuts d'une SARL avec apport en nature",
+    "Un associé apporte un camion estimé 35 000 euros."
+   ],
+   [
+    "Il met son matériel de boulangerie dans la société",
+    "Il apporte aussi 5 000 euros ; capital prévu 20 000 euros, avec deux associés."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger les statuts d'une SAS",
+    "Chaque associé verse 5 000 euros en numéraire."
+   ],
+   [
+    "Répondre au courrier du bailleur",
+    "Le locataire doit apporter la preuve de l'assurance."
+   ]
+  ]
+ },
+ "SOC-12": {
+  "oui": [
+   [
+    "Rédiger les statuts, capital libéré du minimum",
+    "SAS au capital de 10 000 euros, deux associés."
+   ],
+   [
+    "Faire entrer un nouvel associé avec de l'argent frais",
+    "Le capital de la SARL n'est pas encore versé en entier : il manque 4 000 euros."
+   ]
+  ],
+  "non": [
+   [
+    "Le locataire doit libérer les lieux",
+    "Le bail est résilié depuis mars."
+   ],
+   [
+    "Demander le versement du loyer",
+    "La SAS locataire a deux mois de retard."
+   ]
+  ]
+ },
+ "SOC-13": {
+  "oui": [
+   [
+    "Faut-il nommer un commissaire aux comptes ?",
+    "La SAS réalise 12 millions d'euros de ventes."
+   ],
+   [
+    "Préparer l'assemblée annuelle",
+    "La société affiche un bilan de 6 millions d'euros et emploie 55 salariés."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la convocation",
+    "La SARL compte deux associés et approuve ses comptes en juin."
+   ],
+   [
+    "Contester la saisie",
+    "L'huissier s'est présenté chez le débiteur."
+   ]
+  ]
+ },
+ "SOC-14": {
+  "oui": [
+   [
+    "Proroger la durée de la SCI",
+    "Les associés sont d'accord."
+   ],
+   [
+    "Vérifier si tout est en ordre avant la vente",
+    "La société a été créée pour 50 ans en 1977 par le père de nos clients."
+   ]
+  ],
+  "non": [
+   [
+    "Demander la prorogation du délai de réponse",
+    "Le confrère n'a pas encore conclu."
+   ],
+   [
+    "Rédiger un avenant de prorogation",
+    "La promesse de vente d'une maison arrive à échéance."
+   ]
+  ]
+ },
+ "SOC-15": {
+  "oui": [
+   [
+    "Rédiger le procès-verbal de révocation du gérant",
+    "La SARL compte trois associés."
+   ],
+   [
+    "Deux associés veulent remplacer le président de leur société",
+    "Ils détiennent 55 % ; il dirige la SAS depuis sa création."
+   ]
+  ],
+  "non": [
+   [
+    "Révocation du sursis de mon client",
+    "Il a été condamné par le tribunal correctionnel."
+   ],
+   [
+    "Licencier un directeur commercial",
+    "Il est salarié depuis dix ans."
+   ]
+  ]
+ },
+ "SOC-16": {
+  "oui": [
+   [
+    "Rédiger le bail commercial au nom de la société en formation",
+    "L'immatriculation est prévue le mois prochain."
+   ],
+   [
+    "Mon client a commandé pour 20 000 euros de matériel avant d'avoir son Kbis",
+    "Le fournisseur lui réclame la somme à lui."
+   ]
+  ],
+  "non": [
+   [
+    "Contester le refus de formation",
+    "Le salarié demande un congé de formation."
+   ],
+   [
+    "Rédiger le bail commercial",
+    "La SARL est immatriculée depuis 2015."
+   ]
+  ]
+ },
+ "SOC-17": {
+  "oui": [
+   [
+    "Rédiger les statuts de la SARL",
+    "L'un des fondateurs, marié sans contrat, apporte 20 000 euros du compte joint."
+   ],
+   [
+    "Il achète la moitié des parts sociales de son patron",
+    "Son épouse n'est au courant de rien."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger les statuts d'une SAS",
+    "Le fondateur est célibataire."
+   ],
+   [
+    "Préparer le divorce de Madame",
+    "Les époux n'ont aucune société ; ils louent leur appartement."
+   ]
+  ]
+ },
+ "CES-01": {
+  "oui": [
+   [
+    "Rédiger l'acte de cession du fonds de commerce",
+    "Le restaurant emploie deux salariés, signature dans dix jours."
+   ],
+   [
+    "Mon client vend sa boulangerie à son concurrent",
+    "Il a une vendeuse en CDI et un apprenti, il ne leur a rien dit."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession de la boutique",
+    "Le vendeur travaille seul."
+   ],
+   [
+    "Un salarié réclame ses heures supplémentaires",
+    "L'employeur ne répond pas à sa lettre."
+   ]
+  ]
+ },
+ "CES-02": {
+  "oui": [
+   [
+    "Rédiger la cession de 100 % des actions de la SAS",
+    "La société emploie huit salariés."
+   ],
+   [
+    "Il vend sa société à la fin du mois",
+    "Le personnel l'apprendra le jour même, il a une dizaine d'employés."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession des parts sociales",
+    "La SCI familiale détient un appartement."
+   ],
+   [
+    "Licenciement contesté",
+    "Un salarié conteste la faute grave."
+   ]
+  ]
+ },
+ "CES-03": {
+  "oui": [
+   [
+    "Rédiger l'acte de cession du fonds de commerce",
+    "Prix de 120 000 euros payé comptant."
+   ],
+   [
+    "Notre client achète un restaurant et veut remettre le chèque au vendeur à la signature",
+    "Le vendeur a des dettes chez ses fournisseurs."
+   ],
+   [
+    "Rédige la lettre au séquestre pour libérer le prix",
+    "Cession du fonds de commerce signée en mars ; opposition d'un créancier reçue au cabinet."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger le bail de la boutique",
+    "Le preneur ouvre une librairie."
+   ],
+   [
+    "Céder les actions d'une société",
+    "La SAS édite des logiciels."
+   ],
+   [
+    "Rédige les conditions générales de vente",
+    "Elle vend des bijoux à des particuliers dans sa boutique et sur sa boutique en ligne."
+   ]
+  ]
+ },
+ "CES-04": {
+  "oui": [
+   [
+    "Rédiger l'acte de cession de fonds de commerce",
+    "Le vendeur n'a fourni que le dernier bilan."
+   ],
+   [
+    "L'acheteur dit qu'on lui a menti sur les recettes",
+    "Il a acheté le bar il y a huit mois."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession de droit au bail",
+    "Le local est vide depuis deux ans."
+   ],
+   [
+    "Relire le contrat de travail",
+    "Le salarié est embauché comme cuisinier."
+   ]
+  ]
+ },
+ "CES-05": {
+  "oui": [
+   [
+    "Rédiger la vente du fonds de commerce",
+    "Le vendeur est marié sous le régime de la communauté réduite aux acquêts."
+   ],
+   [
+    "Il vend sa boutique sans en parler à sa femme",
+    "Il l'a ouverte cinq ans après leur mariage."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la vente du fonds de commerce",
+    "Le vendeur est une société."
+   ],
+   [
+    "Fixer la résidence des enfants",
+    "Les époux se séparent."
+   ]
+  ]
+ },
+ "CES-06": {
+  "oui": [
+   [
+    "Rédiger la cession du fonds de commerce",
+    "Le bail interdit toute cession sans accord du bailleur."
+   ],
+   [
+    "Le propriétaire des murs refuse que notre client vende son restaurant",
+    "Il veut reprendre le local."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession du fonds",
+    "Le vendeur est propriétaire des lieux."
+   ],
+   [
+    "Congé donné au locataire d'un appartement",
+    "Le bailleur veut reprendre le logement pour son fils."
+   ]
+  ]
+ },
+ "CES-07": {
+  "oui": [
+   [
+    "Rédiger la cession du fonds de commerce",
+    "L'acquéreur ne veut pas garder les deux salariés."
+   ],
+   [
+    "Le repreneur du magasin refuse de payer les congés de l'employée",
+    "Elle y travaille depuis douze ans ; l'ancien patron est parti à la retraite."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession du fonds",
+    "Le vendeur exploite seul, sans aide."
+   ],
+   [
+    "Licenciement pour faute",
+    "L'employeur reproche des absences au salarié."
+   ]
+  ]
+ },
+ "CES-08": {
+  "oui": [
+   [
+    "Rédiger la cession des parts sociales à un repreneur",
+    "Prix fixé sur le bilan de l'an dernier, sans audit."
+   ],
+   [
+    "Mon client a racheté une société et découvre un redressement",
+    "L'ancien dirigeant n'avait rien dit du contrôle fiscal."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger le bail",
+    "Le propriétaire loue un local à une société."
+   ],
+   [
+    "Recouvrer des loyers impayés",
+    "Le locataire est parti sans payer."
+   ]
+  ]
+ },
+ "CES-09": {
+  "oui": [
+   [
+    "Rédiger une clause de non-concurrence dans la cession du fonds",
+    "Le vendeur est coiffeur dans la même ville."
+   ],
+   [
+    "L'ancien propriétaire a rouvert un salon à cent mètres de celui qu'il a vendu à ma cliente",
+    "Aucune clause dans l'acte."
+   ]
+  ],
+  "non": [
+   [
+    "Clause de non-concurrence du salarié",
+    "Un commercial quitte l'entreprise et rejoint un tiers."
+   ],
+   [
+    "Concurrence déloyale entre deux boulangers",
+    "Les deux exploitants n'ont jamais été liés par un contrat."
+   ]
+  ]
+ },
+ "CES-10": {
+  "oui": [
+   [
+    "Rédiger la vente du fonds avec un crédit vendeur",
+    "Prix de 80 000 euros, dont 30 000 payés sur trois ans."
+   ],
+   [
+    "L'acheteur du restaurant réglera le reste du prix l'an prochain",
+    "Notre client vend et veut être tranquille."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la vente du fonds de commerce",
+    "Le prix est payé comptant par un prêt bancaire."
+   ],
+   [
+    "Demander un échéancier",
+    "Le locataire de l'appartement veut régler sa dette de loyers."
+   ]
+  ]
+ },
+ "FIS-01": {
+  "oui": [
+   [
+    "Rédiger la cession de parts sociales",
+    "100 parts sur 500 cédées pour 40 000 euros."
+   ],
+   [
+    "Il a acheté les actions de son associé il y a trois semaines",
+    "Rien n'a été déclaré aux impôts."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession du fonds de commerce",
+    "Prix de 90 000 euros."
+   ],
+   [
+    "Donation d'un appartement à un enfant",
+    "La valeur est de 200 000 euros."
+   ]
+  ]
+ },
+ "FIS-02": {
+  "oui": [
+   [
+    "Rédiger la cession du fonds de commerce",
+    "Prix de 150 000 euros."
+   ],
+   [
+    "Combien va coûter l'achat de cette boulangerie en plus du prix ?",
+    "Le vendeur en demande 95 000 euros."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la cession de parts",
+    "La société civile détient un immeuble."
+   ],
+   [
+    "Contester un avis d'imposition",
+    "Le client conteste ses revenus fonciers."
+   ]
+  ]
+ },
+ "FIS-03": {
+  "oui": [
+   [
+    "Rédiger la vente du fonds de commerce",
+    "Le vendeur prend sa retraite et veut son argent tout de suite."
+   ],
+   [
+    "Les impôts réclament à notre client les dettes de l'ancien patron du bar",
+    "Il a acheté le commerce il y a deux mois."
+   ]
+  ],
+  "non": [
+   [
+    "Céder des actions",
+    "La SAS est à jour de ses impôts."
+   ],
+   [
+    "Contester une taxe foncière",
+    "La maison est vacante."
+   ]
+  ]
+ },
+ "FIS-04": {
+  "oui": [
+   [
+    "Rédiger la cession du fonds, prix HT ou TTC ?",
+    "Les deux sociétés sont assujetties à la TVA."
+   ],
+   [
+    "Le vendeur du restaurant facture 20 % de TVA sur la cuisine et les tables",
+    "Notre client reprend toute l'affaire et continue."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvrer une facture",
+    "La prestation de conseil est facturée 5 000 euros HT."
+   ],
+   [
+    "Vendre une maison",
+    "Le vendeur et l'acheteur sont des particuliers."
+   ]
+  ]
+ },
+ "FIS-05": {
+  "oui": [
+   [
+    "Rédiger la transaction avec le salarié licencié",
+    "L'indemnité est de 40 000 euros nets d'impôt."
+   ],
+   [
+    "Combien va-t-il garder après les impôts ?",
+    "Son employeur lui propose 60 000 euros dans une rupture conventionnelle."
+   ]
+  ],
+  "non": [
+   [
+    "Calculer l'indemnité de licenciement",
+    "Salaire de 2 500 euros, dix ans d'ancienneté."
+   ],
+   [
+    "Contester un redressement",
+    "L'administration réintègre des frais dans l'impôt de la société."
+   ]
+  ]
+ },
+ "FIS-06": {
+  "oui": [
+   [
+    "Préparer la cession du fonds à 80 000 euros, le reste sera versé en espèces",
+    "Prix convenu de 110 000 euros."
+   ],
+   [
+    "L'acheteur propose de donner 20 000 euros de la main à la main pour la maison",
+    "Le prix chez le notaire serait plus bas."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la vente du véhicule",
+    "Le prix de 1 000 euros est payé en espèces."
+   ],
+   [
+    "Vendre une maison",
+    "Le prix de 210 000 euros est financé par un prêt."
+   ]
+  ]
+ },
+ "TRA-01": {
+  "oui": [
+   [
+    "Rédiger la convocation à l'entretien préalable au licenciement",
+    "L'entreprise compte quatre salariés, sans représentant du personnel."
+   ],
+   [
+    "Mon client veut renvoyer son serveur dès demain",
+    "Il ne l'a jamais reçu pour en parler."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la convocation à l'assemblée générale",
+    "La SARL compte trois associés."
+   ],
+   [
+    "Préparer l'entretien professionnel",
+    "L'entretien a lieu tous les deux ans avec chaque collaborateur."
+   ]
+  ]
+ },
+ "TRA-02": {
+  "oui": [
+   [
+    "Rédiger la lettre de licenciement pour faute",
+    "L'entretien a eu lieu il y a six semaines."
+   ],
+   [
+    "Ma cliente a été virée",
+    "Son patron lui a envoyé un sms : tu es virée, ne reviens plus."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une lettre de démission",
+    "Le salarié quitte son poste en mars."
+   ],
+   [
+    "Résilier le bail par lettre recommandée",
+    "Le locataire ne paie plus."
+   ]
+  ]
+ },
+ "TRA-03": {
+  "oui": [
+   [
+    "Rédiger le licenciement pour faute grave du salarié",
+    "Le vol a été découvert par le directeur il y a cinq mois."
+   ],
+   [
+    "Le patron reproche à mon client des retards d'il y a un an",
+    "Il a reçu un avertissement la semaine dernière."
+   ]
+  ],
+  "non": [
+   [
+    "Engager la responsabilité du médecin pour faute",
+    "Le patient a été opéré en 2021."
+   ],
+   [
+    "Licenciement économique",
+    "Le salarié occupe un poste supprimé."
+   ]
+  ]
+ },
+ "TRA-04": {
+  "oui": [
+   [
+    "Calculer les indemnités de licenciement",
+    "Quatorze ans d'ancienneté, salaire de 2 400 euros."
+   ],
+   [
+    "Combien doit-on lui verser ?",
+    "Le magasin licencie une vendeuse entrée il y a dix-huit mois."
+   ],
+   [
+    "Prépare la requête en requalification des contrats à durée déterminée et toutes ses conséquences",
+    "Conseil de prud'hommes ; ancienneté de quatre ans, indemnités à chiffrer, rupture injustifiée."
+   ],
+   [
+    "Calcule ses indemnités",
+    "Licenciement pour inaptitude après un accident du travail, onze ans d'ancienneté."
+   ]
+  ],
+  "non": [
+   [
+    "Calculer l'indemnité d'éviction",
+    "Le bailleur refuse le renouvellement du bail commercial."
+   ],
+   [
+    "Calculer l'indemnité de rupture",
+    "Un agent commercial voit son mandat résilié."
+   ]
+  ]
+ },
+ "TRA-05": {
+  "oui": [
+   [
+    "Rédiger la requête prud'homale pour licenciement sans cause réelle et sérieuse",
+    "Cinq ans d'ancienneté, demande de quinze mois de salaire."
+   ],
+   [
+    "Combien ma cliente peut-elle espérer obtenir ?",
+    "Elle a été licenciée après avoir dénoncé le harcèlement de son chef."
+   ],
+   [
+    "Prépare la requête en requalification des contrats à durée déterminée et toutes ses conséquences",
+    "Conseil de prud'hommes ; ancienneté de quatre ans, indemnités à chiffrer, rupture injustifiée."
+   ]
+  ],
+  "non": [
+   [
+    "Contester la résiliation abusive du contrat",
+    "Un fournisseur met fin à la distribution."
+   ],
+   [
+    "Rédiger la lettre de licenciement",
+    "L'entretien a eu lieu lundi."
+   ]
+  ]
+ },
+ "TRA-06": {
+  "oui": [
+   [
+    "Rédiger la lettre de licenciement pour insuffisance",
+    "La salariée est en congé de maternité jusqu'en mai."
+   ],
+   [
+    "Mon client a mis fin au contrat de sa vendeuse, elle attend un bébé",
+    "Elle vient de lui envoyer un certificat."
+   ]
+  ],
+  "non": [
+   [
+    "Licencier un salarié pour faute",
+    "Il a frappé un collègue."
+   ],
+   [
+    "Rupture du bail",
+    "La locataire est enceinte et veut quitter l'appartement avec un préavis réduit."
+   ]
+  ]
+ },
+ "TRA-07": {
+  "oui": [
+   [
+    "Rédiger un licenciement pour insuffisance professionnelle",
+    "Le salarié est arrêté depuis son accident du travail de février."
+   ],
+   [
+    "L'entreprise se sépare de mon client",
+    "Il est tombé d'une échelle sur le chantier et n'a pas encore repris."
+   ]
+  ],
+  "non": [
+   [
+    "Demander la réparation du préjudice",
+    "Accident du travail, faute inexcusable de l'employeur."
+   ],
+   [
+    "Licencier un salarié absent",
+    "Il est en arrêt pour une grippe depuis trois semaines."
+   ]
+  ]
+ },
+ "TRA-08": {
+  "oui": [
+   [
+    "Rédiger la lettre de licenciement pour faute grave",
+    "Le salarié est élu suppléant au CSE."
+   ],
+   [
+    "Signer une rupture amiable avec un chauffeur",
+    "C'est aussi le délégué syndical de l'entreprise."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une convocation au licenciement",
+    "Le salarié n'a aucun mandat et l'entreprise compte trois personnes."
+   ],
+   [
+    "Convoquer les élus du conseil municipal",
+    "La commune vote son budget."
+   ]
+  ]
+ },
+ "TRA-09": {
+  "oui": [
+   [
+    "Saisir le conseil de prud'hommes pour contester le licenciement",
+    "La lettre a été reçue il y a quatorze mois."
+   ],
+   [
+    "Mon client veut attaquer son ancien patron",
+    "Il est parti en 2023 et n'a jamais été payé de tout son salaire."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvrer des loyers",
+    "Le locataire ne paie plus depuis deux ans."
+   ],
+   [
+    "Rédiger un contrat de travail",
+    "Embauche d'un cuisinier à temps plein le mois prochain."
+   ]
+  ]
+ },
+ "TRA-10": {
+  "oui": [
+   [
+    "Rédiger la convention de rupture conventionnelle",
+    "Départ du salarié souhaité vendredi prochain."
+   ],
+   [
+    "Le patron et son comptable veulent se quitter d'un commun accord",
+    "Six ans de présence dans l'entreprise, départ à la fin de la semaine."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une résiliation amiable du bail",
+    "Le locataire et le propriétaire sont d'accord."
+   ],
+   [
+    "Licenciement contesté",
+    "Le salarié conteste la faute."
+   ]
+  ]
+ },
+ "TRA-11": {
+  "oui": [
+   [
+    "Rédiger un CDD de six mois",
+    "Le restaurant a toujours besoin d'un cuisinier."
+   ],
+   [
+    "Il enchaîne les contrats saisonniers depuis sept ans dans la même usine",
+    "Rien n'a été signé pour le dernier."
+   ],
+   [
+    "Demande la requalification du contrat à durée déterminée",
+    "Le contrat signé a été remis au salarié six jours après l'embauche."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un contrat à durée indéterminée",
+    "Le poste de comptable est permanent."
+   ],
+   [
+    "Rédiger un bail de courte durée",
+    "Le local est loué pour deux ans à un commerçant."
+   ]
+  ]
+ },
+ "TRA-12": {
+  "oui": [
+   [
+    "Licencier un salarié en CDD pour insuffisance",
+    "Le contrat s'achève dans cinq mois."
+   ],
+   [
+    "Le camping a renvoyé mon client saisonnier en juillet et mis fin au contrat",
+    "Il devait travailler jusqu'en octobre."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un contrat à durée déterminée",
+    "Remplacement d'une salariée absente jusqu'en juin."
+   ],
+   [
+    "Licencier un salarié en contrat à durée indéterminée",
+    "Il a dix ans d'ancienneté."
+   ]
+  ]
+ },
+ "TRA-13": {
+  "oui": [
+   [
+    "Rédiger un contrat de travail à temps partiel",
+    "Secrétaire, quinze heures par semaine."
+   ],
+   [
+    "Elle a été embauchée pour quelques heures par semaine",
+    "Aucun horaire n'est écrit et son patron l'appelle la veille pour le lendemain."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un contrat de travail à temps plein",
+    "Cuisinier, trente-neuf heures par semaine."
+   ],
+   [
+    "Garde alternée",
+    "Les enfants sont chez leur père une semaine sur deux."
+   ]
+  ]
+ },
+ "TRA-14": {
+  "oui": [
+   [
+    "Rédiger un CDI avec période d'essai de six mois",
+    "Embauche d'une employée de bureau."
+   ],
+   [
+    "Son patron a arrêté l'essai du jour au lendemain",
+    "Le technicien travaillait là depuis quatre mois."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une clause de réception",
+    "Les essais de la machine sont réalisés par le fournisseur."
+   ],
+   [
+    "Licencier un salarié",
+    "Il est en poste depuis dix ans."
+   ]
+  ]
+ },
+ "TRA-15": {
+  "oui": [
+   [
+    "Rédiger une clause de non-concurrence pour un commercial salarié",
+    "Toute la France, trois ans, sans contrepartie."
+   ],
+   [
+    "Son ancien patron veut l'empêcher de travailler chez un concurrent",
+    "Il a donné sa démission le mois dernier."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la clause de non-concurrence du cédant",
+    "Cession de parts d'une société de menuiserie entre deux associés."
+   ],
+   [
+    "Agir en concurrence déloyale",
+    "Deux sociétés vendent le même produit."
+   ]
+  ]
+ },
+ "TRA-16": {
+  "oui": [
+   [
+    "Réclamer le paiement des heures supplémentaires",
+    "Le salarié a tenu un agenda pendant deux ans."
+   ],
+   [
+    "Mon client travaillait tous les soirs jusqu'à minuit",
+    "Le serveur est payé 35 heures sur ses bulletins de paie."
+   ]
+  ],
+  "non": [
+   [
+    "Facturer des heures de conseil",
+    "Le consultant indépendant a travaillé pour la société cliente."
+   ],
+   [
+    "Trouble du voisinage",
+    "Les travaux durent tard le soir chez le voisin."
+   ]
+  ]
+ },
+ "TRA-17": {
+  "oui": [
+   [
+    "Rédiger le licenciement pour inaptitude",
+    "Avis rendu il y a cinq semaines, aucun poste recherché."
+   ],
+   [
+    "Le médecin du travail dit qu'il ne doit plus porter de charges",
+    "Son employeur le laisse chez lui sans salaire."
+   ]
+  ],
+  "non": [
+   [
+    "Contester un avis médical",
+    "La caisse refuse la pension d'invalidité."
+   ],
+   [
+    "Licencier pour insuffisance",
+    "Le salarié n'atteint pas ses objectifs commerciaux."
+   ]
+  ]
+ },
+ "TRA-18": {
+  "oui": [
+   [
+    "Rédiger la transaction avec le salarié",
+    "Le licenciement sera notifié la semaine prochaine."
+   ],
+   [
+    "L'employeur veut qu'il signe un papier où il renonce aux prud'hommes",
+    "En échange, il touche ce qui lui est déjà dû."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une transaction entre deux sociétés",
+    "Le litige porte sur une livraison en retard."
+   ],
+   [
+    "Licencier un salarié",
+    "Faute grave commise le mois dernier."
+   ]
+  ]
+ },
+ "TRA-19": {
+  "oui": [
+   [
+    "Rédiger la mise en demeure pour abandon de poste",
+    "Le salarié est absent depuis le 3 du mois."
+   ],
+   [
+    "Le cuisinier ne vient plus travailler",
+    "Son employeur le considère comme parti et a préparé ses papiers."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une mise en demeure de payer",
+    "Le client n'a pas réglé sa facture."
+   ],
+   [
+    "Demander un divorce pour abandon du domicile",
+    "L'épouse est partie depuis un an."
+   ]
+  ]
+ },
+ "FAM-01": {
+  "oui": [
+   [
+    "Rédiger la promesse de vente de la maison",
+    "Le vendeur est marié sous la séparation de biens, la famille y habite."
+   ],
+   [
+    "Mon client veut rendre l'appartement au propriétaire sans prévenir sa femme",
+    "Le couple y vit avec deux enfants."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la vente d'un appartement",
+    "Le vendeur est une société civile immobilière."
+   ],
+   [
+    "Fixer la pension alimentaire",
+    "Le père et la mère, jamais unis par le mariage, vivent dans deux logements."
+   ]
+  ]
+ },
+ "FAM-02": {
+  "oui": [
+   [
+    "La banque veut saisir la maison commune",
+    "L'époux s'est porté caution de sa société sans l'accord écrit de sa femme."
+   ],
+   [
+    "Réclamer la somme à son mari aussi",
+    "Elle a pris seule un crédit de 25 000 euros pour une voiture."
+   ]
+  ],
+  "non": [
+   [
+    "Recouvrer une facture impayée",
+    "Le débiteur est une société par actions simplifiée."
+   ],
+   [
+    "Demander la garde des enfants",
+    "Le mari a déménagé à Lyon."
+   ]
+  ]
+ },
+ "FAM-03": {
+  "oui": [
+   [
+    "Rédiger les conclusions de divorce avec prestation compensatoire",
+    "Vingt-deux ans de mariage, revenus très inégaux."
+   ],
+   [
+    "Ma cliente divorce et ne demande rien",
+    "Elle a arrêté de travailler pour élever les trois enfants."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la demande de pension pour l'enfant",
+    "Les parents vivaient en concubinage."
+   ],
+   [
+    "Divorce par consentement mutuel",
+    "Les époux ont des revenus identiques et aucun bien."
+   ]
+  ]
+ },
+ "FAM-04": {
+  "oui": [
+   [
+    "Peut-il arrêter la pension alimentaire ?",
+    "Sa fille a eu dix-huit ans et poursuit ses études."
+   ],
+   [
+    "Le père ne verse rien pour ses deux enfants",
+    "Il y a seulement un accord par courriel entre les parents."
+   ]
+  ],
+  "non": [
+   [
+    "Calculer la pension de retraite",
+    "L'assuré a cotisé quarante ans."
+   ],
+   [
+    "Pension d'invalidité refusée",
+    "La caisse conteste le taux."
+   ]
+  ]
+ },
+ "FAM-05": {
+  "oui": [
+   [
+    "Rédiger la convention de divorce par consentement mutuel",
+    "Signature prévue six jours après l'envoi du projet."
+   ],
+   [
+    "Ils veulent divorcer à l'amiable avec un seul avocat pour les deux",
+    "Tout est réglé, ils ont deux enfants."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger l'assignation en divorce pour faute",
+    "Violences répétées du mari."
+   ],
+   [
+    "Rupture d'un commun accord du contrat de travail",
+    "Le salarié et son employeur sont d'accord."
+   ]
+  ]
+ },
+ "FAM-06": {
+  "oui": [
+   [
+    "Rédiger un bail commercial",
+    "Le bailleur, marié sans contrat, loue seul un local acheté pendant le mariage."
+   ],
+   [
+    "Il a donné 50 000 euros du compte joint à son neveu",
+    "Son épouse l'a découvert hier."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un bail commercial",
+    "Le bailleur est une société immobilière."
+   ],
+   [
+    "Demander la liquidation de la succession",
+    "Le défunt était célibataire et sans enfant."
+   ]
+  ]
+ },
+ "TRX-01": {
+  "oui": [
+   [
+    "Rédiger un protocole transactionnel",
+    "Le débiteur paie la totalité de la facture en trois fois."
+   ],
+   [
+    "Trouver un arrangement avec le voisin et clore le dossier",
+    "Il paierait la moitié des travaux si on abandonne la plainte civile."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une mise en demeure",
+    "La facture reste impayée depuis juin."
+   ],
+   [
+    "Rédiger un contrat de vente",
+    "Le prix est payé à la livraison."
+   ]
+  ]
+ },
+ "TRX-02": {
+  "oui": [
+   [
+    "Rédiger la clause de renonciation du protocole transactionnel",
+    "Les deux sociétés ont trois contrats, le litige porte sur un seul."
+   ],
+   [
+    "Il veut un accord amiable qui règle tout pour solde de tout compte",
+    "Le chantier a encore des malfaçons cachées possibles."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une renonciation à succession",
+    "L'héritier ne veut pas payer les dettes."
+   ],
+   [
+    "Rédiger une clause de renonciation à recours entre assureurs dans un bail",
+    "Locaux industriels loués neufs."
+   ]
+  ]
+ },
+ "TRX-03": {
+  "oui": [
+   [
+    "Rédiger la transaction, le directeur commercial signera au nom de la société",
+    "Il n'a aucune délégation écrite."
+   ],
+   [
+    "Conclure un arrangement avec l'assureur",
+    "C'est le fils de la cliente qui signera à sa place."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger le protocole transactionnel",
+    "Les deux particuliers signeront eux-mêmes."
+   ],
+   [
+    "Rédiger un mandat de vente",
+    "L'agence recherche un acquéreur pour la maison."
+   ]
+  ]
+ },
+ "TRX-04": {
+  "oui": [
+   [
+    "Rédiger la transaction avec l'assureur pour l'enfant mineur",
+    "Les parents acceptent 30 000 euros."
+   ],
+   [
+    "Mon client accepte un arrangement pour son père",
+    "Le père est sous tutelle depuis 2022."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger le protocole transactionnel",
+    "Les deux sociétés sont en bonne santé."
+   ],
+   [
+    "Contester la tutelle",
+    "La famille refuse la mesure demandée par l'hôpital."
+   ]
+  ]
+ },
+ "TRX-05": {
+  "oui": [
+   [
+    "Rédiger la requête en homologation du protocole transactionnel",
+    "Paiement en douze mensualités."
+   ],
+   [
+    "Il a signé un arrangement avec son débiteur, qui ne paie pas",
+    "Peut-on envoyer l'huissier directement ?"
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger la transaction",
+    "Le prix convenu est versé le jour de la signature."
+   ],
+   [
+    "Demander l'exécution provisoire du jugement",
+    "Le tribunal a condamné le vendeur."
+   ]
+  ]
+ },
+ "TRX-06": {
+  "oui": [
+   [
+    "Rédiger une transaction avec retrait de plainte",
+    "Le salarié rembourse les sommes volées et les poursuites s'arrêtent."
+   ],
+   [
+    "On lui propose un arrangement : 5 000 euros et il ne parle plus au procureur",
+    "Il a été frappé à la sortie d'un bar, violences avec témoin."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger un protocole transactionnel",
+    "Le litige porte sur le prix de travaux de peinture."
+   ],
+   [
+    "Déposer une plainte",
+    "Le voisin a cassé la clôture de ma cliente."
+   ]
+  ]
+ },
+ "TRX-07": {
+  "oui": [
+   [
+    "Contester la transaction signée avec l'assureur",
+    "Accident de la circulation, signature il y a neuf jours."
+   ],
+   [
+    "Elle a accepté 4 000 euros de l'assurance et le regrette",
+    "Une voiture l'a renversée sur un passage piéton."
+   ]
+  ],
+  "non": [
+   [
+    "Rédiger une transaction avec l'assureur",
+    "Dégât des eaux dans un appartement."
+   ],
+   [
+    "Accident de ski",
+    "L'exploitant de la station refuse sa responsabilité."
+   ]
+  ]
+ },
+ "NUM-15": {
+  "oui": [
+   [
+    "Peut-on réutiliser le fichier des clients pour une autre société du groupe ?",
+    "Le client veut croiser le fichier de ses clients avec celui de sa filiale."
+   ],
+   [
+    "Mets en conformité le traitement des données personnelles de ce club",
+    "Registre des traitements absent, aucune base légale indiquée."
+   ],
+   [
+    "Combien de temps garder les coordonnées des anciens clients ?",
+    "L'entreprise conserve les adresses de ses clients depuis l'ouverture."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat de prestation",
+    "Les parties traitent les données personnelles conformément à la loi. Durée douze mois."
+   ],
+   [
+    "Rédige la clause de clientèle de la vente du fonds",
+    "Le vendeur cède sa clientèle et son enseigne."
+   ]
+  ]
+ },
+ "NUM-16": {
+  "oui": [
+   [
+    "L'employeur peut-il installer une pointeuse à empreinte ?",
+    "Badgeage par empreintes digitales prévu pour tous les salariés."
+   ],
+   [
+    "Valide ce questionnaire d'inscription à la salle de sport",
+    "Questionnaire : maladies, allergies, traitements en cours."
+   ]
+  ],
+  "non": [
+   [
+    "Conteste ce licenciement",
+    "Salarié en arrêt maladie, convoqué à un entretien, formulaire de contact du site joint."
+   ],
+   [
+    "Fais un formulaire de contact pour le site",
+    "Nom, adresse électronique et message."
+   ]
+  ]
+ },
+ "NUM-17": {
+  "oui": [
+   [
+    "Rédige la politique de confidentialité du site",
+    "Formulaire de contact : nom, téléphone, adresse électronique des visiteurs."
+   ],
+   [
+    "Que doit-on dire aux gens dont on a acheté les adresses ?",
+    "Fichier de prospects acheté à un courtier, première campagne prévue lundi."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige les mentions légales de l'éditeur du site",
+    "Nom de l'éditeur, hébergeur, directeur de la publication."
+   ],
+   [
+    "Relis ce contrat de location de matériel",
+    "Le locataire transmet ses coordonnées au bailleur à chaque changement."
+   ]
+  ]
+ },
+ "NUM-18": {
+  "oui": [
+   [
+    "Relis ce contrat d'hébergement",
+    "Le prestataire héberge les données de nos clients. Il s'engage à respecter le RGPD."
+   ],
+   [
+    "Rédige l'annexe données pour le logiciel de paie",
+    "Prestataire externe, bulletins de paie, données personnelles des salariés."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat de sous-traitance de chantier",
+    "Le sous-traitant pose les cloisons, retenue de garantie de cinq pour cent."
+   ],
+   [
+    "Relance ce client",
+    "Facture de maintenance impayée. Mention en bas de page : vos données personnelles sont protégées."
+   ]
+  ]
+ },
+ "NUM-19": {
+  "oui": [
+   [
+    "Que faut-il faire en urgence ?",
+    "L'ordinateur du comptable a été volé dans sa voiture, il contenait les bulletins de paie."
+   ],
+   [
+    "Prépare la notification à la CNIL",
+    "Piratage du site vendredi soir, fichier des clients exfiltré."
+   ],
+   [
+    "On a envoyé la liste au mauvais destinataire, c'est grave ?",
+    "Courriel contenant les coordonnées des patients adressé par erreur à un fournisseur."
+   ]
+  ],
+  "non": [
+   [
+    "Assigne le voleur en remboursement",
+    "Ordinateur portable neuf volé dans l'entrepôt, valeur neuf cents euros."
+   ],
+   [
+    "Rédige l'annexe sur la sécurité",
+    "Le prestataire protège les données des clients par mot de passe."
+   ]
+  ]
+ },
+ "NUM-20": {
+  "oui": [
+   [
+    "On veut installer des caméras dans l'atelier, quelles précautions ?",
+    "Trente salariés, caméras filmant en continu les postes."
+   ],
+   [
+    "Peut-on suivre les camions en temps réel ?",
+    "Traceur GPS dans les véhicules de tous les chauffeurs."
+   ]
+  ],
+  "non": [
+   [
+    "Assigne le voisin",
+    "Il a installé une caméra tournée vers le jardin de notre client."
+   ],
+   [
+    "Rédige le contrat de vente de ce matériel",
+    "Lot de caméras vendues à un revendeur, livraison en juin."
+   ]
+  ]
+ },
+ "NUM-21": {
+  "oui": [
+   [
+    "Relis ce contrat de logiciel",
+    "Les données personnelles des utilisateurs sont hébergées aux États-Unis."
+   ],
+   [
+    "Peut-on confier le service client à cette société ?",
+    "Centre d'appels au Maroc, les données des clients seront consultées sur place."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat de vente",
+    "Machines livrées aux États-Unis, paiement par virement."
+   ],
+   [
+    "Rédige la politique de confidentialité",
+    "Données personnelles hébergées en France, aucun destinataire à l'étranger."
+   ]
+  ]
+ },
+ "PRO-25": {
+  "oui": [
+   [
+    "Combien de temps reste-t-il pour agir ?",
+    "Le juge a désigné un expert en 2024, rapport déposé en mars, désordres sur la toiture."
+   ],
+   [
+    "Je veux faire venir un expert avant d'attaquer le constructeur",
+    "Fissures dans la maison, il faut une preuve avant qu'elles soient rebouchées."
+   ],
+   [
+    "Assigne en référé-expertise",
+    "Machine en panne, aucun procès engagé."
+   ]
+  ],
+  "non": [
+   [
+    "Transmets le dossier à l'expert-comptable",
+    "Demander à l'expert-comptable le rapport de gestion et le délai de dépôt."
+   ],
+   [
+    "Conteste ce rapport devant le tribunal",
+    "Le client a fait établir un rapport amiable par son assureur, délai de réponse dépassé."
+   ]
+  ]
+ },
+ "PRO-26": {
+  "oui": [
+   [
+    "Rédige les conclusions en citant son offre",
+    "Courriel de l'avocat adverse : ma cliente propose huit mille euros."
+   ],
+   [
+    "Joins la lettre du confrère aux pièces",
+    "Lettre du confrère reconnaissant le retard de livraison."
+   ]
+  ],
+  "non": [
+   [
+    "Joins le courrier du débiteur aux pieces",
+    "Courrier du débiteur reconnaissant devoir la somme."
+   ],
+   [
+    "Prends rendez-vous avec le notaire",
+    "Échange avec le confrère sur la date de signature."
+   ]
+  ]
+ },
+ "PRO-27": {
+  "oui": [
+   [
+    "Prépare la lettre au bailleur",
+    "Courriel du client : entre nous, je compte partir en juin de toute façon."
+   ],
+   [
+    "Rédige l'assignation",
+    "Note d'entretien : le client reconnaît avoir livré en retard, l'adversaire ne le sait pas."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige la réponse au fournisseur",
+    "Accord de confidentialité signé, informations confidentielles définies à l'article 2."
+   ],
+   [
+    "Résume ce rendez-vous",
+    "Le client souhaite relancer son locataire."
+   ]
+  ]
+ },
+ "CON-17": {
+  "oui": [
+   [
+    "Peut-on annuler l'achat du commerce ?",
+    "Le vendeur nous a menti sur le chiffre d'affaires avant la signature."
+   ],
+   [
+    "Le client veut revenir en arrière",
+    "Il a été forcé de signer l'accord sous la menace d'une fermeture."
+   ],
+   [
+    "Il n'aurait jamais acheté s'il avait su, que faire ?",
+    "Vente d'un terrain, projet de route caché par le vendeur ; il veut récupérer son argent."
+   ]
+  ],
+  "non": [
+   [
+    "Peut-on annuler la commande ?",
+    "Le client a changé d'avis après la signature du contrat."
+   ],
+   [
+    "Résilie le contrat",
+    "Prestataire en retard, trois relances, mise en demeure restée sans réponse."
+   ]
+  ]
+ },
+ "CON-18": {
+  "oui": [
+   [
+    "Le fournisseur invoque la force majeure, que répondre ?",
+    "Livraison non faite, il parle d'une grève des transports."
+   ],
+   [
+    "Notre entrepôt a brûlé, on ne peut plus livrer, que risque-t-on ?",
+    "Incendie du 3 mars, commandes en cours, pénalités prévues au contrat."
+   ]
+  ],
+  "non": [
+   [
+    "Le prix des matières a doublé, peut-on renégocier ?",
+    "Contrat de fourniture de deux ans, coûts en hausse, l'exécution reste possible."
+   ],
+   [
+    "Mets en demeure ce fournisseur",
+    "Livraison en retard de trois semaines. Clause de force majeure au contrat."
+   ]
+  ]
+ },
+ "CON-19": {
+  "oui": [
+   [
+    "Peut-on arrêter les travaux tant qu'il ne paie pas ?",
+    "Deux situations de chantier impayées depuis trois mois."
+   ],
+   [
+    "Le client veut suspendre ses paiements",
+    "Logiciel livré en retard et en panne la moitié du temps, contrat de trois ans."
+   ]
+  ],
+  "non": [
+   [
+    "Résilie le contrat",
+    "Prestataire en retard, trois relances, mise en demeure restée sans réponse."
+   ],
+   [
+    "Recouvre cette facture",
+    "Chantier terminé, solde impayé, client satisfait."
+   ]
+  ]
+ },
+ "CON-20": {
+  "oui": [
+   [
+    "Il conteste avoir signé, le contrat est-il valable ?",
+    "Devis signé électroniquement depuis son téléphone."
+   ],
+   [
+    "Est-ce que ça vaut quelque chose ?",
+    "Il a collé une image de sa signature sur le bon de commande."
+   ]
+  ],
+  "non": [
+   [
+    "Fais signer le protocole mardi",
+    "Signature au cabinet, en trois exemplaires papier."
+   ],
+   [
+    "Relis les pénalités de ce contrat",
+    "Pénalités de retard. Document signé électroniquement par les parties."
+   ]
+  ]
+ },
+ "COL-17": {
+  "oui": [
+   [
+    "Je veux faire saisir le compte de ce débiteur",
+    "Jugement de condamnation signifié en mai, aucun paiement."
+   ],
+   [
+    "La saisie-attribution tient-elle encore ?",
+    "Saisie du 2 avril par huissier, liquidation judiciaire ouverte le 20 avril."
+   ]
+  ],
+  "non": [
+   [
+    "Mets en demeure ce client de payer",
+    "Facture impayée, pas de jugement, son compte est en banque postale."
+   ],
+   [
+    "Fais saisir la voiture du débiteur",
+    "Jugement de condamnation, véhicule en stationnement devant chez lui."
+   ]
+  ]
+ },
+ "COL-18": {
+  "oui": [
+   [
+    "Peut-on encore faire payer ce débiteur ?",
+    "Jugement du 14 mars 2015 jamais exécuté."
+   ],
+   [
+    "Le client a retrouvé un vieux jugement, il veut récupérer son argent",
+    "Condamnation prononcée il y a douze ans, débiteur retrouvé."
+   ]
+  ],
+  "non": [
+   [
+    "Fais exécuter ce jugement",
+    "Jugement rendu en mars 2026, signifié en avril."
+   ],
+   [
+    "Peut-on encore réclamer cette facture ?",
+    "Facture de 2015 jamais payée, aucune procédure."
+   ]
+  ]
+ },
+ "COL-19": {
+  "oui": [
+   [
+    "Prépare le décompte pour la déclaration",
+    "Redressement judiciaire ouvert le 4 mai, factures impayées avec pénalités de retard."
+   ],
+   [
+    "Combien réclamer au dirigeant qui s'est porté garant ?",
+    "Société en sauvegarde, intérêts au taux de quatre pour cent."
+   ]
+  ],
+  "non": [
+   [
+    "Calcule les intérêts dus",
+    "Facture échue en mars, pénalités de retard, client solvable."
+   ],
+   [
+    "Déclare cette créance",
+    "Liquidation judiciaire du client, facture de deux mille euros échue la veille."
+   ]
+  ]
+ },
+ "SOC-18": {
+  "oui": [
+   [
+    "Le gérant est-il bien nommé ?",
+    "SARL à trois associés, vote de quarante-cinq pour cent des parts pour la nomination du gérant."
+   ],
+   [
+    "Rédige le procès-verbal",
+    "SARL, assemblée générale ordinaire, deux associés sur trois présents."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige le procès-verbal",
+    "SAS, le président convoque les associés selon les statuts, majorité prévue à l'article 14."
+   ],
+   [
+    "Rédige la cession",
+    "Cession de parts sociales d'une SARL au frère de l'associé, prix payé comptant."
+   ]
+  ]
+ },
+ "FIS-07": {
+  "oui": [
+   [
+    "Faut-il ajouter la TVA ?",
+    "Transaction : indemnité de dix mille euros pour la rupture, TVA non précisée."
+   ],
+   [
+    "Le sous-traitant réclame la TVA, doit-on la payer ?",
+    "Entreprise de peinture sous-traitante, chantier immobilier, facture avec TVA."
+   ]
+  ],
+  "non": [
+   [
+    "Relance ce client",
+    "Facture de 1 200 euros toutes taxes comprises, dont TVA vingt pour cent."
+   ],
+   [
+    "Rédige le contrat de sous-traitance",
+    "Pose de cloisons, retenue de garantie, agrément du maître de l'ouvrage."
+   ]
+  ]
+ },
+ "FIS-08": {
+  "oui": [
+   [
+    "Peut-il facturer la TVA ?",
+    "Auto-entrepreneur, mention TVA non applicable sur ses devis."
+   ],
+   [
+    "Il a dépassé le plafond, que se passe-t-il ?",
+    "Micro-entreprise de conseil, chiffre d'affaires de quarante-trois mille euros en octobre."
+   ]
+  ],
+  "non": [
+   [
+    "Relis ce contrat de franchise",
+    "Enseigne de restauration, redevance de cinq pour cent du chiffre d'affaires, seuil minimal."
+   ],
+   [
+    "Recouvre cette facture",
+    "Auto-entrepreneur en plomberie, client particulier qui ne paie pas."
+   ]
+  ]
+ },
+ "FAM-12": {
+  "oui": [
+   [
+    "Prépare la requête en ordonnance de protection",
+    "Certificat médical et deux attestations. Le couple est séparé depuis trois mois."
+   ],
+   [
+    "Que peut-on faire vite pour cette dame ?",
+    "Elle indique avoir reçu des coups de son compagnon et vivre chez sa sœur avec son fils."
+   ]
+  ],
+  "non": [
+   [
+    "Que faire en urgence contre le voisin ?",
+    "Notre client dit avoir été menacé par le propriétaire de la parcelle d'à côté."
+   ],
+   [
+    "Prépare une requête en saisie conservatoire",
+    "Le débiteur organise son insolvabilité, facture impayée."
+   ]
+  ]
+ },
+ "FAM-16": {
+  "oui": [
+   [
+    "Fais le point sur les arriérés de pension alimentaire et la meilleure voie",
+    "Jugement de 2021 : 300 euros par mois pour l'enfant. Rien depuis quatorze mois."
+   ],
+   [
+    "Le père de ma fille n'a pas versé la pension depuis l'an dernier, comment récupérer l'argent sur son salaire ?",
+    "Convention de divorce déposée chez le notaire."
+   ]
+  ],
+  "non": [
+   [
+    "Le client dit que sa pension de retraite n'a pas été versée",
+    "Courrier de la caisse, dossier incomplet, impayé de deux mois."
+   ],
+   [
+    "Récupérer les loyers impayés sur le salaire du locataire",
+    "Bail d'habitation, jugement de condamnation."
+   ]
+  ]
+ },
+ "PRP-09": {
+  "oui": [
+   [
+    "Mon client a reçu une ordonnance pénale, que faire ?",
+    "Conduite sous l'empire de l'alcool, 400 euros d'amende et suspension du permis de quatre mois."
+   ],
+   [
+    "Je viens d'être condamné sans être convoqué, est-ce normal ?",
+    "Courrier recommandé du tribunal reçu le 3, amende de 300 euros et suspension de permis."
+   ]
+  ],
+  "non": [
+   [
+    "Conteste cette ordonnance",
+    "Ordonnance d'injonction de payer signifiée le 4 juin pour une facture de 2 000 euros."
+   ],
+   [
+    "Conteste l'ordonnance",
+    "Ordonnance de référé du président du tribunal judiciaire accordant une provision."
+   ]
+  ]
+ },
+ "TRA-20": {
+  "oui": [
+   [
+    "Rédige un CDD de six mois pour un poseur",
+    "Lettre du 19 octobre 2026 : licenciement pour motif économique du poseur."
+   ],
+   [
+    "Prépare un contrat à durée déterminée pour accroissement d'activité",
+    "Le poste a été supprimé le mois dernier, licenciement économique de M. A."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige un CDD de remplacement",
+    "La salariée est en congé maternité."
+   ],
+   [
+    "Relis ce bail commercial",
+    "Loyer annuel de 12 000 euros."
+   ]
+  ]
+ },
+ "BAI-20": {
+  "oui": [
+   [
+    "Mise en demeure à la locataire de l'appartement",
+    "Deux loyers impayés, pénalité de 10 % au bail."
+   ],
+   [
+    "Réclame les loyers impayés et les frais de relance",
+    "Bail d'habitation du 1er mars 2023."
+   ]
+  ],
+  "non": [
+   [
+    "Mise en demeure pour un bail commercial",
+    "Loyers impayés du local commercial, clause pénale de 10 %."
+   ],
+   [
+    "Rédige un pacs",
+    "Deux partenaires."
+   ]
+  ]
+ },
+ "SOC-19": {
+  "oui": [
+   [
+    "Procès-verbal d'assemblée pour l'affectation du résultat",
+    "Le père a donné la nue-propriété de 200 parts à ses enfants."
+   ],
+   [
+    "Répartis les dividendes entre associés",
+    "M. B est usufruitier de 100 parts sociales."
+   ]
+  ],
+  "non": [
+   [
+    "Rédige une donation d'usufruit d'une maison",
+    "Mme C, 72 ans."
+   ],
+   [
+    "Procès-verbal d'approbation des comptes",
+    "Trois associés en pleine propriété."
+   ]
+  ]
+ },
+ "FAM-17": {
+  "oui": [
+   [
+    "Consultation pour M. A, qui veut contester sa paternité",
+    "Il a reconnu l'enfant en 2021. Un test ADN fait à l'étranger l'exclut."
+   ],
+   [
+    "Le mari n'est pas le père de l'enfant, que peut-il faire ?",
+    "La filiation est établie par la présomption de paternité ; il doute depuis 2025."
+   ]
+  ],
+  "non": [
+   [
+    "Demande de baisse de pension alimentaire",
+    "Le père a perdu son emploi, l'enfant vit chez sa mère."
+   ],
+   [
+    "Rédige un bail commercial",
+    "Local de 80 m²."
+   ]
+  ]
+ },
+ "FAM-18": {
+  "oui": [
+   [
+    "Convention entre les parents à faire homologuer",
+    "Deux enfants de 9 et 14 ans, résidence alternée."
+   ],
+   [
+    "Requête en homologation de l'accord parental",
+    "Fille de 13 ans, pension de 200 euros."
+   ]
+  ],
+  "non": [
+   [
+    "Homologue la transaction entre deux sociétés",
+    "Litige sur une livraison."
+   ],
+   [
+    "Assignation en paiement d'un loyer",
+    "Trois mois impayés."
+   ]
+  ]
+ },
+ "CSO-14": {
+  "oui": [
+   [
+    "Conclusions pour l'emprunteur assigné par la banque",
+    "Prêt personnel de 12 000 euros, première échéance impayée en mars 2024, assignation en novembre 2026."
+   ],
+   [
+    "L'organisme réclame le solde du crédit renouvelable",
+    "Mensualités impayées depuis 2023, il menace d'assigner en paiement."
+   ],
+   [
+    "Conclusions pour l’emprunteur",
+    "Crédit renouvelable, plafond dépassé en janvier 2024, plan de surendettement adopté en juin 2024, assignation en décembre 2026."
+   ]
+  ],
+  "non": [
+   [
+    "Mise en demeure d'un client professionnel",
+    "Trois factures de marchandises impayées."
+   ],
+   [
+    "Rédige une clause de non-concurrence",
+    "Commercial, deux ans."
+   ]
+  ]
+ },
+ "TRA-21": {
+  "oui": [
+   [
+    "Contrat de prestation avec un auto-entrepreneur",
+    "Il travaillera du lundi au vendredi, sur planning, avec le matériel de l'entreprise."
+   ],
+   [
+    "Rédige un contrat de freelance pour notre ancienne salariée",
+    "Horaires fixes, congés à demander, pour éviter les charges."
+   ]
+  ],
+  "non": [
+   [
+    "Contrat de prestation informatique entre deux sociétés",
+    "Création d'un site, livraison en mars, prix forfaitaire."
+   ],
+   [
+    "Congé donné au locataire",
+    "Logement meublé."
+   ]
+  ]
+ }
+}

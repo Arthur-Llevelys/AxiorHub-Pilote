@@ -84,6 +84,8 @@ def delais_faux(texte):
     out = []
     for phrase in _phrases(texte):
         dates, durees = [(m, _date(m)) for m in _ENTIERE.finditer(phrase)], list(_DUREE.finditer(phrase))
+        if re.search(r"\b(?:dans|sous|dans l[ea]s?) (?:le|un) mois\b", phrase, re.I):      # « dans le mois, ou dans les deux mois » : deux délais, pas un
+            continue
         if len(durees) != 1 or len(dates) != 2 or not all(d for _, d in dates) or dates[0][1] == dates[1][1] or '|' in phrase:
             continue
         (m1, a), (m2, b) = dates
@@ -265,6 +267,97 @@ def origine_date(texte, brut):
             for d, b in dates if n and not re.search(r'ouvr|franc', m[2], re.I) else ():
                 if d != cible and K.decaler(d, n, K._unite(m[2])) == cible:
                     return '%s + %s' % (b, m[0].strip())
+    return _origine_voisine(_nu(texte), brut)
+
+
+_LE_MOIS = re.compile(r"\b(?:dans|sous|apr[èe]s) (?:le|un) (mois|an)\b|\bd[’'](?:un|une) (mois|an|ann[ée]e)\b", re.I)
+
+
+def _origine_voisine(texte, brut):
+    """5.6.135 : même calcul quand la durée est dans la phrase et le point de départ ailleurs dans l'écrit (« l'assemblée du 26 février … ; dépôt dans le mois »)."""
+    dates = _lues(texte)
+    cible = next((d for d, b in dates if b == brut), None)
+    if cible is None:
+        return ''
+    i = texte.index(brut)
+    pres = texte[max(0, i - 400):i + 200]
+    durees = [(m.start(), int(m[1]) if m[1].isdigit() else _LETTRES.get(m[1].lower()), K._unite(m[2]), m[0].strip()) for m in _DUREE.finditer(pres) if not re.search(r'ouvr|franc', m[2], re.I)]
+    durees += [(m.start(), 1, K._unite(m[1] or m[2]), '1 ' + ('an' if (m[1] or m[2]).lower().startswith('an') else 'mois')) for m in _LE_MOIS.finditer(pres)]
+    ici = min(i, 400)
+    for _, n, unite, dit in sorted(durees, key=lambda x: (x[0] > ici, abs(ici - x[0]))):      # la durée la plus proche d'abord
+        depart = next((b for d, b in dates if n and d < cible and K.decaler(d, n, unite) == cible), None)
+        if depart:
+            return '%s + %s' % (depart, dit)
+    return ''
+
+
+def _somme_ecrite(brut):
+    m = re.match(r'\s*(\d[\d \u00a0\u202f.]*)(?:,(\d{1,2}))?', str(brut))
+    return int(re.sub(r'\D', '', m[1])) * 100 + int((m[2] or '0').ljust(2, '0')) if m else 0
+
+
+_COMPTES = re.compile(r"(?<![\d,.])(\d{1,3}(?:[ \u00a0\u202f]\d{3})*|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze) (?:nouvelles |anciennes )?(mois|ans|ann[ée]es|parts?|actions?|enfants?|trimestres?|semaines?|heures?|[ée]ch[ée]ances?|mensualit[ée]s?)\b")
+_NOMBRES = {m: n for n, m in enumerate('deux trois quatre cinq six sept huit neuf dix onze douze'.split(), 2)}
+_FRACTIONS = {'moitié': 2, 'tiers': 3, 'quart': 4, 'cinquième': 5, 'dixième': 10, 'vingtième': 20}
+
+
+def _produit(brut, cible, connus, texte):
+    """(avant, somme, après) : multiplié ou divisé par un nombre écrit à côté (mois, enfants) ou, pour des parts et des actions, n'importe où dans le texte ; None sinon."""
+    i = texte.index(brut)
+    pres = texte[max(0, i - 160):i + len(brut) + 120]
+    nombre = lambda x: _NOMBRES.get(x) or int(re.sub(r'\D', '', x))      # noqa: E731
+    comptes = [(nombre(m[1]), m[2]) for m in _COMPTES.finditer(pres)] + [(nombre(m[1]), m[2]) for m in _COMPTES.finditer(texte) if m[2][:4] in ('part', 'acti')]
+    comptes += [(12, 'mois')] if re.search(r"\bannuel|\bpar an\b|\bpar mois\b|mensuel", pres) else []
+    ici = {_somme_ecrite(x) for x in re.findall(r'\d[\d \u00a0\u202f.]*(?:,\d{1,2})? ?(?:€|euros?\b)', pres)}
+    for a in (a for a in connus if a in ici):
+        for n, u in dict.fromkeys(c for c in comptes if c[0] > 1):
+            if a * n == cible:
+                return '%s %s × ' % ('{:,}'.format(n).replace(',', '\u202f'), u), a, ''
+            if cible * n == a:
+                return '', a, ' ÷ %s %s' % ('{:,}'.format(n).replace(',', '\u202f'), u)
+        for mot, n in _FRACTIONS.items():
+            if re.search(r'\b%s\b' % mot, pres) and cible * n == a:
+                return '', a, ' ÷ %d' % n
+    return None
+
+
+def origine_montant(brut, montants, texte=''):
+    """« 2 000,00 − 1 500,00 » : l'opération, sur des sommes connues, qui donne exactement ce montant ; '' sinon. Une piste montrée à l'avocat, pas une preuve.
+    ``texte`` : seules les sommes écrites près de ce montant comptent, sinon trois nombres pris au hasard finissent par tomber juste."""
+    if texte and brut in texte:
+        i = texte.index(brut)
+        pres = texte[max(0, i - 500):i + 500]
+        montants = [x for x in montants if x in pres]
+    from collections import Counter
+    from itertools import combinations
+    cible = _somme_ecrite(brut)
+    vus = Counter(c for c in map(_somme_ecrite, montants) if c and c != cible)
+    connus = sorted(vus, reverse=True)[:24]
+    if not cible:
+        return ''
+    e = lambda c: ('{:,.2f}'.format(c / 100)).replace(',', '\u202f').replace('.', ',') + ' €'
+    for a in connus:
+        if a <= 10_000 and cible % a == 0 and cible // a <= 12:      # un forfait répété ; au-delà, une coïncidence
+            return '%d × %s' % (cible // a, e(a))
+    produit = _produit(brut, cible, connus, texte) if texte and brut in texte else None
+    if produit:
+        return produit[0] + e(produit[1]) + produit[2]
+    pres = texte[max(0, texte.index(brut) - 160):texte.index(brut) + 160] if texte and brut in texte else ''
+    for taux in dict.fromkeys(re.findall(r'(?<![\d,.])(\d{1,2}(?:,\d{1,2})?) ?(?:%|pour cent)', pres)):      # « 30 % à la signature, soit 4 350 euros »
+        a = next((a for a in connus if round(a * float(taux.replace(',', '.')) / 100) == cible), None)
+        if a:
+            return '%s %% × %s' % (taux, e(a))
+    for a in connus:      # deux salaires égaux et une prime
+        if vus[a] > 1:
+            b = cible - 2 * a
+            if b in vus and b != a:
+                return ' + '.join(map(e, (a, a, b)))
+    for n in (2, 3):
+        for groupe in combinations(connus, n):
+            if sum(groupe) == cible:
+                return ' + '.join(map(e, groupe))
+            if groupe[0] - sum(groupe[1:]) == cible:
+                return ' − '.join(map(e, groupe))
     return ''
 
 
@@ -426,12 +519,53 @@ def bareme_renomme(texte, reference):
     return '\n'.join(out), faits
 
 
+_APRES_TABLEAU = re.compile(r"\btotal\b[^|.;:\n\d]{0,60}:?\s*(%s)\s*(?:€|euros?)" % K._NOMBRE, re.I)
+
+
+def total_hors_tableau(texte, reference=''):
+    """(texte, [(écrit, juste)]) : trois factures au tableau, puis un « total » dont un chiffre est faux ; et le total général qui l'a repris. Vu : 5 688,80 € écrits pour 5 668,80 €.
+    Le total n'est changé que s'il est absent des pièces et voisin (5 %) de la somme d'une colonne ; le total général, que s'il contient exactement ce faux total."""
+    from itertools import combinations
+    nu, connus = re.sub(r'\*\*|__', '', str(texte or '')), {K._nombre(n) for n in re.findall(K._NOMBRE, reference)}
+    faits = []
+    for t in re.finditer(r'(?:^[ \t]*\|.*(?:\n|\Z)){3,}', nu, re.M):
+        lignes = [[c.strip() for c in x.strip().strip('|').split('|')] for x in t[0].strip().split('\n')]
+        corps = [x for x in lignes[1:] if not all(re.fullmatch(r':?-+:?|', c) for c in x)]
+        if len(corps) < 2 or any(re.search(r'\b(?:sous-)?total|\bavoir|acompte|vers[ée]|pay[ée]|d[ée]du', ' '.join(x), re.I) for x in corps):
+            continue
+        sommes = []
+        for i in range(len(corps[0])):
+            v = [re.fullmatch(r'\W*(%s)\s*(?:€|euros?)\W*' % K._NOMBRE, x[i], re.I) if i < len(x) else None for x in corps]
+            if all(v):
+                sommes.append(sum(K._nombre(m[1]) for m in v))
+        m = _APRES_TABLEAU.search(nu, t.end(), t.end() + 500)
+        if not m or not sommes:
+            continue
+        dit = K._nombre(m[1])
+        juste = min(sommes, key=lambda x: abs(x - dit))
+        if dit != juste and dit not in connus and abs(dit - juste) * 20 <= juste and len([x for x in sommes if abs(x - dit) * 20 <= x]) == 1:
+            faits.append((m[1], juste))
+            autres = {K._nombre(x) for x in re.findall(r'(%s)\s*(?:€|euros?)' % K._NOMBRE, nu)}
+            petits = sorted((x for x in autres if 0 < x < dit and x != juste), reverse=True)[:14]
+            for x in dict.fromkeys(re.findall(r'(%s)\s*(?:€|euros?)' % K._NOMBRE, nu)):
+                n = K._nombre(x)
+                if n > dit and n not in connus and any(sum(c) == n - dit for k in (1, 2, 3) for c in combinations(petits, k)):
+                    faits.append((x, n - dit + juste))
+    out = []
+    for dit, v in faits:
+        neuf = re.sub(r'(?<![\d,.])%s(?!\d|[,.]\d|[ \u00a0\u202f]\d{3})' % re.escape(dit), K.montant(v), texte)
+        if neuf != texte:
+            texte, out = neuf, out + [(dit, K.montant(v))]
+    return texte, out
+
+
 def refaire(texte, reference=''):
     """Tout ce que le programme corrige seul : opérations, jours ouvrables, nom d'une somme."""
     texte, faits = K.refaire(texte, reference)
     texte, jours = ouvrables_refaits(texte)
     texte, noms = bareme_renomme(texte, reference)
-    return texte, faits + jours + noms
+    texte, totaux = total_hors_tableau(texte, reference)
+    return texte, faits + jours + noms + totaux
 
 
 # ------------------------------------------------------------------------------------------------ droits abandonnés sans que le client l'ait voulu

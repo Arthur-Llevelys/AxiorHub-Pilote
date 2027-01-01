@@ -483,9 +483,10 @@ def run_analysis(desk, args, model=None):
     impacts = [{'kind': str(i.get('kind'))[:20], 'summary': str(i.get('summary'))[:2500], 'needs_decision': bool(i.get('needs_decision')), 'source_ids': [s for s in (i.get('source_ids') or []) if s in known]}
                for i in data['impacts'][:30] if isinstance(i, dict) and i.get('kind') in ('amount', 'date', 'party', 'condition', 'clause', 'style', 'missing', 'contradiction')]
     kept, refused = [], 0
+    from .fiabilite135 import proposition as _refus135   # 5.6.135 (LOI-4) : pas de règle nouvelle sans texte lu
     if not stale:
         for prop in data['proposals'][:MAX_OPERATIONS]:
-            cid = _proposal_command(desk, row, prop) if isinstance(prop, dict) else None
+            cid = _proposal_command(desk, row, prop) if isinstance(prop, dict) and not _refus135(desk, prop.get('expected_text'), prop.get('replacement')) else None
             if cid:
                 kept.append(cid)
             else:

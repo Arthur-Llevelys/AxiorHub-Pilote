@@ -487,8 +487,14 @@ def deposer(desk, mission, item, demande, box=None, model=None):
         if propre:
             box.close()
     corps, ajuste = ajuster_style(desk, item['dossier'], mail.sender, str(demande['reponse']).strip(), mission['owner'], model)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : ce qu'Ordalie cite est relu dans les codes du poste ; la règle introuvable ne part pas
+    relu135 = F135.ecrit(desk, corps, 'Réponds à ce courriel.', [{'titre': '', 'texte': mail.text}], matter=str(item['dossier'] or ''))
+    if relu135['vide']:
+        raise Stop(F135.motif_arret(relu135))
+    F135.arreter(relu135)
+    corps = relu135['texte'].strip()
     m = next((x for x in load_matters(desk.c, unfiltered=True) if str(x['id']) == str(item['dossier'])), None) or {}
-    data = {'result': {'body': corps, 'source_ids': ['incoming'], 'limits': [T('limite.ordalie')], 'requires_decision': False, 'variantes': [],
+    data = {'result': {'body': corps, 'source_ids': ['incoming'], 'limits': [T('limite.ordalie')] + relu135['lignes'], 'requires_decision': False, 'variantes': [],
                        'a_completer': []},
             'verification': None, 'intent': 'reponse_ordalie', 'matter': item['dossier'], 'matter_path': m.get('path', ''), 'key': key,
             'source_hash': digest(mail.text), 'created_at': desk.now(), 'style': 'ordalie', 'recipients': [mail.sender],

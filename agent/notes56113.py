@@ -877,6 +877,8 @@ def travail_ia(desk, args, model=None):
         reponse = re.sub(r'<[^>]{0,200}>', '', str((data or {}).get('reponse') or '')).strip()[:MAX_REPONSE]
         if not reponse:
             raise Stop('reponse_ia_vide')
+        from .fiabilite135 import interne   # 5.6.135 (LOI-4) : la commande remet la note en forme, elle n'y ajoute pas de règle
+        reponse = interne(desk, reponse, [x for x in str(texte).split('\n') if x.strip()], row['dossier'] or '')
         checkpoint(desk)                      # arrêt ou pause pendant l'appel : aucun effet
         _etat_lecture(desk, lid, 'pret', '', reponse=reponse)
         return {'lecture': lid, 'etat': 'pret'}

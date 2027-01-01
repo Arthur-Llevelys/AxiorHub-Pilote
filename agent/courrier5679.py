@@ -121,9 +121,20 @@ def run(desk, args, model=None):
             model = _model(desk, matter['id'])
         ask = {'consigne': data['consigne'], 'destinataire': data['destinataire'], 'qualite_du_destinataire': data.get('qualite', ''),
                'objet': data['objet'], 'dossier': _context(desk, matter['id'])}
-        body = str(model.complete([{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': json.dumps(ask, ensure_ascii=False)}],
+        from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : textes de la copie locale, puis relecture du courrier fini
+        lois = F135.lois_du_dossier(desk, data['consigne'] + ' ' + data['objet'], matter['id'], modele=model)
+        if lois:
+            ask['textes_de_loi'] = F135.pour_ia(lois)
+        body = str(model.complete([{'role': 'system', 'content': SYSTEM + '\n' + F135.CONSIGNE_ECRIT}, {'role': 'user', 'content': json.dumps(ask, ensure_ascii=False)}],
                                   temperature=0.2, max_tokens=2500) or '').strip()
         body = re.sub(r'^\s*(madame|monsieur|cher confr[èe]re|ch[èe]re cons[œo]e?ur)[^\n]{0,30},\s*\n', '', body, flags=re.I)
+        relu = F135.ecrit(desk, body, '%s %s %s' % (data['consigne'], data['destinataire'], 'au client' if data.get('qualite', '').lower() in ('client', 'cliente') else ''),
+                          F135.pieces_du_contexte(ask['dossier']), lois, matter['id'])
+        if relu['vide'] or not relu['word']:   # un courrier incomplet ne devient pas un Word prêt à signer
+            data['verrou135'] = relu['lignes']
+            desk.db.execute('UPDATE courriers5679 SET data=? WHERE id=?', (json.dumps(data, ensure_ascii=False), ident))
+            raise Stop(F135.motif_arret(relu))
+        body = relu['texte'].strip()
         if len(body) < 40:
             raise Stop('courrier_vide')
         values = {'destinataire': data['destinataire'], 'qualite': data.get('qualite', ''), 'adresse': data.get('adresse', ''),
@@ -153,7 +164,7 @@ def run(desk, args, model=None):
         desk.db.execute("UPDATE courriers5679 SET state='pret',path=?,error='',updated=? WHERE id=?", (path, _now(), ident))
         desk.db.commit()
         desk.audit('courrier5679_cree', {'matter': matter['id'], 'path': path, 'template_sha256': tpl['sha256']})
-        return {'id': ident, 'path': path, 'state': 'pret', 'message': 'Brouillon de courrier enregistré dans le dossier.'}
+        return {'id': ident, 'path': path, 'state': 'pret', 'message': ' '.join(['Brouillon de courrier enregistré dans le dossier.'] + relu['lignes'])}
     except Stop as ex:
         desk.db.execute("UPDATE courriers5679 SET state='erreur',error=?,updated=? WHERE id=?", (str(ex)[:200], _now(), ident))
         desk.db.commit()

@@ -27,6 +27,11 @@ LIEN = 'https://ordalie.com/r/src:fr/normative/article/LEGIARTI000019017112/fra'
 DOCX = b'PK\x03\x04' + b'\x00' * 60
 
 
+# 5.6.135 (LOI-4) : ce qu'Ordalie cite est relu avant d'être repris ; l'article de ces essais a été lu.
+ARTICLE_LU = {'id': 'V1', 'titre': 'Article 2224, Code civil', 'reference': 'Article 2224, Code civil', 'sur': True, 'url': '', 'version': 'en vigueur depuis le 2008-06-19',
+              'texte': 'Les actions personnelles ou mobilières se prescrivent par cinq ans à compter du jour où le titulaire d’un droit a connu ou aurait dû connaître les faits lui permettant de l’exercer.'}
+
+
 class Stockage(FakeNextcloud):
     def __init__(self):
         super().__init__()
@@ -557,6 +562,9 @@ class Comparaison(Base):
                 appels.append(messages)
                 return self.sortie
 
+        q = patch('agent.fiabilite135.lire_manquantes', return_value=[ARTICLE_LU])
+        q.start()
+        self.addCleanup(q.stop)
         out = od.comparer(Desk(self.f.c), json.loads(job[0]), model=Modele(json.dumps({'accords': ['Prescription quinquennale (art. 2224).'], 'divergences': [],
                                                                                        'synthese': 'Les deux réponses concordent.'})),
                           modele_cabinet=Modele('Cinq ans, article 2224 du Code civil.'))
@@ -1315,6 +1323,9 @@ class Courriels(Base):
             q = patch.object(objet_, nom, valeur)
             q.start()
             self.addCleanup(q.stop)
+        q = patch('agent.fiabilite135.lire_manquantes', return_value=[ARTICLE_LU])
+        q.start()
+        self.addCleanup(q.stop)
         for nom in ('SMTP', 'SMTP_SSL'):                                                       # jamais d'envoi
             q = patch.object(smtplib, nom, side_effect=AssertionError('envoi SMTP interdit'))
             q.start()

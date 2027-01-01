@@ -253,8 +253,10 @@ def unreadable_reason(code):
     return UNREADABLE.get(code,'')
 
 
+@__import__('agent.rideau135',fromlist=['x']).demande
 def chat(desk,args,dav,model,box=None,return_result=False):
     from .model import CHAT,validate
+    from . import externe135,rideau135   # 5.6.135 : IA externe : les notes internes et les phrases confiées restent au cabinet, et l'avocat le lit
     scope,matter,report=chat_scope(desk.c,args)
     question=args.get('question','').strip()
     if not question or len(question)>12000:raise Stop('question_requise_12000_caracteres_maximum')
@@ -273,6 +275,11 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     cadre=public.cadrer(question,{'attachments':attachment_ids,'texte_du_modele':bool(args.get('texte_du_modele')),'confirmation_humaine':str(args.get('confirmation_humaine') or '')})   # 5.6.118 (lot F3)
     general=cadre['general']
     if general:question=cadre['texte']
+    if return_result and not args.get('travail133') and externe135.consigne(question)[2] and externe135.externe(getattr(model,'cfg',None) or {'provider_type':'ollama'}):
+        result={'answer':externe135.tr(externe135.MESSAGES['confidence']),'source_ids':[],'limits':[],'proposed_actions':[]}
+        _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',(scope,question,json.dumps(result,ensure_ascii=False),'[]',now()))
+        _lier_memoire113(desk,_cur113.lastrowid,args);desk.db.commit()
+        return result
     if return_result and cadre['perimetre']=='public':
         return public.reponse(desk,cadre,str(args.get('auteur') or getattr(desk,'mission_owner567','cabinet')),pieces=bool(attachment_ids))
     if cadre['perimetre'] not in ('public','acquiescement'):   # 5.6.118 (lot I, I3) : action externe demandée : intention fermée, exécuteur choisi par le code, plan validé ; rien n'est exécuté
@@ -455,8 +462,14 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             sources+=agent_research(desk,getattr(desk,'mission_owner567','cabinet'),_role52(),question,matter['id'] if matter else '',model)
         except Exception:   # noqa: BLE001 — la réponse se fait sans outil externe
             pass
+    from . import fiabilite135 as _verrou135   # 5.6.135 (LOI-4) : la loi copiée sur le poste est lue pour toute question de droit, même sans clé ni réseau, même à la voix
+    lois135=[] if args.get('travail133') else _verrou135.textes_utiles(desk.c,__import__('agent.travaux135',fromlist=['x']).avec_regime(question,sources),place=int(limit*.35),limite=3 if voice else 6,modele=None if voice else model,delai=2 if voice else 8)
+    sources+=_verrou135.en_sources(lois135)
+    sources[:0]=args.get('pieces135') or []   # 5.6.135 : pièce du scanner, hors du dossier, lue en premier (posée par la routine, jamais par l'écran)
     sources+=args.get('sources134') or []   # 5.6.134 (lot MCP) : résultat du connecteur demandé par la personne (donnée citée sous son nom)
     turns=[] if general else list(reversed(history(desk,scope)[:4]))   # 5.6.96 (R01) : mode Général
+    for r in turns:   # 5.6.135 : une réponse passée tirée d'une note interne n'est pas relue par une IA externe
+        if any(isinstance(s,dict) and (rideau135.interne(s) or rideau135.confidences(s)) for s in json.loads(r['sources'] or '[]')):rideau135.confier(json.loads(r['response'])['answer'][:1500])
     from .relevance370 import correction_guidance
     from .learning392 import learning_context
     payload={'question_avocat':question,'dossier':{'id':matter['id'],'nom':matter['client_name']} if matter else None,
@@ -477,7 +490,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     if tri134:
         from .tri_courriels134 import consigne as _consigne_tri134
         payload['consigne_tri']=_consigne_tri134()
-    payload.update(ancrage131.regle_droit(legal,officielles131))   # 5.6.131 : sans source trouvée, consigne de ne citer aucune référence
+    payload.update(ancrage131.regle_droit(legal,officielles131+lois135))   # 5.6.131 : sans source trouvée, consigne de ne citer aucune référence
     if entrainee131:payload['regle_faits']=ancrage131.REGLE_FAITS
     payload.update(societe5688.pour_modele(controle))
     entieres133=list(sources) if args.get('travail133') and matter else None   # 5.6.133 : avant tout allègement du contexte
@@ -497,6 +510,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         payload['limites']+=' Aucune source lisible disponible : demander des précisions, ne pas inventer de faits.'
     from .vision56106 import annoter as _annoter56106,charge_utile as _charge56106,conversation as _conversation56106   # 5.6.106 (lot I)
     _vision56106=_conversation56106(desk,args,matter,dav)   # images ou pages jointes : locales, masquées avant tout envoi externe, ou texte seul
+    from .ecriture134 import retenir as _retenir135
+    _retenir135(_verrou135.question_de_droit(question) or __import__('agent.controles134',fromlist=['x']).pour_un_tiers(question))   # 5.6.135 : rien de juridique ne s'affiche avant le contrôle
     if _vision56106.pieces:payload['images_jointes']=_charge56106(_vision56106)
     try:
         complet133=None
@@ -509,6 +524,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         with _vision56106:
             calculs133=complet133.pop('calculs133',[]) if complet133 else [];statut134=complet133.pop('statut134','') if complet133 else ''
             sources+=complet133.pop('droit134',[]) if complet133 else []   # 5.6.134 (J134-08) : textes et décisions lus par le programme, cités et relus comme les autres sources
+            controle135=complet133.pop('controle135',{}) if complet133 else {}
             if complet133:complet133.pop('grille134',None)   # 5.6.134 (J134-31) : la grille ne sert qu'à l'analyse d'un dossier conduit
             if complet133:complet133['limits']=complet133['limits']+complet133.pop('contradicteur134',[])   # 5.6.134 (J134-23) : ce que l'autre partie opposera, pour l'avocat seul
             result=complet133 or model.ask('chat',payload)
@@ -520,7 +536,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     # 1.5 Model already enforces the complete schema before returning.
     if isinstance(result,dict) and set(result)=={'answer','source_ids','limits'}:
         result={**result,'proposed_actions':[]}
-    validate(result,CHAT)
+    # 5.6.135 : les 12 lignes au plus bornent ce qu'un modèle écrit ; un travail complet, assemblé par le programme, a autant de sources et de réserves qu'il en faut
+    validate(result,__import__('agent.approfondi133',fromlist=['REPONSE']).REPONSE if complet133 else CHAT)
     if any(x not in {s['id'] for s in sources} for x in result['source_ids']):
         raise Stop('source_conversation_invalide')
     if not voice:   # 5.6.108 (lot R) : petit modèle : barrière après rédaction (une reprise, puis « [référence non vérifiée] »)
@@ -528,8 +545,10 @@ def chat(desk,args,dav,model,box=None,return_result=False):
         result['answer'],_limites56108=verrouiller_reponse(desk,model,result.get('answer'),[question]+[' '.join(str(s.get(k) or '') for k in ('title','reference','excerpt','subject')) for s in sources])
         result['limits']=list(result.get('limits') or [])+_limites56108
         from .citations56119 import annoter_reponse   # 5.6.119 (lot C, C1) : référence absente des sources → phrase « [À relire] » et limite dite
-        annoter_reponse(result,sources)
-    societe5688.poser_reponse(result,controle)   # 5.6.88 : posé par le logiciel, quoi que le modèle ait écrit
+        from .controles134 import pour_un_tiers as _tiers135
+        if not complet133:result['answer']=__import__('agent.noms_internes134',fromlist=['nommer_sources']).nommer_sources(result.get('answer'),sources)   # 5.6.135 : « (L1) », « (doc-…) » : l'article ou la pièce, jamais notre repère
+        annoter_reponse(result,sources,marquer=not (complet133 and _tiers135(question)))   # 5.6.135 : un acte ne porte pas nos marques de travail ; la réserve est dite à côté
+    (societe5688.poser_travail if complet133 else societe5688.poser_reponse)(result,controle)   # 5.6.88 : posé par le logiciel, quoi que le modèle ait écrit
     result=_annoter56106(_vision56106,result,return_result)   # 5.6.106 (lot I) : « Image masquée avant envoi : N zones noircies » ou motif du texte seul
     if juridique5649.summary(legal):result['limits'].append(juridique5649.summary(legal))
     result['limits'].extend(acces5683.limits_of(cabinet_access))
@@ -556,6 +575,12 @@ def chat(desk,args,dav,model,box=None,return_result=False):
             +('Ancien import limité : téléversez de nouveau le fichier pour couvrir toutes les pages.'
                if attachment_coverage.get('legacy_partial') else
                'Synthèse automatisée des sections ; vérifier le document original, notamment tableaux et images.'))
+    # 5.6.135 (lots LOI et ERR) : passage obligatoire. Tout ce qui précède a pu changer la réponse ; ce qui suit ne la change plus.
+    _tues135=rideau135.lignes()
+    if _tues135:
+        result['source_ids']=[x for x in result['source_ids'] if x not in rideau135.non_lues()];result['limits'][:0]=_tues135
+    _verrou135.finir(desk,model,result,question,sources,lois135+[{'id':s['id'],'titre':s['title'],'reference':s['reference'],'texte':s['excerpt'],'url':s.get('url') or '','sur':True} for s in officielles131],
+                     controle135,calculs133,voix=voice,matter=matter['id'] if matter else '')
     # Check scope again before making any response visible after a long model call.
     if chat_scope(desk.c,args)[0]!=scope:raise Stop('dossier_modifie_pendant_la_discussion')
     _cur113=desk.db.execute('INSERT INTO conversations VALUES(NULL,?,?,?,?,?)',
@@ -565,6 +590,8 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     desk.db.commit()
     if return_result and unreadable and isinstance(result.get('answer'),str):
         result={**result,'answer':result['answer']+'\n\nPièce(s) jointe(s) non lue(s) : '+'; '.join(unreadable)+'. La réponse ne s’appuie pas sur leur contenu.'}
+    if return_result and _tues135 and not complet133 and not voice:
+        result={**result,'answer':str(result['answer'])+'\n\n'+rideau135.phrase()}
     if return_result:
         return {**result,**({'travail133':True,'calculs133':calculs133,'statut134':statut134} if complet133 else {}),'sources':[{'id':s['id'],'matter':s.get('matter',''),
             'path':s.get('path',''),'modified':s.get('modified',''),
@@ -579,10 +606,10 @@ def perform(desk,kind,args):
         desk.db.execute('DELETE FROM conversations WHERE scope=?',(scope,));desk.db.commit()
         return {'conversation':'oubliee'}
     if kind=='chat':
-        from .model import Model,routed_config
         _,matter,report=chat_scope(desk.c,args)
         box=Mailbox(desk.c['mail']) if report else None
-        try:return chat(desk,args,DAV(desk.c['nextcloud']) if matter else None,Model(routed_config(desk.c,'assistant')),box)
+        from .ia_travaux134 import modele   # 5.6.135 (IA-1)
+        try:return chat(desk,args,DAV(desk.c['nextcloud']) if matter else None,modele(desk,'assistant',str(args.get('question') or '')),box)
         finally:
             if box:box.close()
     dav=DAV(desk.c['nextcloud'])

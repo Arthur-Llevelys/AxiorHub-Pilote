@@ -163,6 +163,7 @@ _PROC_AGENDA = re.compile(r'\bagendas?\b|\bgoogle (?:agenda|calendar)\b|\bcalend
 _PROC_INFO = re.compile(r'\b(?:mails?|courriels?|e mails?|emails?|messages?|lettres?|courriers?) d information\b|'
                         r'\binform\w*(?: \w+){0,3} (?:clients?|dominus|confreres?|assureurs?|mandants?)\b|'
                         r'\b(?:redige\w*|prepare\w*|ecri\w*|propose\w*)(?: \w+){0,5} (?:mails?|courriels?|e mails?|emails?|lettres?)\b')
+_PROC_RELEVE = re.compile(r'\b(?:dates|echeances|audiences?|calendriers?)\b|\b(?:analyse\w*|releve\w*) (?:l |le |la |les |ce |cet |cette |ces )?(?:\w+ ){0,3}(?:joint|procedure)')
 _PROC_QUESTION = re.compile(r'^ (?:quel|quels|quelle|quelles|quand|est ce|combien|pourquoi|comment) ')
 _PROC_ROLES = (('client', re.compile(r'\bclients?\b')),
                ('dominus_litis', re.compile(r'\bdominus\b|\bassureurs?\b|\bprotection juridique\b|\bmandants?\b|\bsociete mere\b')),
@@ -184,6 +185,8 @@ def procedure_demandee(question, documents=0):
         return None
     agenda, informer = bool(_PROC_AGENDA.search(h)), bool(_PROC_INFO.search(h))
     if not (agenda or informer):
+        return None
+    if not agenda and not re.search(r'\binform\w+', h) and not _PROC_RELEVE.search(h):      # 5.6.135 : « Écris un courriel à mon client pour lui expliquer son jugement » est une lettre à écrire, pas un relevé d'échéances
         return None
     fournisseurs = tuple(f for f, motif in (('nextcloud', r'\bnextcloud\b'), ('google', r'\bgoogle\b')) if re.search(motif, h)) if agenda else ()
     roles = tuple(r for r, motif in _PROC_ROLES if motif.search(h)) if informer else ()

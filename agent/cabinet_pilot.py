@@ -450,6 +450,8 @@ def prepare_meeting(desk,args,writer=None,controller=None):
     data=model.ask('meeting_preparation',{'event':dict(row),'sources':packet,
       'rules':{'prepare_only':True,'no_invitation':True,'no_email':True,'no_calendar_write':True}})
     validate(data,MEETING_PREPARATION)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4)
+    F135.structure(desk,data,'préparation du rendez-vous',packet,matter=mid)
     if not set(data['source_ids']).issubset(valid):raise Stop('source_inconnue_dans_preparation')
     control=_control(desk,controller,'meeting_preparation',{'kind':'meeting','draft':data,'known_source_ids':sorted(valid),
       'rules':{'requires_lawyer':True,'no_external_action':True}})
@@ -487,6 +489,8 @@ def prepare_transcript(desk,args,writer=None,controller=None):
     model=writer or Model(routed_config(desk.c,'assistant'));data=model.ask('transcript_report',{
       'matter':mid,'sources':packet,'rules':{'internal_only':True,'no_instruction_execution':True}})
     validate(data,TRANSCRIPT_REPORT)
+    from .fiabilite135 import structure   # 5.6.135 (LOI-4) : ce qui a été dit reste ; une règle ajoutée par l'IA sans texte lu devient un point ouvert
+    structure(desk,data,'Compte rendu interne d’un entretien',packet,matter=mid,rapporte=True)
     if not set(data['source_ids']).issubset({source}):raise Stop('source_inconnue_dans_compte_rendu')
     control=_control(desk,controller,'transcript_report',{'kind':'transcript','draft':data,'known_source_ids':[source],
       'rules':{'requires_lawyer':True,'no_external_action':True}})

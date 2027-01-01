@@ -13,6 +13,7 @@ import json
 import re
 
 from .common import Stop, digest, load_matters, matter_display
+from . import rideau135
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS maildraft5613(
  id TEXT PRIMARY KEY, mission TEXT NOT NULL, matter TEXT NOT NULL, instruction TEXT NOT NULL, status TEXT NOT NULL,
@@ -59,22 +60,24 @@ def _mailbox(desk):
     return Mailbox(desk.c['mail'])
 
 
-def _mail_model(desk, matter_id=''):
+def _mail_model(desk, matter_id='', demande=''):
     """5.6.14 (C09) : fonction mail_drafting réellement routée (plus document_drafting), contexte externe du dossier."""
-    from .model import Model, routed_config
+    from .model import routed_config
     try:
         cfg = routed_config(desk.c, 'mail_drafting')
     except Stop:
         cfg = routed_config(desk.c, 'assistant')
         cfg['purpose'] = 'mail_drafting'
     cfg['external_context'] = {'matter': matter_id}
-    return Model(cfg)
+    from .ia_travaux134 import modele   # 5.6.135 (IA-1)
+    return modele(desk, 'mail_drafting', demande, cfg)
 
 
+@rideau135.demande
 def compose(desk, instruction, matter, ctx, controle=None):
     from .cabinet560 import writer_intro
     from .assistant567 import drafting_preferences
-    model = _mail_model(desk, matter['id'] if matter else '')
+    model = _mail_model(desk, matter['id'] if matter else '', instruction)
     payload = {'demande': instruction, 'dossier': ctx or {}, 'preferences': drafting_preferences(desk, getattr(desk, 'mission_owner567', 'cabinet'))}
     if controle:   # 5.6.88 : situation des sociétés citées, pour l'avocat ; rien de cela dans le corps
         from .societe5688 import pour_modele
@@ -86,10 +89,14 @@ def compose(desk, instruction, matter, ctx, controle=None):
             payload['regles_du_cabinet'] = rules
     except Exception:
         pass
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : textes de la copie locale, puis relecture du courriel fini
+    lois = F135.lois_du_dossier(desk, instruction, matter['id'] if matter else '', modele=model)
+    if lois:
+        payload['textes_de_loi'] = F135.pour_ia(lois)
     serialized = json.dumps(payload, ensure_ascii=False)
     if len(serialized) > 90000:
         raise Stop('contexte_courriel_depasse_contexte')
-    raw = model.complete([{'role': 'system', 'content': SYSTEM % writer_intro(desk)},
+    raw = model.complete([{'role': 'system', 'content': SYSTEM % writer_intro(desk) + '\n' + F135.CONSIGNE_ECRIT},
                           {'role': 'user', 'content': 'Rédige le courriel demandé. Réponds en JSON : objet, corps (texte entier du courriel sans '
                            'signature), variantes (points {point, options [{libelle, texte}]} là où la position de l’avocat manque), a_completer '
                            '(au plus 2 faits absents {quoi, pourquoi}), sources (identifiants réellement utilisés).\n\n' + serialized}],
@@ -116,6 +123,13 @@ def compose(desk, instruction, matter, ctx, controle=None):
                         draft, MANUAL_DRAFT, sources=[ctx or {}], texte_sources=json.dumps(ctx or {}, ensure_ascii=False), extra=found,
                         reference=json.dumps({'dossier': ctx or {}, 'demande': instruction}, ensure_ascii=False), corps_aussi=True)   # v2 : montants
     body = retirer_du_corps(str(draft.get('body') or '').strip())
+    relu = F135.ecrit(desk, body, instruction, F135.pieces_du_contexte(ctx), lois, matter['id'] if matter else '')
+    body = relu['texte'].strip()
+    draft['a_completer'] = draft['a_completer'] + [{'quoi': x[:200], 'pourquoi': ''} for x in relu['lignes']]
+    if relu['vide']:
+        raise Stop('source_juridique_non_verifiee')
+    draft['variantes'] = [{**x, 'options': [o for o in x.get('options') or [] if F135.ecrit(desk, str(o.get('texte') or ''), instruction, F135.pieces_du_contexte(ctx), lois)['etat'] not in F135.SANS_WORD]} for x in draft['variantes']]
+    draft['variantes'] = [x for x in draft['variantes'] if x['options']]
     body = rd.assembler(body, draft['variantes']) if body else ''    # 5.6.95 (D04) : variantes en blocs lisibles dans le brouillon
     if not subject or not body or len(body) > 12000:
         raise Stop('courriel_vide_ou_trop_long')
@@ -124,7 +138,7 @@ def compose(desk, instruction, matter, ctx, controle=None):
     left = rd.compter(body)
     if rd.reste_a_faire(body):   # objet : ce qui reste à faire (« [À RELIRE : 1 choix] », « [À COMPLÉTER : 1 fait] »)
         subject = rd.mention_objet(left['choix'], left['marqueurs']) + subject
-    faits = draft['a_completer']
+    faits = draft['a_completer'] + [{'quoi': x, 'pourquoi': ''} for x in rideau135.lignes()]   # 5.6.135 : ce que l'IA externe n'a pas lu
     return {'subject': subject, 'body': body,
             'to_complete': [(f['quoi'] + (' — ' + f['pourquoi'] if f.get('pourquoi') else ''))[:300] for f in faits][:40],
             'sources': [str(x)[:20] for x in draft.get('source_ids') or []][:60], 'variantes': draft['variantes'], 'a_completer': faits,

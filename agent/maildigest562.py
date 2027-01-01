@@ -34,6 +34,8 @@ def period(text, today):
     if m:
         try:
             d = date(int(m.group(3)) if m.lastindex >= 3 else today.year, MONTHS[m.group(2)], int(m.group(1)))
+            if m.lastindex < 3 and d > today:      # 5.6.135 : courriels reçus « le 30 décembre », demandés en janvier
+                d = date(today.year - 1, d.month, d.day)
             return d, d, 'le %s' % d.strftime('%d/%m/%Y')
         except ValueError:
             pass

@@ -32,7 +32,8 @@ def genre(question):
     for nom, motif in _MOTIFS:
         if re.search(motif, q, re.I):
             return nom
-    return 'acte' if type_document(q) or _ECRIT.search(q) else 'question'
+    from .travaux135 import ecrit_demande      # 5.6.135 : « prépare le procès-verbal », « Lettre à Me X : … », « mets en demeure »
+    return 'acte' if type_document(q) or _ECRIT.search(q) or ecrit_demande(q) else 'question'
 
 
 def part(modele, nom_genre=''):

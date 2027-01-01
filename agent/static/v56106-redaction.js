@@ -55,12 +55,12 @@
   }
 
   // =================================================================== dictée (composant réutilisable)
-  var MODE_KEY = 'axiorhub-dictation-mode-v310', WARNING_KEY = 'axiorhub-browser-speech-warning-v310';   // mêmes clés que v310.js
+  var WARNING_KEY = 'axiorhub-browser-speech-warning-135';   // même clé que v310.js ; moteur choisi : v56135-dictee.js
   var DUREE_MAX = 60000, OCTETS_MAX = 8000000;
   var ERREURS = {
-    dictee_locale_non_configuree: 'Dictée désactivée dans Paramètres (Vocal local) : demandez à l’administrateur de l’activer.',
+    dictee_locale_non_configuree: 'Dictée désactivée : voir Paramètres, puis Voix.',
     dictee_non_configuree_poste: 'Dictée non configurée sur ce poste : utilisez la dictée du poste (Paramètres › Voix › « Dictée sur ce poste »).',
-    pont_vocal_injoignable: 'Le pont vocal local ne répond pas : vérifiez que Vocal local (Whisper) est démarré sur le serveur.',
+    pont_vocal_injoignable: 'Whisper ne répond pas : vérifiez qu’il est démarré sur le serveur, ou choisissez TinyASR.',
     transcription_locale_en_echec: 'La transcription locale a échoué. Réessayez.',
     transcription_trop_longue: 'Transcription trop longue : dictez des passages plus courts.',
     transcription_en_cours: 'Une transcription est déjà en cours : réessayez dans un instant.',
@@ -69,8 +69,8 @@
     origine_ou_csrf_refuse: 'Session expirée : rechargez la page.'
   };
   var actif = null;   // une seule dictée à la fois dans la page
-  function lireMode() { try { return localStorage.getItem(MODE_KEY) === 'browser' ? 'browser' : 'local'; } catch (e) { return 'local'; } }
-  function choisirMode(v) { try { localStorage.setItem(MODE_KEY, v === 'browser' ? 'browser' : 'local'); } catch (e) { /* mode du poste non retenu */ } }
+  function lireMode() { return window.ax135Dictee ? window.ax135Dictee.mode() : 'local'; }
+  function choisirMode(v) { if (window.ax135Dictee) window.ax135Dictee.choisir(v); }
   function duree(ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
   /* attacher(bouton, {inserer(texte), statut: élément role=status (facultatif), avant(): appelé au démarrage (mémoriser le curseur)})
@@ -102,12 +102,12 @@
     }
     function navigateur() {
       var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Speech) { dire('Reconnaissance « Rapide » indisponible dans ce navigateur. Choisissez « Confidentiel — vocal local ».', true); return; }
+      if (!Speech) { dire('Dictée en ligne indisponible dans ce navigateur. Choisissez TinyASR.', true); return; }
       var accepte = false;
       try { accepte = localStorage.getItem(WARNING_KEY) === 'accepted'; } catch (e) { accepte = false; }
       if (!accepte) {
-        if (!window.confirm('Mode Rapide : selon votre navigateur, l’audio peut être traité par le fournisseur du navigateur. N’utilisez pas ce mode pour une donnée client ou confidentielle. Continuer ?')) {
-          dire('Mode rapide annulé. Choisissez « Confidentiel — vocal local ».'); return;
+        if (!window.confirm('Votre voix sera envoyée au service en ligne du navigateur (Google, Microsoft ou Apple). Ne dictez aucune donnée client ou confidentielle. Continuer ?')) {
+          dire('Dictée en ligne annulée. Choisissez TinyASR.'); return;
         }
         try { localStorage.setItem(WARNING_KEY, 'accepted'); } catch (e) { /* avertissement redemandé la prochaine fois */ }
       }
@@ -116,15 +116,17 @@
       var etat = { bouton: bouton, kind: 'browser', recognition: rec };
       actif = etat;
       bouton.classList.add('is-rec'); bouton.setAttribute('aria-pressed', 'true'); bouton.title = 'Arrêter la dictée'; bouton.setAttribute('aria-label', 'Arrêter la dictée');
-      var horloge = setInterval(function () { dire('● Dictée rapide ' + duree(Date.now() - debut) + ' — aucune donnée confidentielle. Cliquez pour arrêter.'); }, 1000);
-      dire('● Dictée rapide 0:00 — aucune donnée confidentielle. Cliquez pour arrêter.');
+      var horloge = setInterval(function () { dire('● Dictée en ligne ' + duree(Date.now() - debut) + ' — aucune donnée confidentielle. Cliquez pour arrêter.'); }, 1000);
+      dire('● Dictée en ligne 0:00 — aucune donnée confidentielle. Cliquez pour arrêter.');
       rec.onresult = function (ev) { for (var i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) texte += (texte ? ' ' : '') + ev.results[i][0].transcript; };
-      rec.onerror = function (ev) { dire(ev && ev.error === 'not-allowed' ? 'Micro refusé par le navigateur : autorisez-le dans la barre d’adresse.' : 'Dictée rapide interrompue par le navigateur.', true); };
+      rec.onerror = function (ev) { dire(ev && ev.error === 'not-allowed' ? 'Micro refusé par le navigateur : autorisez-le dans la barre d’adresse.' : 'Dictée en ligne interrompue par le navigateur.', true); };
       rec.onend = function () { clearInterval(horloge); actif = null; repos(); if (texte) inserer(texte); };
       try { rec.start(); } catch (e) { clearInterval(horloge); actif = null; repos(); dire('Le micro n’a pas démarré.', true); }
     }
     function local() {
-      if (meta('axiorhub-audio') !== 'enabled') { dire(ERREURS.dictee_locale_non_configuree, true); return; }
+      var motif = window.ax135Dictee ? window.ax135Dictee.motif() : '';
+      if (motif || meta('axiorhub-audio') !== 'enabled') { dire(motif || ERREURS.dictee_locale_non_configuree, true); return; }
+      if (window.ax135Dictee) window.ax135Dictee.preparer();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
         dire('Micro indisponible : utilisez un navigateur récent, en HTTPS.', true); return;
       }
@@ -140,10 +142,10 @@
         etat.recorder = rec;
         var debut = Date.now(), note = stream.axiorhubNote ? ' ' + stream.axiorhubNote : '';
         // 5.6.110 (lot D) : dictée sur ce poste (v56110-dictee.js chargé) : jusqu'à près de 10 minutes, annonce 30 s avant l'arrêt automatique
-        var maxi = window.ax110Dictee ? window.ax110Dictee.dureeMax : DUREE_MAX;
+        var maxi = window.ax135Dictee && window.ax135Dictee.dureeMax() || (window.ax110Dictee ? window.ax110Dictee.dureeMax : DUREE_MAX);
         var horloge = setInterval(function () {
-          if (window.ax110Dictee && Date.now() - debut > maxi - 30000) { dire('Encore 30 secondes : l’enregistrement s’arrêtera à 10 minutes.'); return; }
-          dire('● Enregistrement ' + duree(Date.now() - debut) + ' (confidentiel, vocal local). Cliquez pour arrêter.' + note);
+          if (maxi > DUREE_MAX && Date.now() - debut > maxi - 30000) { dire('Encore 30 secondes : l’enregistrement s’arrêtera à 10 minutes.'); return; }
+          dire('● Enregistrement ' + duree(Date.now() - debut) + ' — votre voix reste au cabinet. Cliquez pour arrêter.' + note);
         }, 1000);
         var limite = setTimeout(function () { if (rec.state === 'recording') rec.stop(); }, maxi);
         rec.ondataavailable = function (ev) {
@@ -173,7 +175,7 @@
         if (opts.silence) etat.silence = surveillerSilence(stream, rec);
         bouton.disabled = false; bouton.classList.remove('is-busy'); bouton.classList.add('is-rec');
         bouton.setAttribute('aria-pressed', 'true'); bouton.title = 'Arrêter la dictée'; bouton.setAttribute('aria-label', 'Arrêter la dictée');
-        dire('● Enregistrement 0:00 (confidentiel, vocal local). Cliquez pour arrêter.' + note);
+        dire('● Enregistrement 0:00 — votre voix reste au cabinet. Cliquez pour arrêter.' + note);
       }).catch(function (e) {
         if (etat.stream) etat.stream.getTracks().forEach(function (tr) { tr.stop(); });
         actif = null; repos();
@@ -521,9 +523,8 @@
         it('🎥 Visioconférence', 'Insérer un lien de visioconférence', function () { ctx.visio(); }),
         it('⌫ Effacer la mise en forme', 'Effacer la mise en forme de la sélection', cmd('removeFormat'))]));
       var m = lireMode();
-      boite.appendChild(groupe('Dictée', [['local', 'Confidentiel — vocal local'], ['browser', 'Rapide — texte non confidentiel']].map(function (x) {
-        var b = item(x[1], x[0] === 'local' ? 'Audio envoyé uniquement à Vocal local (pont du cabinet)' : 'Le navigateur peut utiliser un service distant : jamais pour une donnée client',
-                     function () { choisirMode(x[0]); statut.textContent = 'Dictée : ' + x[1] + '.'; }, fermer, { role: 'menuitemradio', 'aria-checked': m === x[0] ? 'true' : 'false' });
+      boite.appendChild(groupe('Dictée', (window.ax135Dictee ? window.ax135Dictee.moteurs : []).map(function (x) {
+        var b = item(x.nom, x.aide, function () { choisirMode(x.id); statut.textContent = 'Dictée : ' + x.nom + '.'; }, fermer, { role: 'menuitemradio', 'aria-checked': m === x.id ? 'true' : 'false' });
         return b;
       })));
     }, 'Plus de mise en forme');

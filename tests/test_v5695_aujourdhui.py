@@ -190,9 +190,12 @@ class A01(Cabinet):
         # 5.6.118 : budget large — sur une machine d'essai très chargée (GitHub), une rubrique coûteuse pouvait dépasser le budget lors
         # d'un seul des deux calculs (« en retard ») et changer l'empreinte ; ce test vérifie la stabilité du TEXTE, pas le budget
         large = 10 ** 6
-        act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now, budget_ms=large)
-        a = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now, budget_ms=large)
-        b = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=self.now + timedelta(seconds=50), budget_ms=large)
+        # 5.6.135 : heure fixe — lancé juste avant 12 h ou 13 h, le test voyait finir une audience de son jeu pendant les 50 secondes
+        from agent.cockpit530 import tz
+        dix_heures_trente = datetime.now(tz(self.d)).replace(hour=10, minute=30, second=0, microsecond=0)
+        act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=dix_heures_trente, budget_ms=large)
+        a = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=dix_heures_trente, budget_ms=large)
+        b = act.calculer(self.d, 'cabinet', 'administrateur', frozenset(), '/p', now=dix_heures_trente + timedelta(seconds=50), budget_ms=large)
         self.assertEqual(a['etag'], b['etag'])                 # aucune durée relative dans le texte : la réponse 304 reste possible
 
 

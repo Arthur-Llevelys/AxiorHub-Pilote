@@ -68,6 +68,8 @@ TEMPERATURE = 0.3
 MAX_PARALLELE = 1          # flux locaux simultanés sur ce serveur (un modèle local sert une génération à la fois)
 DELAI_PREMIER_MOT = 30.0   # secondes sans premier mot (modèle local) : modèle jugé occupé ou trop lent
 DELAI_PREMIER_MOT_EXTERNE = 120.0   # modèle externe : texte rendu en une fois
+DELAI_PREMIER_MOT_DROIT = 240.0     # 5.6.135 : l'IA du droit peut devoir être chargée d'abord
+NOTE_DROIT = 'Question de droit : confiée à Muse, elle prend un peu plus de temps.'
 SILENCE_MAX = 90           # secondes de silence tolérées entre deux morceaux
 DUREE_MAX = 300            # durée d'un flux
 ABANDON = 20.0             # secondes sans suivi : page fermée, flux coupé
@@ -175,6 +177,7 @@ class Session:
         self.agenda = None
         self.agenda_fil = None
         self.verrou = threading.Lock()
+        self.droit135 = None               # 5.6.135 : relit chaque phrase avant qu'elle ne paraisse
 
     # ------------------------------------------------------------------ écriture par le fil de génération
     def ajouter(self, morceau):
@@ -186,13 +189,15 @@ class Session:
             if self.premier_mot_ms is None and morceau.strip():
                 self.premier_mot_ms = int((time.monotonic() - self.debut) * 1000)
             self.etat = 'ecriture'
-            self.texte += morceau
+            self.texte += self.droit135.pousser(morceau) if self.droit135 else morceau
             self.cond.notify_all()
 
     def terminer(self, etat, code='', message=''):
         with self.cond:
             if self.etat in ('termine', 'arrete', 'occupe', 'erreur'):
                 return False
+            if self.droit135:
+                self.texte += self.droit135.finir()
             if etat in ('occupe', 'erreur') and self.texte.strip():
                 etat, code = 'arrete', code or 'generation_interrompue'   # du texte est déjà écrit : il reste, la suite s'arrête
             self.etat, self.code = etat, code
@@ -441,13 +446,15 @@ def contexte(desk, acteur, data, box=None):
         'auteur': str(cfg.get('from_name') or '')[:120]}
 
 
-def messages_modele(ctx, mode, consigne='', projet='', routage=None):
+def messages_modele(ctx, mode, consigne='', projet='', routage=None, lois=()):
     jour = date.fromisoformat(ctx['aujourd_hui'])
     acte = bool(routage) and routage.get('statut') == 'projet_a_relire' and routage.get('tache') in ACTES_ROUTES
     charge = {'demande': (DEMANDES_ACTE.get(mode) if acte else None) or DEMANDES[mode], 'consigne_de_l_avocat': consigne or '(aucune)', 'aujourd_hui': _jour_libelle(jour),
               'auteur_de_la_reponse': ctx.get('auteur') or '', 'courriel_recu': ctx['courriel'], 'fil_precedent': ctx['fil']}
     if ctx.get('infos_dossier'):
         charge['dossier'] = ctx['infos_dossier']
+    if lois:
+        charge['textes_de_loi'] = lois
     if mode in ('plus_court', 'plus_formel'):
         charge['projet_actuel'] = projet
     appris = ctx.get('apprentissage56121') or {}   # 5.6.121 (lot SVB, SV4)
@@ -458,6 +465,8 @@ def messages_modele(ctx, mode, consigne='', projet='', routage=None):
         from .langues56128 import consigne_reponse
         systeme = systeme.replace('Écris seulement le corps du message, en français, prêt à', 'Écris seulement le corps du message, prêt à') \
             + '\n' + consigne_reponse(ctx['langue'])
+    from .fiabilite135 import CONSIGNE_ECRIT
+    systeme += '\n' + CONSIGNE_ECRIT
     return [{'role': 'system', 'content': systeme}, {'role': 'user', 'content': json.dumps(charge, ensure_ascii=False)}]
 
 
@@ -710,7 +719,7 @@ def _surveiller(s, delai=None, abandon=None):
     """Premier mot attendu au plus ``DELAI_PREMIER_MOT`` s (sinon : occupé) ; page fermée (aucun suivi depuis ``ABANDON`` s) : coupure.
     ``delai`` et ``abandon`` : réglages propres d'un autre flux (5.6.121, lot RR : réponse rapide), sinon ceux de la rédaction."""
     if delai is None:
-        delai = DELAI_PREMIER_MOT_EXTERNE if s.modele.get('source') == 'externe' else DELAI_PREMIER_MOT
+        delai = DELAI_PREMIER_MOT_EXTERNE if s.modele.get('source') == 'externe' else DELAI_PREMIER_MOT_DROIT if s.note == NOTE_DROIT else DELAI_PREMIER_MOT
     abandon = ABANDON if abandon is None else abandon
     while not s.termine():
         maintenant = time.monotonic()
@@ -739,7 +748,7 @@ def _fil(s, cfg_modele, messages, state_dir):
         else:
             _executer_local(s, cfg_modele, messages)
         if not s.annule.is_set():
-            if s.texte.strip():
+            if s.texte.strip() or s.droit135 and s.droit135.tampon.strip():
                 s.terminer('termine')
             else:
                 s.terminer('erreur', 'generation_vide')
@@ -809,6 +818,12 @@ def demarrer(desk, acteur, data, box=None, lancer=True):
     except Exception:   # noqa: BLE001
         ctx['apprentissage56121'] = {}
     choix = choisir_modele(desk, owner, role, (ctx['dossier'] or {}).get('id', ''))
+    if choix['source'] == 'local':   # 5.6.135 (IA-1) : une réponse qui touche au droit est écrite par l'IA du droit
+        from .fiabilite135 import question_de_droit
+        from .ia_travaux134 import a_risque, config
+        droit = config(desk, 'mail_drafting', choix['cfg']) if a_risque(consigne + ' ' + ctx['objet']) or question_de_droit(ctx['texte_brut'][:4000]) else choix['cfg']
+        if droit.get('model') != choix['cfg'].get('model'):
+            choix = {**choix, 'cfg': droit, 'libelle': 'Modèle local (%s)' % droit['model'], 'note': choix['note'] or NOTE_DROIT}
     _purger()
     for ancienne in [x for x in _actives() if x.owner == str(owner)]:   # « Recommencer » : la rédaction précédente de ce compte s'arrête
         ancienne.couper('remplacee')
@@ -825,7 +840,11 @@ def demarrer(desk, acteur, data, box=None, lancer=True):
     from . import creneaux56116 as C
     if C.detecter(consigne, ctx['objet'], ctx['texte_brut']):
         lancer_agenda(s, desk.c)          # lecture des agendas pendant l'écriture : prête pour le contrôle de fin de flux
-    messages = messages_modele(ctx, mode, consigne, projet, routage)
+    from . import fiabilite135 as F135                          # 5.6.135 (LOI-4) : textes de la copie locale, puis relecture phrase par phrase
+    demande135 = ' '.join((consigne, ctx['objet'], ctx['texte_brut'][:4000], projet[:4000]))
+    lois = F135.lois_du_dossier(desk, demande135, (ctx['dossier'] or {}).get('id', ''), delai=3)
+    s.droit135 = F135.EnDirect(lois, [{'texte': t} for t in ctx['sources']], consigne)
+    messages = messages_modele(ctx, mode, consigne, projet, routage, F135.pour_ia(lois))
     desk.audit('redaction56121_demarree', {'mode': mode, 'source': choix['source'], 'consigne': bool(consigne), 'dossier': (ctx['dossier'] or {}).get('id', ''),
                                            'routage': routage['tache'] if routage else ''})
     if lancer:
@@ -1045,6 +1064,11 @@ def controler(desk, s, data, attente=ATTENTE_AGENDA):
         alertes += a
         infos += i
     alertes += controler_citations(texte, ctx.get('sources'), ctx.get('references'))
+    if s.droit135:                                              # 5.6.135 : phrases non écrites, puis relecture du texte modifié à l'écran
+        alertes += [{'genre': 'droit', 'texte': '', 'motif': x} for x in s.droit135.lignes() if 'non écrite' in x]
+        from .fiabilite135 import ecrit
+        v = ecrit(desk, texte, s.droit135.question, s.droit135.pieces, s.droit135.textes, (s.dossier or {}).get('id', ''))
+        alertes += [{'genre': 'droit', 'texte': '', 'motif': 'Sans texte de loi lu, à retirer ou à vérifier : ' + x} for x in v['lignes']]
     alertes += controler_adresses(texte, [('a', data.get('a') or ''), ('cc', data.get('cc') or '')], ctx.get('connus'), _contact_connu(desk))
     n, k = len(corrections), len(alertes)
     resume = ('Contrôles faits : rien à signaler.' if not n and not k else

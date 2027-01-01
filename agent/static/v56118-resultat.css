@@ -12,7 +12,7 @@
 .r118-tete { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
 .r118-etat, .r118-pastille, .r118-niveau { border: 1px solid currentColor; border-radius: 1rem; font-size: .75rem; padding: 0 .5rem; color: var(--cds-text-secondary, #525252); }
 .r118-etat[data-etat="a_valider"], .r118-pastille[data-etat="pret"] { color: var(--cds-support-success, #198038); }
-.r118-etat[data-etat="questions"], .r118-etat[data-etat="a_renouveler"], .r118-pastille[data-etat="a_verifier"], .r118-pastille[data-etat="indisponible"] {
+.r118-etat[data-etat="questions"], .r118-etat[data-etat="a_completer"], .r118-etat[data-etat="a_renouveler"], .r118-pastille[data-etat="a_verifier"], .r118-pastille[data-etat="indisponible"] {
   color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00); background: var(--cds-notification-background-warning, #fcf4d6); }
 .r118-etat[data-etat="validee"] { color: var(--cds-text-primary, #161616); background: var(--cds-notification-background-success, #defbe6); border-color: var(--cds-support-success, #198038); }
 .r118-resume, .r118-note, .r118-aide, .r118-apercu, .r118-motif, .r118-empreinte, .r118-element-meta { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }

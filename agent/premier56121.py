@@ -792,6 +792,8 @@ def _executer(t, config, ia, acteur, consigne):
                     brut = (_rediger_externe(config, ia['fournisseur'], messages, acteur) if ia['source'] == 'externe'
                             else _rediger_local(ia['cfg'], messages))
                 texte = _nettoyer(brut)
+                from .fiabilite135 import passer   # 5.6.135 (LOI-4) : le premier essai n'échappe pas au verrou
+                texte = passer(texte, 'Rédige un courriel. ' + str(consigne), [], [])['texte']
                 mode = 'reel' if len(texte) >= 40 else 'simule'
             except Stop as ex:
                 if ia['source'] == 'serveur':

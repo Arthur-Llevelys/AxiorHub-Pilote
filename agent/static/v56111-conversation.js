@@ -21,7 +21,7 @@
   var ACTIFS = ['envoyee', 'en_attente', 'en_cours', 'en_pause', 'a_preciser'];
 
   var saisie = $('#c111-saisie'), form = $('[data-c111-form]'), envoyerBtn = $('[data-c111-envoyer]');
-  var recu = $('[data-c111-recu]'), suiviTxt = $('[data-c111-suivi]'), arreterBtn = $('[data-c111-arreter]');
+  var recu = $('[data-c111-recu]'), suiviTxt = $('[data-c111-suivi]'), dureeZone = $('[data-c111-duree]') || document.createElement('p'), dureeVue = false, arreterBtn = $('[data-c111-arreter]');
   var zoneMessages = $('[data-c111-messages]'), listeFils = $('[data-c111-fils]'), plusFils = $('[data-c111-plus]');
   var titreFil = $('[data-c111-fil-titre]'), centre = $('.c111-centre');
   var pane = document.getElementById('d79-preview'), vide = $('[data-c111-vide]');
@@ -352,6 +352,7 @@
           x.notes ? [el('div', { 'class': 'eq134-texte', translate: 'no', text: x.notes })] : []));
       }))));
     }
+    if (m.maintien && window.axiorhubMaintien135) art.appendChild(window.axiorhubMaintien135.bloc(m.maintien));      // 5.6.135 : règle grave, décision de l'avocat
     if (m.sources && m.sources.length) {
       var ul = el('ul', { 'class': 'c111-sources', 'aria-label': 'Sources' });
       m.sources.forEach(function (s) {
@@ -482,10 +483,14 @@
       if (d.pause && d.pause.globale) txt = 'L’IA est en pause : les demandes attendent la reprise.';
       if (demande) txt = (d.pause && d.pause.globale ? 'IA en pause · ' : '') + 'Dernière demande : ' + demande.etat_libelle + '.';
       suiviTxt.textContent = txt;
+      var fond = !!(demande && demande.duree), avant = dureeVue; dureeVue = fond;
+      if (window.axiorhubDuree135) window.axiorhubDuree135.poser(dureeZone, demande && demande.duree);   // 5.6.135 : temps restant estimé
+      if (avant && !fond && fil && ACTIFS.indexOf(demande ? demande.etat : '') < 0) chargerFil(fil);   // le travail de fond vient d'être rendu
       arreterBtn.hidden = !(demande && demande.arretable);
       rendreMissions(d.missions || []);
       zoneEcriture(!!(demande && ACTIFS.indexOf(demande.etat) >= 0));
       if (demande && ACTIFS.indexOf(demande.etat) >= 0) minuteur = setTimeout(function () { rafraichirSuivi().then(function () { if (!(demande && ACTIFS.indexOf(demande.etat) >= 0) && fil) chargerFil(fil); }); }, 2500);
+      else if (fond) minuteur = setTimeout(rafraichirSuivi, 5000);
     }).catch(function (err) { suiviTxt.textContent = err.message; arreterBtn.hidden = true; });
   }
   // 5.6.134 (J134-25) : la réponse s'affiche pendant qu'elle s'écrit

@@ -1699,7 +1699,8 @@ def comparer(desk, args, model=None, modele_cabinet=None):
         cab = modele_cabinet or Model(routed_config(desk.c, 'assistant'))
         brut = cab.complete([{'role': 'system', 'content': 'Réponds en juriste français, précisément, en citant tes sources.'},
                              {'role': 'user', 'content': row['question']}], 0.2, 2500, None)
-        axiorhub = str(brut if isinstance(brut, str) else (brut or {}).get('answer', ''))
+        from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : la réponse du cabinet, comparée ici, passe par le même verrou que partout
+        axiorhub = F135.presenter(F135.ecrit(desk, str(brut if isinstance(brut, str) else (brut or {}).get('answer', '')), row['question'], externe=False))[0]
     m = model or _modele_local(desk)
     brut = m.complete([{'role': 'system', 'content': SYSTEME_COMPARAISON},
                        {'role': 'user', 'content': json.dumps({'question': row['question'], 'reponse_axiorhub': axiorhub[:30000],

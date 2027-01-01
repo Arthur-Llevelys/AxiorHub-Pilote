@@ -41,6 +41,9 @@ def _schema(desk):
 
 def analyze_attachment(desk,ident,question,matter,key,model,limit):
     source,parts,meta=attachment_parts(desk,ident,matter,key)
+    from .rideau135 import garde as _garde135   # 5.6.135 : note interne et IA externe : elle ne sera pas transmise, inutile d'en faire lire chaque section
+    if parts and _garde135(getattr(model,'cfg',None) or {'provider_type':'ollama'},{**source,'excerpt':parts[0]['excerpt']}):
+        return [{**source,'excerpt':''.join(x['excerpt'] for x in parts)[:12000],'partial':True}],{'legacy_partial':False,'extracted_chars':meta['extracted_chars'],'parts_analyzed':0}
     if not parts:
         # The 3.6.2 legacy storage contains only the first 12,000 characters.
         return [source],{'legacy_partial':bool(source['partial']),

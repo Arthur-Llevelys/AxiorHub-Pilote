@@ -425,7 +425,7 @@ def _interdits(desk, matter, memoire=None):
 
 
 # ---------------------------------------------------------------------------------------------------- parcours « nouvelle pièce »
-def controler_propositions(propositions, passages, piece, interdits, decides):
+def controler_propositions(propositions, passages, piece, interdits, decides, refus=None):
     """Contrôle par le code. Rend (gardées, à corriger [(proposition, défauts)], écartées, notes)."""
     par_id = {p['id']: p for p in passages}
     texte_piece = '\n'.join(piece)
@@ -457,6 +457,8 @@ def controler_propositions(propositions, passages, piece, interdits, decides):
         etrangeres = sorted({raw for k, raw in _refs(texte).items() if k not in refs_piece and k not in _refs(passage['extrait'])})
         if etrangeres:
             notes.append('Référence apportée par l’IA, absente de la pièce et du passage, non vérifiée : %s.' % ', '.join(etrangeres)[:300])
+        if refus and refus(passage['extrait'], texte):     # 5.6.135 (LOI-4) : pas de règle nouvelle que personne n'a lue
+            defauts.append('règle de droit sans texte de loi lu')
         prop = {'passage': pid, 'texte': texte, 'motif': str(x.get('motif') or '').strip()[:1200], 'appui': appui, 'appui_libelle': APPUIS[appui],
                 'citation_piece': citation, 'notes': notes, 'document': passage.get('nom', ''), 'extrait': passage['extrait']}
         if defauts:
@@ -542,13 +544,15 @@ def executer_reprise(desk, r, model=None, client=None, fabrique=None):
         if 'controler' not in etapes:
             if not continuer():
                 raise Stop('conduite_arretee')
-            gardees, a_corriger, ecartees = controler_propositions(reponse.get('propositions') or [], passages, piece, interdits, decides)
+            from .fiabilite135 import proposition as _proposition135
+            refus135 = lambda ancien, neuf: _proposition135(desk, ancien, neuf)   # noqa: E731
+            gardees, a_corriger, ecartees = controler_propositions(reponse.get('propositions') or [], passages, piece, interdits, decides, refus135)
             retirees, corrigees = [], 0
             if a_corriger:
                 pause5629.checkpoint(desk)
                 correction = m.json(SYSTEME_CORRECTION, {'propositions': [dict(p, defauts=d) for p, d in a_corriger],
                                                           'piece': [s_[:2000] for s_ in piece][:80]}, max_tokens=3000)
-                g2, encore, e2 = controler_propositions(correction.get('propositions') or [], passages, piece, interdits, decides)
+                g2, encore, e2 = controler_propositions(correction.get('propositions') or [], passages, piece, interdits, decides, refus135)
                 corrigees = len(g2)
                 gardees += [dict(p, notes=p['notes'] + ['Corrigée après contrôle.']) for p in g2]
                 retirees = [d for _p, d in encore] + [d for p, d in a_corriger if p['passage'] not in {x['passage'] for x in g2}]

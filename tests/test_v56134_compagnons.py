@@ -193,5 +193,30 @@ class Compagnons(unittest.TestCase):
         self.assertEqual([], [x for x in T.verifier(ecrite, ref, []) if x[1].startswith('3 325')], 'un montant justifié par son calcul n’est pas « introuvable »')
 
 
+class RuptureConventionnelle(unittest.TestCase):
+    """5.6.135 : le minimum et le premier jour possible sont calculés par le programme, avec les articles lus."""
+    TEXTES = ' '.join('article %s du Code du travail' % x for x in ('L1237-13', 'L1237-14', 'L1234-9', 'R1234-2'))
+    PIECES = [{'id': 'P1', 'titre': 'Courriel', 'texte': 'Date : 3 décembre 2026\nIl partirait le 31 janvier 2027. Nous signons le 11 janvier.'},
+              {'id': 'P2', 'titre': 'Fiche', 'texte': 'Contrat à durée indéterminée depuis le 1er septembre 2014.\nSalaire brut moyen des douze derniers mois : 2 400 euros par mois.\nSalaire brut moyen des trois derniers mois : 2 520 euros par mois.'}]
+
+    def lignes(self, consigne='Rédige la rupture conventionnelle de M. Untel, départ au 31 janvier, signature le 11 janvier.', pieces=None, textes=None):
+        return C._conventionnelle(pieces or self.PIECES, consigne, self.TEXTES if textes is None else textes)
+
+    def test_calendrier_et_minimum(self):
+        calendrier, minimum = self.lignes()
+        self.assertIn('rétractation possible jusqu’au 26 janvier 2027', calendrier)
+        self.assertIn('au plus tôt le 27 janvier 2027', calendrier)
+        self.assertIn('rupture au plus tôt le 14 février 2027', calendrier)
+        self.assertIn('Un départ le 31 janvier 2027 est impossible', calendrier)
+        self.assertIn('12 ans et 5 mois', minimum)      # au 14 février 2027, sur le meilleur salaire
+        self.assertIn('= 8 330 €', minimum)
+
+    def test_rien_sans_texte_ni_donnee(self):
+        self.assertEqual([], self.lignes(textes=''))
+        self.assertEqual([], self.lignes(consigne='Rédige la lettre de licenciement de M. Untel, départ au 31 janvier.'))
+        self.assertEqual(1, len(self.lignes(pieces=self.PIECES[:1])))      # sans salaire ni entrée : le calendrier seul
+        self.assertEqual([], self.lignes(consigne='Rédige la rupture conventionnelle.', pieces=self.PIECES[1:]))
+
+
 if __name__ == '__main__':
     unittest.main()

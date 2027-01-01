@@ -563,7 +563,7 @@ class Mesure(Base):
                     def ask(self, stage, data):
                         appels.append(len(json.dumps(data, ensure_ascii=False)))
                         return {'body': 'Maître, réponse fictive.', 'variantes': [], 'a_completer': [], 'source_ids': [], 'limits': [], 'requires_decision': False}
-                with patch('agent.maildraft5613._mail_model', lambda desk, mid='': Faux()):
+                with patch('agent.maildraft5613._mail_model', lambda desk, mid='', *_: Faux()):
                     maildraft5613.compose(self.desk, 'Demande fictive', MATTER, ctx)
                 resultats[niveau] = appels
         print('\n[lot T] rédaction de courriel (fictif), caractères par appel : %s' % resultats)

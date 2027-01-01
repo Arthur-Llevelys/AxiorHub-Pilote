@@ -22,6 +22,14 @@ class Comprendre(unittest.TestCase):
                   'Relis ce contrat et signale les clauses à modifier', 'Fais-moi une note sur la prescription', 'Quel est le loyer ? Je veux un travail complet.',
                   'Peut-il lui imposer cette mutation d’après son contrat et l’accord d’entreprise, et la date d’effet annoncée est-elle tenable ? Signale ce qui manque pour conclure.'):
             self.assertTrue(A.demande(q), q)
+        # 5.6.135 : un mot de facturation ou d'agenda dans un acte ne le prive plus du travail complet
+        for q in ('Rédige la mise en demeure de payer la facture impayée', 'Rédige une assignation en paiement de factures', 'Prépare la requête en injonction de payer pour la facture n° 12',
+                  'Rédige un protocole transactionnel sur la facture contestée', 'Rédige une lettre à la société X pour contester sa facture du 3 mars 2026', 'Prépare les conclusions en réponse, avec les factures en pièces',
+                  'Rédige le bail et le rappel des obligations du preneur', 'Rédige-moi un projet de contrat de prestation avec facturation mensuelle', 'Rédige une lettre à mon confrère au sujet de la tâche confiée au salarié'):
+            self.assertTrue(A.demande(q), q)
+        for q in ('Rédige une lettre de relance pour la facture du client', 'Prépare la facture du mois pour ce dossier', 'Prépare un rappel de rendez-vous pour le client', 'Rédige un courriel au client pour lui expliquer la procédure',
+                  'Ne rédige pas la mise en demeure pour la facture'):
+            self.assertFalse(A.demande(q), q)
         for q in ('Quel est le montant du loyer ?', 'Bonjour', '', 'Résume le bail, réponse rapide', 'Prépare un rendez-vous avec le client mardi', 'Ne rédige rien',
                   'Prépare une relance de la facture impayée du client', 'Rédige un courriel à mon confrère pour le renvoi', 'Réponds à ce courriel en acceptant la date'):
             self.assertFalse(A.demande(q), q)
@@ -109,7 +117,7 @@ class Discussion(t48.Base):
         with patch('agent.model.Model', IA), patch('agent.dav.DAV'), patch('agent.ordalie56113.ranger_fichier', ranger):
             out = A.executer(self.d, self.travail())
         self.assertEqual(out['status'], 'done')
-        self.assertEqual(len(IA.appels), 11)      # mots de la recherche, analyse, relevé, premier jet, rédaction, contrôle, retouche (1 300 € introuvable), puis second regard et comparaison, contradicteur et relevé
+        self.assertEqual(len(IA.appels), 11)      # 5.6.135 : le réflexe validé sur le congé d'un bail commercial ajoute sa vérification ; mots de la recherche, analyse, relevé, premier jet, rédaction, contrôle, retouche (1 300 € introuvable), puis second regard et comparaison, puis relecture contradictoire, dont la première lecture ne donne ici aucune critique à trier
         self.assertIn('Le congé a été reçu le 3 mars 2026', IA.appels[1][1]['content'])          # la pièce entière, pas un extrait
         rendu = self.fil(fil)[1]
         for attendu in ('3 septembre 2026', 'Calculs faits par AxiorHub', '+ 6 mois = 3 septembre 2026 (jeudi)', 'Montant « 1 300 € » : introuvable', 'Pièces lues : P1 = Bail.pdf', 'Projets AxiorHub/'):
@@ -119,6 +127,31 @@ class Discussion(t48.Base):
         xml = zipfile.ZipFile(io.BytesIO(octets)).read('word/document.xml').decode('utf-8')
         self.assertIn('nom à compléter', xml)
         self.assertNotIn('introuvable', xml)                                                    # les points à vérifier restent dans la discussion
+
+    def test_travail_jamais_perdu_pour_trop_de_reserves(self):
+        """5.6.135 : après une heure de travail, treize réserves faisaient refuser tout le résultat."""
+        fil = self.poser('Analyse le congé donné par le locataire et ses effets')
+        with patch('agent.model.Model', IA), patch('agent.dav.DAV'), patch.object(A, 'points_a_verifier', lambda r: ['Point %d à vérifier.' % n for n in range(1, 31)]):
+            out = A.executer(self.d, self.travail())
+        self.assertEqual(out['status'], 'done', out)
+        self.assertIn('Point 30 à vérifier.', self.fil(fil)[1])
+        from agent.model import validate
+        validate({'answer': 'x' * 60_000, 'source_ids': ['s%d' % n for n in range(60)], 'limits': [], 'proposed_actions': []}, A.REPONSE)      # un long acte non plus
+
+    def test_controle_societe_jamais_dans_la_lettre(self):
+        """5.6.135 : le contrôle d'une société (et les autres sociétés du même nom) partait en tête du document destiné à l'adversaire."""
+        from agent import societe5688 as S
+        fil, ranges = self.poser('Rédige la mise en demeure à envoyer au locataire'), []
+
+        def ranger(desk, row, nom, octets, owner, **k):
+            ranges.append(octets)
+            return {'chemin': '/Dossiers/' + nom}
+        with patch('agent.model.Model', IA), patch('agent.dav.DAV'), patch('agent.ordalie56113.ranger_fichier', ranger), patch.object(S, 'avant', lambda *a, **k: {'societes': [{}], 'canal': 'assistant', 'propositions': []}), \
+                patch.object(S, 'pour_modele', lambda c: {}), patch.object(S, 'lignes', lambda *a, **k: ['HOMONYME DEMO (SIREN fictif)']), patch.object(S, 'cartes', lambda c: []):
+            A.executer(self.d, self.travail())
+        xml = zipfile.ZipFile(io.BytesIO(ranges[0])).read('word/document.xml').decode('utf-8')
+        self.assertNotIn('HOMONYME', xml)
+        self.assertIn('HOMONYME DEMO', self.fil(fil)[1])
 
     def test_question_simple_reponse_immediate(self):
         fil = self.poser('Quel est le montant du loyer ?')
@@ -134,7 +167,10 @@ class Discussion(t48.Base):
     def test_ia_externe_ou_reglage_eteint_parcours_habituel(self):
         q = 'Rédige la mise en demeure à envoyer au locataire'
         with patch('agent.moteur56118.est_local', return_value=False):
-            self.assertEqual(self.fil(self.poser(q)), ['réponse habituelle'])
+            reponse = self.fil(self.poser(q))
+        # 5.6.135 : sans plafond de dépense, le parcours habituel, avec une phrase qui dit comment ouvrir le travail complet
+        from agent.externe135 import MESSAGES
+        self.assertEqual(reponse, ['réponse habituelle\n\n' + MESSAGES['sans_plafond']])
         self.d.setting(A.ACTIF, False)
         self.assertEqual(self.fil(self.poser(q)), ['réponse habituelle'])
         self.assertIsNone(self.travail())

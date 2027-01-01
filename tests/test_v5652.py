@@ -325,7 +325,7 @@ class Routines(Base):
         rt.migrate(self.desk)
         rows = {r['id']: r for r in self.desk.db.execute('SELECT * FROM routines5652')}
         # 5.6.109 (lot B) : la routine livrée par défaut « Rappel de rendez-vous » (type fermé, désactivée) existe dès le démarrage
-        self.assertEqual({k for k, r in rows.items() if r['task_type'] not in rt.TYPES_FERMES}, {'r520-briefing', 'r520-tri', 'r520-bilan'})
+        self.assertEqual({k for k, r in rows.items() if r['task_type'] not in rt.TYPES_FERMES}, {'r520-briefing', 'r520-tri', 'r520-bilan', 'r135-audiences', 'r135-documents'})   # 5.6.135 : deux routines livrées
         self.assertEqual({k: r['enabled'] for k, r in rows.items() if r['task_type'] in rt.TYPES_FERMES}, {'r109-rappel-rdv': 0})
         self.assertEqual(rows['r520-bilan']['enabled'], 0)
         self.assertFalse(rt.migrate(self.desk))                                                 # relançable, sans effet

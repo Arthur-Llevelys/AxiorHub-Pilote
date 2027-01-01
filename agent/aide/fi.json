@@ -1406,7 +1406,7 @@
 "Avaa Käyttöönotto.",
 "Napsauta ”Käynnistä tarkistukset (enintään minuutti)”.",
 "Testaa mikrofoni painikkeella ”Testaa mikrofoni”.",
-"Sanelua varten tällä työasemalla: Asetukset › Ääni › ”Sanelu tällä työasemalla”, valitse malli, napsauta ”Asenna sanelu tälle työasemalle” ja sitten ”Tarkista moottori”; puhu kokeilualueella tarkistaaksesi tuloksen.",
+"Sanelua varten: napsauta mikrofonia, TinyASR tulee AxiorHubin mukana. Muuta kieltä kuin ranskaa tai saksaa tai kokouksia varten asenna Whisper: Asetukset › Ääni › ”Sanelu tällä työasemalla (Whisper)”, valitse malli, napsauta ”Asenna sanelu tälle työasemalle” ja sitten ”Tarkista moottori”; puhu kokeilualueella tarkistaaksesi tuloksen.",
 "Käynnistä ”Käynnistä tuotannon hyväksymistesti” täydellistä tarkistusta varten."
 ],
 "result": "Tarkistusraportti ehdotettuine korjauksineen.",
@@ -1418,7 +1418,7 @@
 ],
 [
 "Sanelu tällä työasemalla ei käynnisty (Windows)",
-"Microsoft Visual C++ -komponentti puuttuu: asenna se ”Sanelu tällä työasemalla” -kortissa näkyvällä linkillä ja napsauta sitten ”Tarkista moottori”."
+"Microsoft Visual C++ -komponentti puuttuu: asenna se ”Sanelu tällä työasemalla (Whisper)” -kortissa näkyvällä linkillä ja napsauta sitten ”Tarkista moottori”."
 ]
 ],
 "example": "Kuvitteellinen raportti: palvelut käynnissä, mikrofoni sallittu.",

@@ -1,0 +1,1656 @@
+{
+ "_": "5.6.135 : mentions imposées par un texte, relevées dans la copie officielle le 31 décembre 2026 et relues par l’avocat auteur le même jour (40 avis intégrés). « extrait » : les mots exacts du texte. « bloque_si » : la suspension n’a lieu que si le dossier ou l’acte porte ces mots, sinon la mention est signalée. « controler » : ce que le programme ne sait pas vérifier et dit à l’avocat. Cette liste n’est pas un contrôle complet de validité.",
+ "actes": [
+  {
+   "nom": "Assignation",
+   "travaux": [
+    "assignation"
+   ],
+   "demande": "\\bassign",
+   "texte": "\\bassignation\\b",
+   "sauf": "sans assignation|(?:recu|recevoir|recue|signifie)[^.]{0,30}assignation",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-ASS-1",
+     "nom": "lieu, jour et heure de l’audience",
+     "article": [
+      "Code de procédure civile",
+      "56"
+     ],
+     "extrait": "Les lieu, jour et heure de l'audience à laquelle l'affaire sera appelée",
+     "ecrire": "Écrire le lieu, le jour et l’heure de l’audience.",
+     "present": [
+      "\\b\\d{1,2} ?(?:h|heures?)\\b|\\[[^\\]]{0,120}(?:heure|audience)[^\\]]*\\]"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-2",
+     "nom": "risque encouru si le défendeur ne vient pas",
+     "article": [
+      "Code de procédure civile",
+      "56"
+     ],
+     "extrait": "faute pour le défendeur de comparaître, il s'expose à ce qu'un jugement soit rendu contre lui sur les seuls éléments fournis par son adversaire",
+     "ecrire": "Dire comment comparaître et que, faute de comparaître, le défendeur s’expose à un jugement rendu sur les seuls éléments fournis par son adversaire.",
+     "present": [
+      "seuls elements",
+      "faute (?:pour|de|par)[^.]{0,80}comparai",
+      "(?:a )?defaut de comparai",
+      "ne (?:comparai|se presente)[^.]{0,160}(?:jugement|decision)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-3",
+     "nom": "liste des pièces en bordereau annexé",
+     "article": [
+      "Code de procédure civile",
+      "56"
+     ],
+     "extrait": "La liste des pièces sur lesquelles la demande est fondée dans un bordereau qui lui est annexé",
+     "ecrire": "Terminer par le bordereau numéroté des pièces.",
+     "present": [
+      "bordereau",
+      "liste des pieces",
+      "pieces (?:communiquees|produites|versees|annexees)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-4",
+     "nom": "organe qui représente la société demanderesse",
+     "article": [
+      "Code de procédure civile",
+      "54"
+     ],
+     "extrait": "Pour les personnes morales, leur forme, leur dénomination, leur siège social et l'organe qui les représente légalement",
+     "ecrire": "Écrire la forme, la dénomination, le siège et l’organe qui représente légalement la société demanderesse.",
+     "present": [
+      "represente[es]* (?:legalement )?par",
+      "prise? en la personne",
+      "agissant (?:par|poursuites)",
+      "represent(?:ant|ation) legal",
+      "poursuites et diligences"
+     ],
+     "si_texte": "(?:a la (?:demande|requete) de|demande(?:ur|resse)s?|\\bpour) ?:?.{0,60}\\b(?:s\\.?a\\.?s\\.?u?|s\\.?a\\.?r\\.?l|s\\.?c\\.?i|e\\.?u\\.?r\\.?l|societe|association)\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-5",
+     "nom": "comment le défendeur se fait représenter ou assister",
+     "article": [
+      "Code de procédure civile",
+      "56"
+     ],
+     "extrait": "L'indication des modalités de comparution devant la juridiction",
+     "ecrire": "Dire si l’avocat est obligatoire. S’il l’est : la constitution et le délai pour constituer avocat. Sinon : par qui le défendeur peut se faire assister ou représenter.",
+     "present": [
+      "constitu(?:er|ez|ation)[^.]{0,40}\\bavocat|\\bavocat[^.]{0,30}constitu",
+      "assister ou (?:de )?(?:vous |se )?(?:faire )?represent",
+      "represent\\w* (?:ou|et|et/ou) assist"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-6",
+     "nom": "constitution de l’avocat du demandeur",
+     "article": [
+      "Code de procédure civile",
+      "752"
+     ],
+     "extrait": "La constitution de l'avocat du demandeur",
+     "ecrire": "Devant le tribunal judiciaire, si l’avocat y est obligatoire : écrire que le demandeur a pour avocat constitué son avocat. Devant le tribunal de commerce, suivre l’article 855.",
+     "present": [
+      "avocat[^.]{0,80}constitu|constitu\\w+[^.]{0,80}avocat|avocat postulant|elisant domicile[^.]{0,60}cabinet"
+     ],
+     "si_texte": "devant [^.;\\n]{0,80}tribunal judiciaire(?=.*condamn[^.;]{0,160}(?:\\b(?:1[1-9]|[2-9]\\d|\\d{3}) \\d{3}(?:,\\d\\d)? ?(?:€|euros?)|\\b\\d{1,3} \\d{3} \\d{3}(?:,\\d\\d)? ?(?:€|euros?)|\\b(?:1[1-9]|[2-9]\\d|\\d{3})\\d{3}(?:,\\d\\d)? ?(?:€|euros?)))",
+     "sauf_texte": "juge des contentieux de la protection|juge de l'execution|prud'?hom",
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-7",
+     "nom": "délai pour constituer avocat",
+     "article": [
+      "Code de procédure civile",
+      "752"
+     ],
+     "extrait": "Le délai dans lequel le défendeur est tenu de constituer avocat",
+     "ecrire": "Devant le tribunal judiciaire seulement, si l’avocat y est obligatoire : écrire le délai pour constituer avocat : quinze jours à compter de l’assignation ; si elle est délivrée quinze jours ou moins avant l’audience, jusqu’à l’audience. Retirer toute phrase disant que le défendeur peut se défendre seul ou se faire représenter par une personne qui n’est pas avocat.",
+     "present": [
+      "(?:quinze|15) (?:\\(15\\) )?jours[^.]{0,200}avocat|avocat[^.]{0,200}(?:quinze|15) (?:\\(15\\) )?jours",
+      "avocat jusqu'a l'audience"
+     ],
+     "si_texte": "devant [^.;\\n]{0,80}tribunal judiciaire(?=.*condamn[^.;]{0,160}(?:\\b(?:1[1-9]|[2-9]\\d|\\d{3}) \\d{3}(?:,\\d\\d)? ?(?:€|euros?)|\\b\\d{1,3} \\d{3} \\d{3}(?:,\\d\\d)? ?(?:€|euros?)|\\b(?:1[1-9]|[2-9]\\d|\\d{3})\\d{3}(?:,\\d\\d)? ?(?:€|euros?)))",
+     "sauf_texte": "juge des contentieux de la protection|juge de l'execution|prud'?hom",
+     "bloque": true
+    },
+    {
+     "id": "MEN-ASS-8",
+     "nom": "dispositions de l’article 861-2 sur les délais de paiement",
+     "article": [
+      "Code de procédure civile",
+      "855"
+     ],
+     "extrait": "lorsqu'il contient une demande en paiement, les dispositions de l'article 861-2",
+     "ecrire": "Devant le tribunal de commerce, si l’assignation demande un paiement : reproduire le texte de l’article 861-2 du Code de procédure civile. Son seul numéro ne suffit pas.",
+     "present": [
+      "demande incidente tendant a l'octroi d'un delai de paiement",
+      "justifier avant l'audience que l'adversaire en a eu connaissance"
+     ],
+     "si_texte": "comparaitre[^.;]{0,120}tribunal (?:de commerce|des activites economiques)(?=.*condamn[^.;]{0,120}payer)",
+     "lire": [
+      [
+       "Code de procédure civile",
+       "861-2"
+      ]
+     ],
+     "bloque": false
+    },
+    {
+     "id": "MEN-ASS-9",
+     "nom": "renvoi au troisième alinéa de l’article 472",
+     "article": [
+      "Code de procédure civile",
+      "56"
+     ],
+     "extrait": "le cas échéant, selon les modalités prévues au troisième alinéa de l'article 472",
+     "ecrire": "Ajouter à l’avertissement : « le cas échéant, selon les modalités prévues au troisième alinéa de l’article 472 du Code de procédure civile ». Ne pas dire que ces modalités s’appliquent d’office.",
+     "present": [
+      "\\b472\\b"
+     ],
+     "lire": [
+      [
+       "Code de procédure civile",
+       "472"
+      ]
+     ],
+     "bloque": false
+    }
+   ],
+   "controler": [
+    {
+     "texte": "les annexes et les pièces du bordereau sont réellement jointes"
+    },
+    {
+     "si_texte": "\\b472\\b",
+     "texte": "l’article 472, alinéa 3, ne joue que si l’acte est remis à personne, en première instance, sans opposition du demandeur et hors des exclusions du texte"
+    }
+   ]
+  },
+  {
+   "nom": "Conclusions",
+   "travaux": [
+    "conclusions"
+   ],
+   "demande": "\\bconclusions?\\b|\\bconclu[rst]",
+   "texte": "par ces motifs|\\bconclusions\\b",
+   "sauf": "prud'?hom|refere|administrati|correctionnel|penal|tribunal de commerce|(?:recu|recues)[^.]{0,30}conclusions",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-CON-1",
+     "nom": "dispositif qui récapitule les prétentions",
+     "article": [
+      "Code de procédure civile",
+      "768"
+     ],
+     "extrait": "un dispositif récapitulant les prétentions",
+     "ecrire": "Terminer par « PAR CES MOTIFS » et récapituler chaque prétention : le tribunal ne statue que sur celles-ci.",
+     "present": [
+      "par ces motifs",
+      "\\bdispositif\\b"
+     ],
+     "sauf": "cour d'appel|\\bappelante?s?\\b|\\bintimee?s?\\b|conclusions d'appel|contentieux de la protection|procedure orale|juge de l'execution|tribunal de proximite",
+     "sauf_texte": "\\A.{0,900}(?:tribunal de commerce|tribunal des activites economiques|conseil de prud'hommes|contentieux de la protection|cour d'appel|juge de l'execution|en refere)",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CON-2",
+     "nom": "bordereau des pièces annexé",
+     "article": [
+      "Code de procédure civile",
+      "768"
+     ],
+     "extrait": "Un bordereau énumérant les pièces justifiant ces prétentions est annexé aux conclusions",
+     "ecrire": "Joindre le bordereau numéroté des pièces.",
+     "present": [
+      "bordereau",
+      "liste des pieces",
+      "pieces (?:communiquees|produites|versees)"
+     ],
+     "sauf": "cour d'appel|\\bappelante?s?\\b|\\bintimee?s?\\b|conclusions d'appel|contentieux de la protection|procedure orale|juge de l'execution|tribunal de proximite",
+     "sauf_texte": "\\A.{0,900}(?:tribunal de commerce|tribunal des activites economiques|conseil de prud'hommes|contentieux de la protection|cour d'appel|juge de l'execution|en refere)",
+     "bloque": false
+    },
+    {
+     "id": "MEN-CON-3",
+     "nom": "dispositif d’appel : infirmation, annulation ou confirmation, et prétentions",
+     "article": [
+      "Code de procédure civile",
+      "954"
+     ],
+     "extrait": "un dispositif dans lequel l'appelant indique s'il demande l'annulation ou l'infirmation du jugement et énonce, s'il conclut à l'infirmation, les chefs du dispositif du jugement critiqués",
+     "ecrire": "Terminer par « PAR CES MOTIFS ». L’appelant y dit s’il demande l’annulation ou l’infirmation et, pour l’infirmation, énonce les chefs critiqués. Chaque partie y récapitule ses prétentions.",
+     "present": [
+      "\\A(?=.*(?:par ces motifs|\\bdispositif\\b).*(?:infirm|annul|confirm|reform))"
+     ],
+     "si": "cour d'appel|\\bappelante?s?\\b|\\bintimee?s?\\b|conclusions d'appel",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CON-4",
+     "nom": "bordereau récapitulatif des pièces en appel",
+     "article": [
+      "Code de procédure civile",
+      "954"
+     ],
+     "extrait": "Un bordereau récapitulatif des pièces est annexé",
+     "ecrire": "Joindre le bordereau récapitulatif numéroté des pièces.",
+     "present": [
+      "bordereau",
+      "liste des pieces",
+      "pieces (?:communiquees|produites|versees)"
+     ],
+     "si": "cour d'appel|\\bappelante?s?\\b|\\bintimee?s?\\b|conclusions d'appel",
+     "bloque": false
+    }
+   ]
+  },
+  {
+   "nom": "Requête en injonction de payer",
+   "travaux": [
+    "assignation",
+    "mise_en_demeure"
+   ],
+   "demande": "injonction de payer",
+   "texte": "\\brequete\\b(?=.*injonction de payer)",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-INJ-1",
+     "nom": "décompte de chaque élément de la créance",
+     "article": [
+      "Code de procédure civile",
+      "1407"
+     ],
+     "extrait": "l'indication précise du montant de la somme réclamée avec le décompte des différents éléments de la créance",
+     "ecrire": "Donner le montant réclamé et le décompte : principal, intérêts, clause pénale, frais.",
+     "present": [
+      "decompte",
+      "principal[^.]{0,200}(?:interet|penalit|indemnite)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-INJ-2",
+     "nom": "bordereau des documents justificatifs",
+     "article": [
+      "Code de procédure civile",
+      "1407"
+     ],
+     "extrait": "le bordereau des documents justificatifs produits à l'appui de la requête",
+     "ecrire": "Joindre le bordereau numéroté des justificatifs.",
+     "present": [
+      "bordereau",
+      "liste des pieces",
+      "pieces (?:jointes|produites|communiquees)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-INJ-4",
+     "nom": "fondement de la créance",
+     "article": [
+      "Code de procédure civile",
+      "1407"
+     ],
+     "extrait": "le fondement de celle-ci",
+     "ecrire": "Dire d’où vient la créance : contrat, commande, facture, bail, et le texte invoqué.",
+     "present": [
+      "\\bfond(?:ee?s?|ement)\\b",
+      "en (?:vertu|execution|application) (?:de|du|des|d')",
+      "\\barticles? \\d"
+     ],
+     "bloque": false
+    }
+   ],
+   "controler": [
+    {
+     "texte": "les documents justificatifs accompagnent la requête, le bordereau ne suffit pas"
+    },
+    {
+     "texte": "une fois l’ordonnance obtenue, elle est signifiée à chaque débiteur dans les trois mois de sa date (six mois si elle a été rendue avant le 1er septembre 2026)"
+    }
+   ]
+  },
+  {
+   "nom": "Requête au conseil de prud’hommes",
+   "travaux": [
+    "assignation"
+   ],
+   "demande": "requete[^.]{0,80}prud'?hom|saisi[^.]{0,40}prud'?hom",
+   "texte": "\\brequete\\b",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-PRH-1",
+     "nom": "bordereau des pièces annexé",
+     "article": [
+      "Code du travail",
+      "R1452-2"
+     ],
+     "extrait": "Il lui est annexé un bordereau énumérant les pièces",
+     "ecrire": "Joindre le bordereau numéroté des pièces.",
+     "present": [
+      "bordereau",
+      "liste des pieces"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-PRH-2",
+     "nom": "dernier bulletin de salaire, ou pièce sur l’activité de l’employeur",
+     "article": [
+      "Code du travail",
+      "R1452-2"
+     ],
+     "extrait": "du dernier bulletin de salaire afférent au litige ou de toute pièce permettant de déterminer l'activité de l'employeur",
+     "ecrire": "Placer au bordereau le dernier bulletin de salaire qui concerne le litige, ou une pièce qui montre l’activité de l’employeur.",
+     "present": [
+      "bulletins? de (?:salaire|paie|paye)|fiches? de paie|extrait kbis|\\bkbis\\b",
+      "activite de l'employeur"
+     ],
+     "bloque": false
+    }
+   ],
+   "controler": [
+    {
+     "texte": "les pièces annoncées, dont le bulletin de salaire, accompagnent la requête"
+    }
+   ]
+  },
+  {
+   "nom": "Déclaration d’appel",
+   "travaux": [
+    "assignation",
+    "conclusions"
+   ],
+   "demande": "declaration d'appel",
+   "texte": "declaration d'appel",
+   "sauf": "sans representation|dispens\\w+ d'avocat|securite sociale|surendettement|assistance educative|baux? rura|expropriation",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-APP-1",
+     "nom": "chefs du jugement critiqués",
+     "article": [
+      "Code de procédure civile",
+      "901"
+     ],
+     "extrait": "Les chefs du dispositif du jugement expressément critiqués",
+     "ecrire": "Énumérer un par un les chefs du dispositif critiqués, sauf si l’appel tend à l’annulation du jugement. Les premières conclusions peuvent encore les compléter dans les conditions de l’article 915-2.",
+     "present": [
+      "chefs?[^.]{0,80}(?:critique|jugement|dispositif)",
+      "(?:tend|vise|aux fins)[^.]{0,60}annul",
+      "annulation du jugement"
+     ],
+     "lire": [
+      [
+       "Code de procédure civile",
+       "915-2"
+      ]
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-APP-2",
+     "nom": "constitution de l’avocat de l’appelant",
+     "article": [
+      "Code de procédure civile",
+      "901"
+     ],
+     "extrait": "La constitution de l'avocat de l'appelant",
+     "ecrire": "Écrire la constitution de l’avocat de l’appelant.",
+     "present": [
+      "constitu\\w+[^.]{0,80}avocat|avocat[^.]{0,80}constitu"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-APP-3",
+     "nom": "objet de l’appel : infirmation ou annulation",
+     "article": [
+      "Code de procédure civile",
+      "901"
+     ],
+     "extrait": "L'objet de l'appel en ce qu'il tend à l'infirmation ou à l'annulation du jugement",
+     "ecrire": "Dire si l’appel tend à l’infirmation ou à l’annulation.",
+     "present": [
+      "infirm|reform|annul"
+     ],
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "l’avocat est bien obligatoire dans cet appel : l’article 901 ne vaut pas pour les procédures qui en sont dispensées"
+    }
+   ]
+  },
+  {
+   "nom": "Accord des parents",
+   "travaux": [
+    "protocole",
+    "redaction_contrat"
+   ],
+   "demande": "(?:convention|accord|protocole)[^.]{0,80}(?:parent|residence|enfants?|homolog|autorite parentale)|convention parentale",
+   "texte": "\\b(?:convention|accord)\\b(?=.*\\b(?:parent|residence|enfant))",
+   "sauf": "divorce",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-ENF-1",
+     "nom": "comment l’enfant a été informé de son droit à être entendu et à être assisté par un avocat",
+     "article": [
+      "Code de procédure civile",
+      "1541-2"
+     ],
+     "extrait": "l'acte mentionne les conditions dans lesquelles le mineur a été informé de son droit à être entendu par le juge ou la personne désignée par lui et à être assisté par un avocat",
+     "ecrire": "Pour chaque enfant capable de discernement, écrire quand, comment et par qui il a été informé de son droit à être entendu et à être assisté par un avocat. « Enfant informé » ne suffit pas. Ne jamais le supposer : laisser un blanc si les pièces ne le disent pas.",
+     "present": [
+      "(?:\\bpar (?:les? |la )?(?:parents|pere|mere)\\b|\\bpar (?:ses|leurs?|son|sa|mme|m\\.|madame|monsieur)\\b|\\ble \\d|\\blors d|\\bau cours d|\\[).{0,500}\\bentendue?s?\\b.{0,500}\\bavocat\\b",
+      "\\bentendue?s?\\b.{0,500}\\bavocat\\b.{0,800}(?:\\bpar (?:les? |la )?(?:parents|pere|mere)\\b|\\bpar (?:ses|leurs?|son|sa|mme|m\\.|madame|monsieur)\\b|\\ble \\d|\\blors d|\\bau cours d|\\[)",
+      "(?:pas|incapable|depourvue?|absence)[^.]{0,40}discernement"
+     ],
+     "si": "\\b(?:enfants?|fils|fille|mineure?s?)\\b",
+     "bloque_si": "homolog|formule executoire|force executoire",
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "le discernement de chaque enfant est apprécié, et l’information décrite a réellement eu lieu"
+    }
+   ]
+  },
+  {
+   "nom": "Convention de divorce par consentement mutuel",
+   "travaux": [
+    "protocole",
+    "redaction_contrat"
+   ],
+   "demande": "convention de divorce|divorce par consentement mutuel",
+   "texte": "\\bconvention\\b(?=.*divorce)",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-DIV-1",
+     "nom": "information de l’enfant, et son choix de ne pas être entendu",
+     "article": [
+      "Code civil",
+      "229-3"
+     ],
+     "extrait": "La mention que le mineur a été informé par ses parents de son droit à être entendu par le juge dans les conditions prévues à l'article 388-1 et qu'il ne souhaite pas faire usage de cette faculté",
+     "ecrire": "Écrire que l’enfant a été informé par ses parents de son droit à être entendu par le juge et qu’il ne souhaite pas en user. Ne jamais inventer l’information ni la réponse : laisser un blanc si les pièces ne les disent pas. S’il veut être entendu, ce divorce sans juge n’est pas possible.",
+     "present": [
+      "\\bentendue?s?\\b.{0,500}(?:\\bne (?:souhait|desir|veu|demand|sollicit)|\\bn'(?:a|ont|entend)\\w*\\b[^.]{0,30}\\bpas\\b|\\bpas (?:faire usage|user)\\b|\\[)",
+      "(?:pas|incapable|depourvue?|absence)[^.]{0,40}discernement"
+     ],
+     "si": "\\b(?:enfants?|fils|fille|mineure?s?)\\b",
+     "sauf": "(?:sans|pas d'|aucun|n'ont pas eu d') ?enfants?\\b(?! mineur[^.]{0,20}(?:absent|present))",
+     "bloque": true
+    },
+    {
+     "id": "MEN-DIV-2",
+     "nom": "avocat de chaque époux : nom, adresse, structure et barreau",
+     "article": [
+      "Code civil",
+      "229-3"
+     ],
+     "extrait": "Le nom, l'adresse professionnelle et la structure d'exercice professionnel des avocats chargés d'assister les époux ainsi que le barreau auquel ils sont inscrits",
+     "ecrire": "Écrire, pour l’avocat de chaque époux, son nom, son adresse professionnelle, sa structure d’exercice et son barreau.",
+     "present": [
+      "\\A(?=.*\\bbarreaux?\\b)(?=.*\\b(?:cabinet|selarl|selas|scp|aarpi|structure|exercant|individuel)\\b)(?=.*\\bavocate?\\b.{0,400}(?:\\b(?:rue|avenue|place|boulevard|quai|cours|impasse|chemin|allee|route)\\b|\\b\\d{5}\\b|\\[))"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-DIV-3",
+     "nom": "état liquidatif, ou déclaration qu’il n’y a rien à liquider",
+     "article": [
+      "Code civil",
+      "229-3"
+     ],
+     "extrait": "L'état liquidatif du régime matrimonial, le cas échéant en la forme authentique devant notaire lorsque la liquidation porte sur des biens soumis à publicité foncière, ou la déclaration qu'il n'y a pas lieu à liquidation",
+     "ecrire": "Joindre l’état liquidatif, par acte notarié s’il porte sur un bien soumis à publicité foncière, ou déclarer qu’il n’y a pas lieu à liquidation. Ne pas choisir sans pièce : laisser un blanc si le dossier ne le dit pas.",
+     "present": [
+      "etat liquidatif",
+      "(?:pas|sans) lieu a (?:la )?liquidation",
+      "(?:rien|aucun bien)[^.]{0,60}liquid",
+      "\\[[^\\]]*liquid"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-DIV-4",
+     "nom": "accord sur la rupture du mariage et ses effets",
+     "article": [
+      "Code civil",
+      "229-3"
+     ],
+     "extrait": "La mention de l'accord des époux sur la rupture du mariage et sur ses effets",
+     "ecrire": "Écrire que les époux s’accordent sur la rupture du mariage et sur ses effets.",
+     "present": [
+      "(?:accord|consent|convien|convenu|s'entendent)[^.]{0,200}(?:divorce|rupture|mariage)"
+     ],
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "ce que la convention dit de l’enfant et de la liquidation vient des époux, pas du logiciel"
+    }
+   ]
+  },
+  {
+   "nom": "Transaction",
+   "travaux": [
+    "protocole"
+   ],
+   "demande": "\\b(?:transaction|transactionnel|protocole d'accord)\\b",
+   "texte": "\\b(?:transaction|transactionnel|protocole)\\b",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-TRX-1",
+     "nom": "concession de chaque partie et différend terminé",
+     "article": [
+      "Code civil",
+      "2044"
+     ],
+     "extrait": "par des concessions réciproques",
+     "ecrire": "Nommer le différend que l’accord termine ou prévient, puis écrire ce que chaque partie abandonne ou accepte. Les mots « concessions réciproques » ne suffisent pas.",
+     "present": [
+      "\\A(?=.*(?:differend|litige|contestation|desaccord))(?=.*(?:renonce|abandonne|accepte|consent|concede|s'engage|versera|verse|ramene|redui|remet|s'interdit|\\[[^\\]]*concession).*(?:renonce|abandonne|accepte|consent|concede|s'engage|versera|verse|ramene|redui|remet|s'interdit|\\[[^\\]]*concession))"
+     ],
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "chaque concession est réelle"
+    }
+   ]
+  },
+  {
+   "nom": "Contrat à durée déterminée",
+   "travaux": [
+    "redaction_contrat"
+   ],
+   "demande": "duree determinee|\\bcdd\\b|surcroit|saisonnier",
+   "texte": "contrat[^.]{0,60}duree determinee",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-CDD-1",
+     "nom": "motif précis du recours",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "comporte la définition précise de son motif. A défaut, il est réputé conclu pour une durée indéterminée",
+     "ecrire": "Écrire le motif précis. Sans lui, le contrat est réputé à durée indéterminée.",
+     "present": [
+      "\\bmotif|en raison d|afin de (?:remplacer|faire face)|remplacement d|accroissement temporaire|\\[[^\\]]*motif"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-CDD-2",
+     "nom": "terme du contrat ou durée minimale",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "La date du terme et, le cas échéant, une clause de renouvellement lorsqu'il comporte un terme précis ; 3° La durée minimale pour laquelle il est conclu lorsqu'il ne comporte pas de terme précis",
+     "ecrire": "Avec un terme précis : écrire sa date. Sans terme précis : écrire la durée minimale. Ajouter une clause de renouvellement seulement s’il en est prévu une.",
+     "present": [
+      "(?:jusqu'au|prend(?:ra)? fin|\\bterme\\b|\\bexpire\\w*)[^.]{0,80}(?:\\d{1,2}(?:er)? \\w+ \\d{4}|\\d{1,2}/\\d{1,2}/\\d{2,4}|\\[)",
+      "\\bau (?:\\d{1,2}(?:er)? \\w+ \\d{4}|\\d{1,2}/\\d{1,2}/\\d{2,4}|\\[)",
+      "duree minimale",
+      "\\[[^\\]]*(?:terme|date de fin|duree)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-CDD-3",
+     "nom": "intitulé de la convention collective",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "L'intitulé de la convention collective applicable",
+     "ecrire": "Écrire l’intitulé de la convention collective qui s’applique à l’employeur. Si le dossier ne la donne pas, laisser un blanc que l’avocat qualifiera : ne jamais en choisir une.",
+     "present": [
+      "convention collective"
+     ],
+     "bloque_si": "convention collective|\\bidcc\\b|\\bccn\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CDD-4",
+     "nom": "poste de travail ou emploi occupé",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "La désignation du poste de travail",
+     "ecrire": "Désigner le poste et l’emploi occupé.",
+     "present": [
+      "en qualite d|\\bposte\\b|\\bemploi\\b|\\bfonctions?\\b"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-CDD-5",
+     "nom": "montant du salaire et de ses éléments",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "Le montant de la rémunération et de ses différentes composantes",
+     "ecrire": "Écrire le montant du salaire et de chaque prime.",
+     "present": [
+      "remuneration|salaire"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-CDD-6",
+     "nom": "nom et adresse de la caisse de retraite complémentaire, et de la prévoyance s’il y en a une",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "Le nom et l'adresse de la caisse de retraite complémentaire",
+     "ecrire": "Écrire le nom et l’adresse de la caisse de retraite complémentaire et, s’il existe, de l’organisme de prévoyance.",
+     "present": [
+      "(?:retraite complementaire|agirc|arrco).{0,250}(?:\\b(?:rue|avenue|place|boulevard|quai|cours|impasse|chemin|allee|route)\\b|\\b\\d{5}\\b|\\[)"
+     ],
+     "bloque": false
+    },
+    {
+     "id": "MEN-CDD-7",
+     "nom": "nom et qualification du salarié remplacé",
+     "article": [
+      "Code du travail",
+      "L1242-12"
+     ],
+     "extrait": "Le nom et la qualification professionnelle de la personne remplacée lorsqu'il est conclu au titre des 1°, 4° et 5° de l'article L. 1242-2",
+     "ecrire": "Si le contrat est conclu pour un remplacement : écrire le nom et la qualification de la personne remplacée.",
+     "present": [
+      "rempla.{0,250}(?:\\bm\\.|\\bmme\\b|monsieur|madame|\\[).{0,250}(?:qualifi|en qualite|fonctions?|\\bposte\\b|emploi|occup|\\[)"
+     ],
+     "si_texte": "(?:en |pour (?:le |assurer le )?|motif[^.]{0,60}|afin de )remplace\\w+|remplacement (?:de |d')",
+     "sauf_texte": "accroissement temporaire|saisonnier",
+     "bloque": true
+    }
+   ]
+  },
+  {
+   "nom": "Contrat à temps partiel",
+   "travaux": [
+    "redaction_contrat"
+   ],
+   "demande": "temps partiel|contrat de travail",
+   "texte": "temps partiel",
+   "sauf": "temps plein|temps complet",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-TPS-1",
+     "nom": "répartition de la durée du travail",
+     "article": [
+      "Code du travail",
+      "L3123-6"
+     ],
+     "extrait": "la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois",
+     "ecrire": "Écrire comment les heures se répartissent entre les jours de la semaine ou les semaines du mois. Le texte en dispense les associations et entreprises d’aide à domicile et les accords de l’article L. 3121-44.",
+     "present": [
+      "repartition|reparti",
+      "\\blundi\\b.{0,400}\\b(?:mardi|mercredi|jeudi|vendredi|samedi)\\b"
+     ],
+     "sauf": "aide a domicile|3121-44",
+     "bloque": true
+    },
+    {
+     "id": "MEN-TPS-2",
+     "nom": "cas où cette répartition peut changer, et nature du changement",
+     "article": [
+      "Code du travail",
+      "L3123-6"
+     ],
+     "extrait": "Les cas dans lesquels une modification éventuelle de cette répartition peut intervenir ainsi que la nature de cette modification",
+     "ecrire": "Énumérer les cas dans lesquels la répartition peut être modifiée et la nature de la modification.",
+     "present": [
+      "(?:modifi|chang)\\w*[^.]{0,160}(?:repartition|horaire|jours)|(?:repartition|horaire|jours)[^.]{0,160}(?:modifi|chang)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-TPS-3",
+     "nom": "comment les horaires sont communiqués par écrit",
+     "article": [
+      "Code du travail",
+      "L3123-6"
+     ],
+     "extrait": "Les modalités selon lesquelles les horaires de travail pour chaque journée travaillée sont communiqués par écrit au salarié",
+     "ecrire": "Dire comment et quand les horaires de chaque journée sont communiqués par écrit.",
+     "present": [
+      "horaires?[^.]{0,200}(?:communiqu|remis|transmis|notifi|affich|par ecrit)|(?:communiqu|remis|transmis|notifi)[^.]{0,200}horaires?"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-TPS-4",
+     "nom": "limite des heures complémentaires",
+     "article": [
+      "Code du travail",
+      "L3123-6"
+     ],
+     "extrait": "Les limites dans lesquelles peuvent être accomplies des heures complémentaires",
+     "ecrire": "Écrire la limite des heures complémentaires.",
+     "present": [
+      "heures? complementaires?"
+     ],
+     "bloque": true
+    }
+   ]
+  },
+  {
+   "nom": "Convocation à l’entretien préalable",
+   "travaux": [
+    "correspondance"
+   ],
+   "demande": "convo[qc][^.]{0,120}(?:entretien|licenci)|entretien prealable",
+   "texte": "entretien prealable|convo[qc]",
+   "sauf": "assemblee",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-ENT-1",
+     "nom": "objet de l’entretien",
+     "article": [
+      "Code du travail",
+      "R1232-1"
+     ],
+     "extrait": "indique l'objet de l'entretien entre le salarié et l'employeur",
+     "ecrire": "Écrire qu’un licenciement est envisagé.",
+     "present": [
+      "licenciement"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-ENT-2",
+     "nom": "date, heure et lieu",
+     "article": [
+      "Code du travail",
+      "R1232-1"
+     ],
+     "extrait": "Elle précise la date, l'heure et le lieu de cet entretien",
+     "ecrire": "Écrire la date, l’heure et le lieu.",
+     "present": [
+      "\\b\\d{1,2} ?(?:h|heures?)\\b|\\[[^\\]]{0,120}(?:heure|audience)[^\\]]*\\]"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-ENT-3",
+     "nom": "droit d’être assisté, et par qui",
+     "article": [
+      "Code du travail",
+      "R1232-1"
+     ],
+     "extrait": "Elle rappelle que le salarié peut se faire assister pour cet entretien par une personne de son choix appartenant au personnel de l'entreprise ou, en l'absence d'institutions représentatives dans l'entreprise, par un conseiller du salarié",
+     "ecrire": "Rappeler que le salarié peut se faire assister par une personne de son choix appartenant au personnel de l’entreprise ; sans représentants du personnel, ajouter le conseiller du salarié.",
+     "present": [
+      "assist.{0,300}(?:personnel|conseiller du salarie|\\[)"
+     ],
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "l’entreprise a-t-elle des représentants du personnel ? La réponse décide si le conseiller du salarié doit figurer dans la lettre"
+    }
+   ]
+  },
+  {
+   "nom": "Rupture conventionnelle",
+   "travaux": [
+    "redaction_contrat",
+    "protocole"
+   ],
+   "demande": "rupture conventionnelle",
+   "texte": "rupture conventionnelle",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-RUP-1",
+     "nom": "montant de l’indemnité spécifique",
+     "article": [
+      "Code du travail",
+      "L1237-13"
+     ],
+     "extrait": "le montant de l'indemnité spécifique de rupture conventionnelle",
+     "ecrire": "Écrire le montant de l’indemnité spécifique.",
+     "present": [
+      "indemnite specifique|indemnite[^.]{0,80}(?:€|euros?|\\[)"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-RUP-2",
+     "nom": "date de rupture du contrat",
+     "article": [
+      "Code du travail",
+      "L1237-13"
+     ],
+     "extrait": "Elle fixe la date de rupture du contrat de travail",
+     "ecrire": "Écrire la date de rupture, au plus tôt le lendemain du jour de l’homologation.",
+     "present": [
+      "date (?:de (?:la )?|envisagee de |effective de )?rupture|(?:rompu|prend\\w* fin|cesse\\w*)[^.]{0,60}\\ble\\b|\\[[^\\]]*date"
+     ],
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "le montant de l’indemnité n’est pas inférieur au minimum légal, et il est rempli avant la signature"
+    },
+    {
+     "texte": "la date de rupture n’est pas antérieure au lendemain de l’homologation ; les régimes particuliers sont à qualifier"
+    }
+   ]
+  },
+  {
+   "nom": "Statuts",
+   "travaux": [
+    "creation_societe",
+    "redaction_contrat"
+   ],
+   "demande": "\\bstatuts\\b|cre(?:e|er|ation)[^.]{0,40}\\b(?:sasu?|sarl|eurl|sci|societe)\\b|constitu\\w+[^.]{0,40}\\b(?:sasu?|sarl|eurl|sci|societe)\\b",
+   "texte": "\\bstatuts\\b(?=.*\\barticle\\b)",
+   "sauf": "modifi\\w+[^.]{0,30}statuts|proces-verbal|assemblee|lettre|courriel|resume",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-STA-1",
+     "nom": "forme",
+     "article": [
+      "Code de commerce",
+      "L210-2"
+     ],
+     "extrait": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts",
+     "ecrire": "Écrire dans les statuts : forme.",
+     "present": [
+      "\\b(?:sas|sasu|sarl|sci|eurl|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme))\\b"
+     ],
+     "sauf_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sci|scm|scp|societe civile)\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-2",
+     "nom": "durée",
+     "article": [
+      "Code de commerce",
+      "L210-2"
+     ],
+     "extrait": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts",
+     "ecrire": "Écrire dans les statuts : durée.",
+     "present": [
+      "\\bduree\\b|\\bannees?\\b|\\bans\\b"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sasu?|sarl|eurl|snc|societe (?:par actions simplifiee|a responsabilite limitee|anonyme|en nom collectif|en commandite))\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-3",
+     "nom": "dénomination sociale",
+     "article": [
+      "Code de commerce",
+      "L210-2"
+     ],
+     "extrait": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts",
+     "ecrire": "Écrire dans les statuts : dénomination sociale.",
+     "present": [
+      "denomination|appellation"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sasu?|sarl|eurl|snc|societe (?:par actions simplifiee|a responsabilite limitee|anonyme|en nom collectif|en commandite))\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-4",
+     "nom": "siège social",
+     "article": [
+      "Code de commerce",
+      "L210-2"
+     ],
+     "extrait": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts",
+     "ecrire": "Écrire dans les statuts : siège social.",
+     "present": [
+      "siege"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sasu?|sarl|eurl|snc|societe (?:par actions simplifiee|a responsabilite limitee|anonyme|en nom collectif|en commandite))\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-5",
+     "nom": "objet social",
+     "article": [
+      "Code de commerce",
+      "L210-2"
+     ],
+     "extrait": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts",
+     "ecrire": "Écrire dans les statuts : objet social.",
+     "present": [
+      "\\bobjet\\b"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sasu?|sarl|eurl|snc|societe (?:par actions simplifiee|a responsabilite limitee|anonyme|en nom collectif|en commandite))\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-6",
+     "nom": "montant du capital social",
+     "article": [
+      "Code de commerce",
+      "L210-2"
+     ],
+     "extrait": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts",
+     "ecrire": "Écrire dans les statuts : montant du capital social.",
+     "present": [
+      "\\bcapital\\b"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sasu?|sarl|eurl|snc|societe (?:par actions simplifiee|a responsabilite limitee|anonyme|en nom collectif|en commandite))\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-7",
+     "nom": "apports de chaque associé",
+     "article": [
+      "Code civil",
+      "1835"
+     ],
+     "extrait": "outre les apports de chaque associé",
+     "ecrire": "Écrire l’apport de chaque associé.",
+     "present": [
+      "apport"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-8",
+     "nom": "répartition des parts sociales",
+     "article": [
+      "Code de commerce",
+      "L223-7"
+     ],
+     "extrait": "La répartition des parts sociales est mentionnée dans les statuts",
+     "ecrire": "Écrire combien de parts chaque associé reçoit.",
+     "present": [
+      "(?:reparti|attribu|repartition)[^.]{0,200}\\bparts?\\b|\\bparts?\\b[^.]{0,200}(?:reparti|attribu)|\\d+\\)? parts|parts sociales de "
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sarl|eurl|societe a responsabilite limitee)\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-9",
+     "nom": "conditions de direction de la SAS",
+     "article": [
+      "Code de commerce",
+      "L227-5"
+     ],
+     "extrait": "Les statuts fixent les conditions dans lesquelles la société est dirigée",
+     "ecrire": "Écrire comment la société est dirigée : président, nomination, durée, pouvoirs.",
+     "present": [
+      "\\bpresident"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sasu?|societe par actions simplifiee)\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-STA-10",
+     "nom": "société civile : forme, objet, appellation, siège, capital, durée et fonctionnement",
+     "article": [
+      "Code civil",
+      "1835"
+     ],
+     "extrait": "la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement",
+     "ecrire": "Société civile : écrire la forme, l’objet, l’appellation, le siège, le capital, la durée et le fonctionnement de la société.",
+     "present": [
+      "\\A(?=.*\\bobjet\\b)(?=.*(?:denomination|appellation))(?=.*\\bsiege\\b)(?=.*\\bcapital\\b)(?=.*\\b(?:duree|ans|annees)\\b)(?=.*(?:gerance|gerante?s?|assemblee|decisions))"
+     ],
+     "si_texte": "\\A(?:(?!\\b(?:sasu?|sarl|eurl|sci|scm|scp|snc|societe (?:par actions simplifiee|a responsabilite limitee|civile|anonyme|en nom collectif|en commandite))\\b).)*\\b(?:sci|scm|scp|societe civile)\\b",
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "cette liste ne valide pas les statuts dans leur ensemble : elle cherche seulement les mentions des articles cités"
+    }
+   ]
+  },
+  {
+   "nom": "Procès-verbal d’assemblée de SARL",
+   "travaux": [
+    "approbation_comptes"
+   ],
+   "demande": "proces-verbal|\\bpv\\b|approbation des comptes|assemblee",
+   "texte": "proces-verbal",
+   "sauf": "convoc|\\bsasu?\\b|\\bsci\\b|copropriete",
+   "sauf_texte": "associe unique|associee unique",
+   "mentions": [
+    {
+     "id": "MEN-PVS-1",
+     "nom": "résultat de chaque vote",
+     "article": [
+      "Code de commerce",
+      "R223-24"
+     ],
+     "extrait": "le texte des résolutions mises au voix et le résultat des votes",
+     "ecrire": "Écrire pour chaque résolution son texte et le résultat du vote.",
+     "present": [
+      "\\badopte|\\brejete|unanimite|majorite|\\bvoix\\b|resultat du vote|\\bvotes?\\b"
+     ],
+     "si": "\\bsarl\\b|\\beurl\\b|responsabilite limitee",
+     "bloque": true
+    },
+    {
+     "id": "MEN-PVS-2",
+     "nom": "associés présents, réputés présents ou représentés, avec leurs parts",
+     "article": [
+      "Code de commerce",
+      "R223-24"
+     ],
+     "extrait": "les nom et prénoms des associés présents, réputés présents au sens du troisième alinéa de l'article L. 223-27 ou représentés avec l'indication du nombre de parts sociales détenues par chacun",
+     "ecrire": "Nommer chaque associé présent, réputé présent (à distance) ou représenté, avec ses prénoms et son nombre de parts.",
+     "present": [
+      "\\A(?=.*\\b(?:presente?s?|representee?s?)\\b)(?=.*\\bparts?\\b)"
+     ],
+     "si": "\\bsarl\\b|\\beurl\\b|responsabilite limitee",
+     "sauf_texte": "consultation ecrite",
+     "bloque": true
+    },
+    {
+     "id": "MEN-PVS-3",
+     "nom": "date et lieu de réunion",
+     "article": [
+      "Code de commerce",
+      "R223-24"
+     ],
+     "extrait": "indique la date et le lieu de réunion",
+     "ecrire": "Écrire la date et le lieu de réunion. Si les associés ont été consultés par écrit, le dire : ne pas inventer de réunion.",
+     "present": [
+      "\\b(?:au siege|a [^.]{0,40}\\d{5}|\\ble \\d|l'an deux|\\[[^\\]]*(?:date|lieu))"
+     ],
+     "si": "\\bsarl\\b|\\beurl\\b|responsabilite limitee",
+     "sauf_texte": "consultation ecrite",
+     "bloque": true
+    },
+    {
+     "id": "MEN-PVS-4",
+     "nom": "nom et qualité du président de séance",
+     "article": [
+      "Code de commerce",
+      "R223-24"
+     ],
+     "extrait": "les nom, prénoms et qualité du président",
+     "ecrire": "Écrire le nom et la qualité de la personne qui préside.",
+     "present": [
+      "preside|president"
+     ],
+     "si": "\\bsarl\\b|\\beurl\\b|responsabilite limitee",
+     "sauf_texte": "consultation ecrite",
+     "bloque": false
+    },
+    {
+     "id": "MEN-PVS-5",
+     "nom": "résumé des débats",
+     "article": [
+      "Code de commerce",
+      "R223-24"
+     ],
+     "extrait": "un résumé des débats",
+     "ecrire": "Résumer les débats, ou écrire que personne n’a demandé la parole.",
+     "present": [
+      "debat|discussion|observation|la parole"
+     ],
+     "si": "\\bsarl\\b|\\beurl\\b|responsabilite limitee",
+     "sauf_texte": "consultation ecrite",
+     "bloque": false
+    },
+    {
+     "id": "MEN-PVS-6",
+     "nom": "consultation écrite : réponse de chaque associé annexée",
+     "article": [
+      "Code de commerce",
+      "R223-24"
+     ],
+     "extrait": "En cas de consultation écrite, il en est fait mention dans le procès-verbal, auquel est annexée la réponse de chaque associé",
+     "ecrire": "Si les associés ont été consultés par écrit : le dire et annexer la réponse de chacun, sans lieu de réunion ni président de séance inventés.",
+     "present": [
+      "(?:reponse|bulletin|vote)[^.]{0,160}(?:annex|joint)|(?:annex|joint)[^.]{0,160}(?:reponse|bulletin|vote)"
+     ],
+     "si": "\\bsarl\\b|\\beurl\\b|responsabilite limitee",
+     "si_texte": "consultation ecrite",
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "la forme de la décision : réunion, ou consultation écrite permise par les statuts"
+    }
+   ]
+  },
+  {
+   "nom": "Cession de droits d’auteur",
+   "travaux": [
+    "redaction_contrat"
+   ],
+   "demande": "cession[^.]{0,60}droits?|droits? d'auteur|contrat[^.]{0,80}(?:graphi|photograph|illustrat|logo|logiciel|site)",
+   "texte": "cession|droits? (?:cedes|d'auteur)",
+   "sauf": "droits? sociaux|parts sociales|fonds de commerce|cession[^.]{0,20}creance|cession[^.]{0,30}\\bmarque",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-DRA-1",
+     "nom": "chaque droit cédé, nommé séparément",
+     "article": [
+      "Code de la propriété intellectuelle",
+      "L131-3"
+     ],
+     "extrait": "chacun des droits cédés fasse l'objet d'une mention distincte dans l'acte de cession",
+     "ecrire": "Nommer séparément chaque droit cédé : reproduction, représentation, adaptation…",
+     "present": [
+      "reproduction|reproduire"
+     ],
+     "si_texte": "(?:cession|cede)[^.]{0,120}droits?|droits? (?:patrimoniaux|d'auteur|cedes)",
+     "bloque_si": "\\bcedante?\\b|\\bauteure?\\b|\\bautrice\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-DRA-2",
+     "nom": "durée de la cession",
+     "article": [
+      "Code de la propriété intellectuelle",
+      "L131-3"
+     ],
+     "extrait": "quant au lieu et quant à la durée",
+     "ecrire": "Écrire la durée de la cession.",
+     "present": [
+      "\\bduree\\b[^.]{0,200}(?:cession|droits|protection|ans)|(?:cession|droits|cede)[^.]{0,250}\\b(?:duree|ans|annees)\\b"
+     ],
+     "si_texte": "(?:cession|cede)[^.]{0,120}droits?|droits? (?:patrimoniaux|d'auteur|cedes)",
+     "bloque_si": "\\bcedante?\\b|\\bauteure?\\b|\\bautrice\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-DRA-3",
+     "nom": "territoire de la cession",
+     "article": [
+      "Code de la propriété intellectuelle",
+      "L131-3"
+     ],
+     "extrait": "quant au lieu et quant à la durée",
+     "ecrire": "Écrire le territoire.",
+     "present": [
+      "territoire|monde|pays|france"
+     ],
+     "si_texte": "(?:cession|cede)[^.]{0,120}droits?|droits? (?:patrimoniaux|d'auteur|cedes)",
+     "bloque_si": "\\bcedante?\\b|\\bauteure?\\b|\\bautrice\\b",
+     "bloque": true
+    },
+    {
+     "id": "MEN-DRA-4",
+     "nom": "étendue et destination de l’exploitation",
+     "article": [
+      "Code de la propriété intellectuelle",
+      "L131-3"
+     ],
+     "extrait": "délimité quant à son étendue et à sa destination",
+     "ecrire": "Écrire les supports et les usages prévus.",
+     "present": [
+      "support|destination|usage|exploitation|finalite"
+     ],
+     "si_texte": "(?:cession|cede)[^.]{0,120}droits?|droits? (?:patrimoniaux|d'auteur|cedes)",
+     "bloque_si": "\\bcedante?\\b|\\bauteure?\\b|\\bautrice\\b",
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "la personne qui cède est bien titulaire des droits : auteur, suite des cessions antérieures, régime particulier de l’œuvre"
+    }
+   ]
+  },
+  {
+   "nom": "Cautionnement d’une personne physique",
+   "travaux": [
+    "redaction_contrat",
+    "protocole"
+   ],
+   "demande": "caution",
+   "texte": "caution",
+   "sauf": "caution (?:bancaire|solidaire des)|depot|locataire|caution[^.]{0,60}\\b(?:sarl|sas|sasu|sci|societe|banque|assureur)\\b",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-CAU-1",
+     "nom": "mention apposée par la caution elle-même",
+     "article": [
+      "Code civil",
+      "2297"
+     ],
+     "extrait": "la caution personne physique appose elle-même la mention qu'elle s'engage en qualité de caution",
+     "ecrire": "Prévoir la mention à apposer par la caution : elle s’engage en qualité de caution à payer au créancier ce que lui doit le débiteur en cas de défaillance.",
+     "present": [
+      "en qualite de caution|en tant que caution|comme caution|mention[^.]{0,120}(?:manuscrite|appos|caution)"
+     ],
+     "sauf": "acte (?:authentique|notarie)|(?:recu|dresse) par[^.]{0,60}notaire|\\bnotarie|contresign\\w+[^.]{0,60}avocats?|acte d'avocat",
+     "sauf_texte": "acte (?:authentique|notarie)|(?:recu|dresse) par[^.]{0,60}notaire|\\bnotarie|contresign\\w+[^.]{0,60}avocats?|acte d'avocat",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CAU-2",
+     "nom": "montant limite en toutes lettres et en chiffres",
+     "article": [
+      "Code civil",
+      "2297"
+     ],
+     "extrait": "dans la limite d'un montant en principal et accessoires exprimé en toutes lettres et en chiffres",
+     "ecrire": "Écrire dans la mention le montant limite, en lettres et en chiffres.",
+     "present": [
+      "(?:dans la limite|limite d|a concurrence|plafond).{0,250}(?:\\[|\\b(?:cent|mille|vingt|trente|quarante|cinquante|soixante)\\b)"
+     ],
+     "sauf": "acte (?:authentique|notarie)|(?:recu|dresse) par[^.]{0,60}notaire|\\bnotarie|contresign\\w+[^.]{0,60}avocats?|acte d'avocat",
+     "sauf_texte": "acte (?:authentique|notarie)|(?:recu|dresse) par[^.]{0,60}notaire|\\bnotarie|contresign\\w+[^.]{0,60}avocats?|acte d'avocat",
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "la caution écrit elle-même la mention, ce qu’aucun logiciel ne peut constater ; si les lettres et les chiffres diffèrent, la somme en lettres l’emporte"
+    }
+   ]
+  },
+  {
+   "nom": "Congé d’un logement donné par le bailleur",
+   "travaux": [
+    "correspondance"
+   ],
+   "demande": "\\bconge\\b",
+   "texte": "\\bconge\\b",
+   "sauf": "commerc|locataire (?:donne|veut|souhaite|part)|conges payes|maladie|maternite|parental|\\bsalari",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-CGL-1",
+     "nom": "motif du congé",
+     "article": [
+      "Loi n° 89-462",
+      "15"
+     ],
+     "extrait": "A peine de nullité, le congé donné par le bailleur doit indiquer le motif allégué",
+     "ecrire": "Écrire le motif : reprise, vente ou motif légitime et sérieux.",
+     "present": [
+      "\\bmotif|reprise|reprendre|vendre|\\bvente\\b"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CGL-2",
+     "nom": "bénéficiaire de la reprise et son lien avec le bailleur",
+     "article": [
+      "Loi n° 89-462",
+      "15"
+     ],
+     "extrait": "en cas de reprise, les nom et adresse du bénéficiaire de la reprise ainsi que la nature du lien existant",
+     "ecrire": "Congé pour reprise seulement : écrire le nom et l’adresse du bénéficiaire, son lien avec le bailleur, et ce qui montre que la reprise est réelle et sérieuse.",
+     "present": [
+      "beneficiaire|\\b(?:fils|fille|conjoint|epou|mere|pere|parent|ascendant|descendant|concubin|partenaire|petit)|moi-meme|lui-meme|elle-meme|personnellement"
+     ],
+     "si_texte": "(?:pour|decision de|aux fins de|motif[^.]{0,40}) (?:la )?repri|reprendre (?:le|ce|son|l')",
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "sauf_texte": "conge (?:pour|aux fins de) (?:la )?(?:vente|vendre)|decision de vendre|(?:vendre|mettre en vente) (?:le|ce|son|l')|prix de vente|vente projetee",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CGL-3",
+     "nom": "prix et conditions de la vente",
+     "article": [
+      "Loi n° 89-462",
+      "15"
+     ],
+     "extrait": "le congé doit, à peine de nullité, indiquer le prix et les conditions de la vente projetée",
+     "ecrire": "Congé pour vente seulement : écrire le prix et les conditions de la vente.",
+     "present": [
+      "\\bprix\\b[^.]{0,200}(?:€|euros?|\\[)"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "si_texte": "conge (?:pour|aux fins de) (?:la )?(?:vente|vendre)|decision de vendre|(?:vendre|mettre en vente) (?:le|ce|son|l')|prix de vente|vente projetee",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CGL-4",
+     "nom": "texte de l’article 15, II, reproduit dans le congé pour vente",
+     "article": [
+      "Loi n° 89-462",
+      "15"
+     ],
+     "extrait": "Les termes des cinq alinéas précédents sont reproduits à peine de nullité dans chaque notification",
+     "ecrire": "Congé pour vente seulement : reproduire les cinq premiers alinéas du II de l’article 15 de la loi du 6 juillet 1989.",
+     "present": [
+      "dans le cas ou le proprietaire decide de vendre a des conditions",
+      "\\[[^\\]]*(?:reprodu|alineas)"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "si_texte": "conge (?:pour|aux fins de) (?:la )?(?:vente|vendre)|decision de vendre|(?:vendre|mettre en vente) (?:le|ce|son|l')|prix de vente|vente projetee",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CGL-5",
+     "nom": "notice d’information jointe au congé pour reprise ou pour vente",
+     "article": [
+      "Loi n° 89-462",
+      "15"
+     ],
+     "extrait": "Une notice d'information relative aux obligations du bailleur et aux voies de recours et d'indemnisation du locataire est jointe au congé",
+     "ecrire": "Congé pour reprise ou pour vente : annoncer et joindre la notice d’information.",
+     "present": [
+      "notice d'information"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "si_texte": "(?:pour|decision de|aux fins de|motif[^.]{0,40}) (?:la )?repri|reprendre (?:le|ce|son|l')|conge (?:pour|aux fins de) (?:la )?(?:vente|vendre)|decision de vendre|(?:vendre|mettre en vente) (?:le|ce|son|l')|prix de vente|vente projetee",
+     "bloque": false
+    }
+   ],
+   "controler": [
+    {
+     "texte": "le régime du logement (vide ou meublé, résidence principale) commande le texte applicable"
+    }
+   ]
+  },
+  {
+   "nom": "Congé d’un bail commercial donné par le bailleur",
+   "travaux": [
+    "correspondance"
+   ],
+   "demande": "\\bconge\\b[^.]{0,120}commerc|commerc[^.]{0,120}\\bconge\\b",
+   "texte": "\\bconge\\b",
+   "sauf": "locataire (?:donne|veut|souhaite)|preneur (?:donne|veut|souhaite)|triennal",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-CGC-1",
+     "nom": "motifs du congé",
+     "article": [
+      "Code de commerce",
+      "L145-9"
+     ],
+     "extrait": "Il doit, à peine de nullité, préciser les motifs pour lesquels il est donné",
+     "ecrire": "Écrire les motifs du congé. Il est signifié par commissaire de justice : une simple lettre ne suffit pas.",
+     "present": [
+      "\\bmotif"
+     ],
+     "bloque": true
+    },
+    {
+     "id": "MEN-CGC-2",
+     "nom": "délai de deux ans pour saisir le tribunal",
+     "article": [
+      "Code de commerce",
+      "L145-9"
+     ],
+     "extrait": "soit contester le congé, soit demander le paiement d'une indemnité d'éviction, doit saisir le tribunal avant l'expiration d'un délai de deux ans à compter de la date pour laquelle le congé a été donné",
+     "ecrire": "Écrire que le locataire qui veut contester le congé ou demander une indemnité d’éviction doit saisir le tribunal dans les deux ans à compter de la date pour laquelle le congé est donné, et non de sa réception.",
+     "present": [
+      "\\A(?=.*(?:deux|2) (?:\\(2\\) )?ans\\b[^.]{0,200}(?:pour laquelle|d'effet|\\[))(?=.*\\bcontest)(?=.*indemnite d'eviction)"
+     ],
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "le congé du bailleur est donné par acte extrajudiciaire, au moins six mois à l’avance"
+    }
+   ]
+  },
+  {
+   "nom": "Commandement de payer un loyer d’habitation",
+   "travaux": [
+    "mise_en_demeure",
+    "correspondance"
+   ],
+   "demande": "commandement de payer",
+   "texte": "commandement",
+   "sauf": "commerc|(?:recu|recevoir|recue)[^.]{0,40}commandement",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-CMD-1",
+     "nom": "délai pour payer",
+     "article": [
+      "Loi n° 89-462",
+      "24"
+     ],
+     "extrait": "La mention que le locataire dispose d'un délai de six semaines pour payer sa dette",
+     "ecrire": "Écrire le délai laissé pour payer. La loi dit six semaines ; mais les baux en cours à l’entrée en vigueur de la loi du 27 juillet 2023 gardent le délai de leur clause (Cass., avis, 13 juin 2024, n° 24-70.002). Ne pas remplacer une clause de deux mois. Si le bail a été reconduit ou renouvelé depuis, le dire à l’avocat.",
+     "present": [
+      "(?:six|6) (?:\\(6\\) )?semaines",
+      "(?:deux|2) (?:\\(2\\) )?mois",
+      "\\[[^\\]]*(?:delai|semaines)"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CMD-2",
+     "nom": "décompte de la dette",
+     "article": [
+      "Loi n° 89-462",
+      "24"
+     ],
+     "extrait": "Le décompte de la dette",
+     "ecrire": "Joindre le décompte de la dette.",
+     "present": [
+      "decompte|detail de la dette"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CMD-3",
+     "nom": "loyer et charges de chaque mois",
+     "article": [
+      "Loi n° 89-462",
+      "24"
+     ],
+     "extrait": "Le montant mensuel du loyer et des charges",
+     "ecrire": "Écrire le montant mensuel du loyer et des charges.",
+     "present": [
+      "loyer[^.]{0,120}(?:mensuel|par mois|charges)|mensuel[^.]{0,80}loyer"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CMD-4",
+     "nom": "risque de résiliation et d’expulsion",
+     "article": [
+      "Loi n° 89-462",
+      "24"
+     ],
+     "extrait": "L'avertissement qu'à défaut de paiement ou d'avoir sollicité des délais de paiement, le locataire s'expose à une procédure judiciaire de résiliation de son bail et d'expulsion",
+     "ecrire": "Écrire qu’à défaut de paiement ou d’avoir sollicité des délais de paiement, le locataire s’expose à une procédure judiciaire de résiliation de son bail et d’expulsion.",
+     "present": [
+      "\\A(?=.*(?:resili[^.]{0,160}expuls|expuls[^.]{0,160}resili))(?=.*(?:sollicit|demand|obten)[^.]{0,80}delais?\\b)"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CMD-5",
+     "nom": "fonds de solidarité pour le logement, avec son adresse",
+     "article": [
+      "Loi n° 89-462",
+      "24"
+     ],
+     "extrait": "la possibilité pour le locataire de saisir le fonds de solidarité pour le logement de son département, dont l'adresse est précisée",
+     "ecrire": "Écrire la possibilité de saisir le fonds de solidarité pour le logement, avec son adresse.",
+     "present": [
+      "fonds de solidarite|\\bfsl\\b"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    },
+    {
+     "id": "MEN-CMD-6",
+     "nom": "saisine du juge à tout moment pour un délai de grâce",
+     "article": [
+      "Loi n° 89-462",
+      "24"
+     ],
+     "extrait": "de saisir, à tout moment, la juridiction compétente aux fins de demander un délai de grâce sur le fondement de l'article 1343-5",
+     "ecrire": "Écrire que le locataire peut saisir à tout moment la juridiction compétente pour demander un délai de grâce sur le fondement de l’article 1343-5 du Code civil.",
+     "present": [
+      "\\A(?=.*1343-5)(?=.*(?:a tout moment[^.]{0,250}(?:juge|juridiction|tribunal)|(?:juge|juridiction|tribunal)[^.]{0,250}a tout moment|saisir[^.]{0,40}a tout moment))"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": true
+    }
+   ],
+   "controler": [
+    {
+     "texte": "la date du bail, de ses reconductions et de sa clause résolutoire, qui commandent le délai de six semaines ou celui du contrat"
+    }
+   ]
+  },
+  {
+   "nom": "Bail d’habitation",
+   "travaux": [
+    "redaction_contrat"
+   ],
+   "demande": "\\bbail\\b|contrat de location",
+   "texte": "\\bbail\\b|contrat de location",
+   "sauf": "commerc|professionnel|conge|resili|expuls|lettre|courriel|commandement|mise en demeure|assign|impaye",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-BAI-1",
+     "nom": "surface habitable",
+     "article": [
+      "Loi n° 89-462",
+      "3"
+     ],
+     "extrait": "ainsi que la surface habitable de la chose louée",
+     "ecrire": "Écrire la surface habitable.",
+     "present": [
+      "surface habitable|m²|m2|metres carres"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": false
+    },
+    {
+     "id": "MEN-BAI-2",
+     "nom": "date de prise d’effet et durée",
+     "article": [
+      "Loi n° 89-462",
+      "3"
+     ],
+     "extrait": "La date de prise d'effet et la durée",
+     "ecrire": "Écrire la date de prise d’effet et la durée.",
+     "present": [
+      "prise d'effet|prend effet|\\bduree\\b"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": false
+    },
+    {
+     "id": "MEN-BAI-3",
+     "nom": "loyer et modalités de paiement",
+     "article": [
+      "Loi n° 89-462",
+      "3"
+     ],
+     "extrait": "Le montant du loyer, ses modalités de paiement ainsi que ses règles de révision éventuelle",
+     "ecrire": "Écrire le loyer et comment il se paie. Écrire les règles de révision seulement si une révision est prévue.",
+     "present": [
+      "loyer[^.]{0,250}(?:€|euros?|\\[)"
+     ],
+     "si": "habitation|89-462|residence principale|logement|appartement",
+     "bloque": false
+    },
+    {
+     "id": "MEN-BAI-4",
+     "nom": "montant et date du dernier loyer du locataire précédent",
+     "article": [
+      "Loi n° 89-462",
+      "3"
+     ],
+     "extrait": "Le montant et la date de versement du dernier loyer appliqué au précédent locataire",
+     "ecrire": "Si le locataire précédent est parti moins de dix-huit mois avant la signature : écrire le montant et la date de versement de son dernier loyer. Ne pas inventer de locataire précédent.",
+     "present": [
+      "(?:precedente?|ancienne?|sortante?|dernier) (?:locataire|loyer).{0,300}(?:€|euros?|\\[).{0,250}(?:\\d{4}|\\[)"
+     ],
+     "si": "\\A(?=.*(?:habitation|89-462|residence principale|logement|appartement))(?=.*(?:(?:precedente?|anciene?|ancienne|sortante?) locataire|locataire (?:precedente?|sortante?)|dernier loyer|relocation))",
+     "sauf": "premiere (?:location|mise en location)|jamais (?:ete )?loue",
+     "bloque": false
+    }
+   ]
+  },
+  {
+   "nom": "Reconnaissance de dette",
+   "travaux": [
+    "redaction_contrat",
+    "protocole"
+   ],
+   "demande": "reconnaissance de dette",
+   "texte": "reconnai",
+   "sauf": "",
+   "sauf_texte": "",
+   "mentions": [
+    {
+     "id": "MEN-DET-1",
+     "nom": "preuve de la dette : signature et somme en lettres et en chiffres écrites par le débiteur",
+     "article": [
+      "Code civil",
+      "1376"
+     ],
+     "extrait": "la mention, écrite par lui-même, de la somme ou de la quantité en toutes lettres et en chiffres",
+     "ecrire": "Prévoir la signature du débiteur et la mention qu’il écrit lui-même : la somme en lettres et en chiffres. C’est une règle de preuve : sans elle, la dette n’est pas nulle, mais l’acte la prouve mal.",
+     "present": [
+      "toutes lettres|lettres et en chiffres|\\b(?:cent|mille|vingt|cinquante)\\b[^.]{0,40}euros"
+     ],
+     "sauf": "acte (?:authentique|notarie)|(?:recu|dresse) par[^.]{0,60}notaire|\\bnotarie|contresign\\w+[^.]{0,60}avocats?|acte d'avocat",
+     "sauf_texte": "acte (?:authentique|notarie)|(?:recu|dresse) par[^.]{0,60}notaire|\\bnotarie|contresign\\w+[^.]{0,60}avocats?|acte d'avocat",
+     "bloque": false
+    }
+   ],
+   "controler": [
+    {
+     "texte": "si les lettres et les chiffres diffèrent, l’acte prouve la somme en lettres"
+    }
+   ]
+  }
+ ]
+}

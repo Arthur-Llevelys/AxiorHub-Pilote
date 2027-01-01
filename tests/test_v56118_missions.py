@@ -530,7 +530,7 @@ class Interface(unittest.TestCase):
         aide = (ROOT / 'agent/ui_helpers.py').read_text(encoding='utf-8')
         self.assertLess(aide.index('v56118-mission.js'), aide.index("/static/v567.js"))   # chargé avant la première carte
         m = (ROOT / 'agent/static/v56118-mission.js').read_text(encoding='utf-8')
-        self.assertIn("'Prendre en charge'", m)
+        self.assertNotIn("'Prendre en charge'", m)      # 5.6.135 : le travail se fait sans ce clic ; le bouton est retiré de l'assistant
         self.assertNotIn('innerHTML', m)
         self.assertIn('.n56118-accord', (ROOT / 'agent/static/v56115-missions.css').read_text(encoding='utf-8'))
 

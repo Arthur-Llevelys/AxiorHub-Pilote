@@ -12,6 +12,7 @@ import re
 import secrets
 
 from .common import Stop, clean_path, digest, fold
+from .ia_travaux134 import config as _config135
 from .documents import extract
 from .index import DocumentIndex
 from .model import (Model, routed_config, validate, LEGAL_OPINION_SIMULATION,
@@ -197,8 +198,10 @@ def preparer_avec_paquet(desk,matter,question,packet,critique,model=None,control
         if key not in rules:rules[key]=value
     prompt={'matter':{'id':matter['id'],'name':matter.get('client_name',''),'path':matter.get('path','')},
       'question':question,'critique_first_instance':critique,'sources':packet,'rules':rules}
-    writer=model or Model(routed_config(desk.c,'legal_analysis'));result=writer.ask('legal_opinion_simulation',prompt)
+    writer=model or Model(_config135(desk,'legal_analysis'));result=writer.ask('legal_opinion_simulation',prompt)
     validate(result,LEGAL_OPINION_SIMULATION)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : avis interne, une règle sans texte lu devient un point ouvert
+    F135.structure(desk,result,question,packet,matter=matter['id'])
     if checkpoint:checkpoint()
     checks,reasons=_deterministic(result,packet,critique,expected_decision_id)
     controller=control_model or Model(routed_config(desk.c,'control'))

@@ -281,5 +281,45 @@ class Seuil(Base):
             self.assertIn(code, C.MESSAGES)
 
 
+
+class ArticleRepris(unittest.TestCase):
+    """5.6.135 : un article nommé avec son code, puis repris seul, n'est pas une référence inconnue."""
+    SOURCE = [{'reference': 'Article 700 du Code de procédure civile', 'excerpt': 'Le juge condamne la partie perdante.'}]
+
+    def test_code_nomme_ailleurs_dans_l_ecrit(self):
+        from agent.citations56119 import controler_reponse
+        r = controler_reponse("Selon l'article 700 du Code de procédure civile, il paie. Une somme est due au titre de l'article 700.", self.SOURCE)
+        self.assertEqual(r['non_verifie'], [])
+
+    def test_deux_codes_ou_aucun_le_doute_reste(self):
+        from agent.citations56119 import controler_reponse
+        for t in ("L'article 700 du Code de procédure civile et l'article 700 du Code civil existent. L'article 700 s'applique.", "Une somme est due au titre de l'article 700."):
+            self.assertTrue(controler_reponse(t, self.SOURCE)['non_verifie'], t)
+
+    def test_un_acte_ne_porte_pas_la_marque(self):
+        from agent.citations56119 import annoter_reponse
+        r = {'answer': "Une somme est due au titre de l'article 700.", 'limits': []}
+        annoter_reponse(r, self.SOURCE, marquer=False)
+        self.assertNotIn('À relire', r['answer'])
+        self.assertEqual(len(r['limits']), 1)
+
+
+class ListesDArticles(unittest.TestCase):
+    """5.6.135 : un seul nom de code vaut pour toute la liste ; un article sans code reste signalé."""
+    SOURCES = [{'code': 'Code de la propriété intellectuelle', 'article': a} for a in ('L122-6', 'L714-1', 'L131-3')] + [{'code': 'Code civil', 'article': a} for a in ('1170', '1171')]
+
+    def _manques(self, texte):
+        from agent import citations56119
+        return [x['reference'] for x in citations56119.controler_reponse(texte, self.SOURCES)['non_verifie']]
+
+    def test_liste_rattachee(self):
+        self.assertEqual(self._manques('Textes lus : L122-6, L714-1 et L131-3 du Code de la propriété intellectuelle ; Code civil, articles 1170 et 1171.'), [])
+
+    def test_article_hors_des_sources_ou_sans_code_reste_signale(self):
+        self.assertTrue(self._manques('Voir L122-9 et L131-3 du Code de la propriété intellectuelle.'))
+        self.assertTrue(self._manques('L’article L. 1471-1 fixe le délai.'))
+        self.assertTrue(self._manques('Les articles 1240 et 1241. Le Code civil est clair.'))
+
+
 if __name__ == '__main__':
     unittest.main()

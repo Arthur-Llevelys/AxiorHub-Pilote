@@ -69,7 +69,8 @@ def p121b_rapprochement(banc, s):
     s.connecter()
     p.set_viewport_size({'width': 1920, 'height': 1080})
     # ------------------------------------------------------------------ 1. tableau de bord
-    s.aller('/facturation?vue=pilotage')
+    # sans période, le tableau part du 1er janvier : le temps fictif d'avant-hier n'y serait pas les deux premiers jours de l'année
+    s.aller('/facturation?vue=pilotage&du=%s' % (today - timedelta(days=30)).isoformat())
     tuiles = p.locator('[data-fa121-indicateur]')
     verifier(tuiles.count() >= 5, 'tuiles du tableau de bord absentes (%d)' % tuiles.count())
     verifier(p.locator('[data-fa121-indicateur] .fa121-def').count() == tuiles.count(), 'une tuile sans définition')

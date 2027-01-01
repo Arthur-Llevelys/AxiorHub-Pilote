@@ -1406,7 +1406,7 @@
 "Open Commissioning.",
 "Click “Run the checks (up to one minute)”.",
 "Test the microphone with “Test the microphone”.",
-"To dictate on this computer: Settings › Voice › “Dictation on this computer”, choose the model, click “Install dictation on this computer”, then “Check the engine”; speak in the test area to check the result.",
+"To dictate: click the microphone, TinyASR comes with AxiorHub. For a language other than French or German, or for meetings, install Whisper: Settings › Voice › “Dictation on this computer (Whisper)”, choose the model, click “Install dictation on this computer”, then “Check the engine”; speak in the test area to check the result.",
 "Run “Run the production acceptance test” for a full check."
 ],
 "result": "A check report with the suggested fixes.",
@@ -1418,7 +1418,7 @@
 ],
 [
 "Dictation on this computer does not start (Windows)",
-"The Microsoft Visual C++ component is missing: install it with the link shown in the “Dictation on this computer” card, then click “Check the engine”."
+"The Microsoft Visual C++ component is missing: install it with the link shown in the “Dictation on this computer (Whisper)” card, then click “Check the engine”."
 ]
 ],
 "example": "Fictitious report: services active, microphone allowed.",

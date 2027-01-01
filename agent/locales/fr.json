@@ -1602,7 +1602,7 @@
  "js.5694.avatar_prenom_invalide": "Prénom refusé : 1 à 30 caractères, lettres, espace, trait d’union ou apostrophe.",
  "js.56108q.dicter": "Dicter la réponse",
  "js.56108q.indisponible": "Micro indisponible sur ce poste ou dans ce navigateur.",
- "js.56108q.desactivee": "Dictée désactivée dans Paramètres (Vocal local) : demandez à l’administrateur de l’activer.",
+ "js.56108q.desactivee": "Dictée désactivée : voir Paramètres, puis Voix.",
  "js.56108q.refuse": "Micro refusé : autorisez le micro pour ce site dans le navigateur, puis rechargez la page.",
  "js.56108q.insere": "Texte inséré au curseur : relisez-le avant d’enregistrer.",
  "js.56108q.a_corriger": "Reconnu : « {texte} » — valeur non valide pour ce champ : corrigez-la à la main.",

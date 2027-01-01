@@ -7,13 +7,16 @@ leurs corrections passent par ``travail133.passe``, qui protège les points jug�
 Droits : pièces choisies par ``workspace.chat`` (masques, dossiers réservés), puis filtrées pour la destination de CHAQUE agent ; IA choisie revérifiée au moment du travail. Refusée,
 elle n'est remplacée par rien : l'agent est passé et c'est dit. Une note tirée d'une pièce fermée à une IA externe ne lui est pas donnée non plus. Les notes sont des avis, jamais des
 preuves : elles n'entrent pas dans le texte de référence qui sert à contrôler les faits. Le statut reste celui de ``controles134.statut``."""
+from contextlib import contextmanager
 import json
 import re
 import time
 import uuid
 
 from . import approfondi133 as A, equipes_pretes134 as E, modeles134 as M
+from . import relecture135
 from .common import Stop
+from .fiabilite135 import _aujourdhui
 from .navigation133 import tr
 
 TRAVAIL = 'equipe134'
@@ -90,6 +93,7 @@ MESSAGES = {
     'equipe134_nom_inconnu': 'Je ne trouve pas d’équipe de ce nom. Vos équipes : %s.',
     'equipe134_sans_piece': 'Aucune pièce lisible pour cet agent.',
     'equipe134_place': 'Cette IA ne peut pas lire assez de texte à la fois.',
+    'externe135_confidence': 'Je n’ai rien envoyé à l’IA externe : votre demande contient, dans la même phrase, une information confidentielle. Écrivez-la dans une phrase à part (elle restera au cabinet), ou choisissez une IA locale.',
     'equipe134_pieces_reservees': 'Le projet repose sur des pièces que cette IA n’a pas le droit de recevoir.',
     'equipe134_apres': 'Cet agent travaille après le Rédacteur : placez-le plus bas.',
     'equipe134_avant': 'Cet agent travaille avant le Rédacteur : placez-le plus haut.',
@@ -524,13 +528,18 @@ class _Voix:
         if self.libre < 3000:
             raise Stop('equipe134_place')
         self.essais = [self.plan, M.prudent(self.plan), {**self.plan, 'reserve': 0}]
+        self.gardees = None      # 5.6.135 : IA externe : ``() -> phrases`` qui ne sortent pas, posé par ``_Travail.voix``
 
+    @contextmanager
     def cadre(self):
-        """Le modèle choisi, seul, le temps d'un appel : un autre agent ne peut pas l'hériter."""
+        """Le modèle choisi, seul, le temps d'un appel : un autre agent ne peut pas l'hériter. IA externe : aucune phrase gardée au cabinet ne part."""
         from contextlib import nullcontext
+        from . import rideau135
         from .forcages56119 import un_modele
         ia = self.agent['ia']
-        return un_modele(ia['connexion'], ia['modele'], self.matter) if ia else nullcontext()
+        with un_modele(ia['connexion'], ia['modele'], self.matter) if ia else nullcontext():
+            with rideau135.seulement(self.gardees()) if self.gardees else nullcontext():
+                yield
 
     def autoriser(self):
         from . import data_policy5689 as dp, pause5629
@@ -611,7 +620,7 @@ class _Travail:
         from .equipe_maj134 import empreintes
         self.attentes = int(c.get('attentes') or 0)
         self.connues = c.get('connues') or empreintes(desk, index, matter['id'])      # au début du travail : une pièce arrivée pendant est une pièce nouvelle
-        self._voix, self._corpus = {}, None
+        self._voix, self._corpus, self._separe = {}, None, None
         client, procedure = A.parties(desk, matter['id'])
         connu = ''.join('\n%s : %s' % x for x in (('Client du cabinet', client), ('Procédure', procedure)) if x[1])
         self.consigne = question + ('\n\nDonnées du dossier :' + connu if connu else '')
@@ -632,8 +641,31 @@ class _Travail:
             else:
                 modele = self.modele
                 modele.cfg.setdefault('external_context', {'matter': self.matter['id']})
-            self._voix[a['cle']] = _Voix(self.desk, modele, a, self.matter['id'], self.owner, self.role)
+            v = self._voix[a['cle']] = _Voix(self.desk, modele, a, self.matter['id'], self.owner, self.role)
+            if not v.local:
+                from .externe135 import consigne
+                if consigne(self.question)[2]:
+                    del self._voix[a['cle']]
+                    raise Stop('externe135_confidence')
+                v.gardees = lambda: self.separation()['phrases']
         return self._voix[a['cle']]
+
+    # ---------------------------------------------------------------- 5.6.135 : ce qu'une IA externe ne lit pas
+    def separation(self):
+        """Notes internes triées ici, par l'IA locale et le programme, une fois pour tout le travail. Sans IA locale, elles restent toutes au cabinet."""
+        if self._separe is None:
+            from . import externe135 as E
+            gardees = E.consigne(self.question)[1]
+            toutes = [{'id': self.numeros[s['id']], 'titre': str(s.get('title') or s.get('subject') or s.get('path') or '').rsplit('/', 1)[-1], 'source': s['id'],
+                       'texte': (self._entier(s) if s.get('kind') == 'document' and s.get('path') else '') or str(s.get('excerpt') or '')} for s in self.sources if categorie(s) not in ('droit', 'connecteurs')]
+            r = E.separer(self.desk, self.question, [p for p in toutes if p['texte'].strip()])
+            tues = [p for p in r['classees'] if p.get('reservee')]
+            self._separe = {**r, 'touchees': {p['source'] for p in tues}, 'phrases': gardees + [x for p in tues for x in p['texte'].split('\n') if x.strip()]}
+        return self._separe
+
+    def _prive(self, p):
+        from .cloison135 import partager
+        return bool(partager([p], self.question)[0])
 
     @property
     def chef(self):
@@ -655,13 +687,25 @@ class _Travail:
         for s in self.sources:
             if s['id'] not in fermees and categorie(s) in v.agent['consulte']:
                 permis.append({**s, 'excerpt': str(s.get('resultat') or '')[:6000]} if categorie(s) == 'connecteurs' and not s.get('excerpt') else s)
-        lues = A.pieces(permis, self._entier, max(0, v.libre - reserve))
+        tri = None if v.local else self.separation()
+        place = max(0, v.libre - reserve)
+        ouvertes = []
+        if tri and tri['touchees']:      # 5.6.135 : d'une note interne, l'IA externe ne reçoit que les faits qui peuvent être dits
+            autorisees = {s['id'] for s in permis}
+            for p in tri['visibles']:
+                if p.get('source') in tri['touchees'] & autorisees and len(p['texte'].strip()) >= 20 and len(p['texte']) <= place:
+                    ouvertes.append({k: p[k] for k in ('titre', 'texte', 'source', 'ouverte') if k in p})
+                    place -= len(p['texte'])
+            permis = [s for s in permis if s['id'] not in tri['touchees']]
+        lues = A.pieces(permis, self._entier, place) + ouvertes
         for p in lues:
             p['id'] = self.numeros[p['source']]
+            if v.local and self._prive(p):
+                p['prive'] = True      # ce qu'un agent local en tire ne passe pas à une IA externe
         return lues
 
     def _transmissible(self, v, vu):
-        return v.local or not (set(vu) & self.fermees(v) or 'outils' in vu)
+        return v.local or not (set(vu) & self.fermees(v) or 'outils' in vu or any(str(x).startswith(PRIVE) for x in vu))
 
     def notes(self, v):
         """(texte des notes permises à cette IA, ce sur quoi elles reposent, agents dont la note est retenue)."""
@@ -735,6 +779,8 @@ class _Travail:
             r['ia'] = nom_ia(v.modele.cfg)
             v.autoriser()                                   # refus de ce dossier : dit avant de lire quoi que ce soit
             r.update(GESTES[a['role']](self, a, v))
+            if not v.local and self._separe:
+                r['gardees'] = self._separe['lignes']
         except Stop as ex:
             code = str(ex).split(':')[0]
             if code in STOP_CODES or code in ('mission_annulee', 'dossier_reserve', 'preparation_suspendue'):
@@ -782,8 +828,11 @@ def _piece_calculs(calculs):
     return [{'id': 'C1', 'titre': 'Calculs faits par AxiorHub', 'texte': '\n'.join(calculs)}] if calculs else []
 
 
+PRIVE = 'interne:'
+
+
 def _sources(lues):
-    return [p['source'] for p in lues]
+    return [p['source'] for p in lues] + [PRIVE + p['source'] for p in lues if p.get('prive')]
 
 
 # ================================================================================================ avant la rédaction
@@ -913,6 +962,11 @@ def _redacteur(t, a, v):
         lignes += dites
     else:
         douteux = [x for r in t.resultats for x in r.get('douteux') or []]
+    from . import travaux135
+    travail = travaux135.preparer(t.desk, t.question, lues, t.matter, v.libre * A.PART_DROIT, rapide=not v.plan['controle'], appeler=lambda s, u, f: v(s, u, f))      # 5.6.135 : fiche du travail et ses textes
+    t.droit = travaux135.ajouter(t.droit, travail['droit'])
+    t.francais = travail['mentions']
+    lignes += travaux135.ligne_manque(travail, tr)
     reserve = len(notes) + sum(len(d['texte']) + len(d['titre']) for d in t.droit) + sum(len(c) for c in calculs)
     lues = t.pieces(v, reserve) or lues
 
@@ -923,7 +977,8 @@ def _redacteur(t, a, v):
     comparer = 'citations' not in apres
     r = T.rediger(appeler, t.consigne, lues + _comme_pieces(t.droit) + _piece_calculs(calculs), methode=v.plan['methode'], genre=sorte, controle_ia=v.plan['controle'], controler=juge,
                   reflechir=v.reflechir if v.plan['regard'] else None, textes=t.droit if comparer else None,
-                  lire_textes=lambda refs: A.textes_cites(t.desk, v.modele, t.question, refs, lues, t.matter, len(t.droit)), contredire='contradicteur' not in apres and sorte in ('question', 'acte'))
+                  lire_textes=lambda refs: A.textes_cites(t.desk, v.modele, t.question, refs, lues, t.matter, len(t.droit)), contredire='contradicteur' not in apres and sorte in ('question', 'acte'), fiche=travail,
+                  separe=None if v.local or not t.separation()['touchees'] else t.separation(), opposer=lambda critiques: relecture135.articles(t.desk.c, t.consigne, critiques, _aujourdhui()))
     if not r['texte']:
         raise Stop('equipe134_ia_muette')
     if not comparer:                                        # tant que le Vérificateur n'est pas passé, rien n'est dit vérifié
@@ -945,7 +1000,12 @@ def _a_comparer(x):
 
 # ================================================================================================ après la rédaction
 def _projet_permis(t, v):
-    if not t._transmissible(v, t.rendu['vu']):      # noqa: SLF001
+    vu = t.rendu.get('vu') or []
+    if not v.local and any(str(x).startswith(PRIVE) for x in vu):      # 5.6.135 : écrit ici avec les notes internes ; il ne sort que s'il n'en livre rien
+        from .cloison135 import trahit
+        if not trahit(t.rendu['texte'], t.separation()['classees']):
+            vu = [x for x in vu if not str(x).startswith(PRIVE)]
+    if not t._transmissible(v, vu):      # noqa: SLF001
         raise Stop('equipe134_pieces_reservees')
 
 
@@ -979,7 +1039,7 @@ def _citations(t, a, v):
     manque = Q.non_lues(t.rendu['texte'], t.droit)
     if manque:
         with v.cadre(), M.pendant(v.plan, reflechir=False):
-            t.droit = t.droit + A.textes_cites(t.desk, v.modele, t.question, manque, t.corpus(), t.matter, len(t.droit))
+            t.droit = t.droit + A.textes_cites(t.desk, v.modele, t.question, manque, t.corpus() if v.local else pieces, t.matter, len(t.droit))
     relire, controler, _ = t.relecture()
     T.comparer_citations(t.rendu, t.droit, v, relire, controler, pieces)
     suivies = t.rendu['citations']
@@ -1112,7 +1172,8 @@ def rediger(desk, modele, question, sources, index, matter, ident):
     lues = [{'id': i, 'titre': titre, 'source': s} for i, titre, s in r['lues'] if s in ici]
     suite = list(dict.fromkeys(x for y in t.resultats if y['role'] in ('chercheur', 'redacteur') and y['etat'] == 'fait' for x in y['lignes'] if not x.startswith('Pièces lues : '))) if t.droit or not r['rapide'] else []
     return {'contradicteur134': opposees, 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in t.droit],
-            'limits': A.avis_sans_texte(r) + absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
+            'limits': list(dict.fromkeys(x for y in t.resultats for x in y.get('gardees') or [])) + A.avis_sans_texte(r) + relecture135.lignes(r.get('relecture'), tr) + absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
+            'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'alje': r.get('alje') or [], 'textes': t.droit, 'francais': getattr(t, 'francais', True), 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{'titre': str(s.get('path') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in t.sources]},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in t.droit],
             'calculs133': list(dict.fromkeys([*r['calculs_equipe'], *r['calculs']])), 'statut134': A.phrase_statut(r['statut'], rapide=r['rapide'])}
 
@@ -1179,19 +1240,22 @@ def executer(desk, args):
         _clore(desk, ident, 'echec', A._dire(desk, fil, texte))      # noqa: SLF001
         desk.audit('equipe134_echec', {'dossier': matter, 'motif': code})
         return {'status': 'echec', 'motif': code, 'message': texte}
-    texte, suite = str(r['answer']), []
+    texte, suite, verrou = str(r['answer']), [], r.get('verrou135') or {}
     if r.get('statut134'):
         suite.append(r['statut134'])
     if r.get('calculs133'):
         suite.append(tr(A.MESSAGES['calculs']) + '\n' + '\n'.join('- ' + str(x)[:300] for x in r['calculs133'][:10]))
-    affiche, limites = A.en_tete(texte, r.get('limits'))
+    affiche, limites = ('%s\n\n%s' % (verrou['tete'], texte), [x for x in r.get('limits') or () if x != tr(A.MESSAGES['sans_texte'])]) if verrou.get('tete') else A.en_tete(texte, r.get('limits'))
     if limites:
         suite.append(tr(A.MESSAGES['a_verifier']) + '\n' + '\n'.join('- ' + x for x in limites))
     inchange = desk.db.execute("SELECT json_extract(contenu,'$.inchange') FROM equipes134_travaux WHERE id=?", (ident,)).fetchone()[0]
     if inchange:
         texte = affiche = tr('Ces changements ne modifient aucune phrase du document déjà rendu.')
-    doc = '' if inchange else A._word(desk, {'id': travail['message'], 'dossier': matter}, question, texte, travail['owner'])      # noqa: SLF001
-    _clore(desk, ident, 'fait', A._dire(desk, fil, '\n\n'.join([affiche] + ([doc] if doc else []) + suite), r.get('sources') or []))      # noqa: SLF001
+    doc = '' if inchange or not verrou.get('word', True) or not A.inchange135(verrou, texte) else A._word(desk, {'id': travail['message'], 'dossier': matter}, question, texte, travail['owner'])      # noqa: SLF001
+    numero = A._dire(desk, fil, '\n\n'.join([affiche] + ([doc] if doc else []) + suite), r.get('sources') or [])      # noqa: SLF001
+    _clore(desk, ident, 'fait', numero)
+    from .maintien135 import retenir      # 5.6.135 : un point critique attend la décision de l'avocat, sous cette réponse
+    retenir(desk, {**args, 'auteur': travail['owner']}, fil, demande_id, numero, question, texte, r, not inchange and A.inchange135(verrou, texte))
     desk.audit('equipe134_rendu', {'dossier': matter, 'travail': ident})
     return {'status': 'done', 'thread_id': fil, 'message': tr('Travail prêt dans la discussion.')}
 

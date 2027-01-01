@@ -8,7 +8,8 @@ import re
 
 from .common import Stop, load_matters, matter_display
 
-WRITE_ROUTES = ('routine/creer', 'routine/modifier', 'routine/activer', 'routine/dupliquer', 'routine/supprimer', 'routine/lancer')
+LIGNES_BANDEAU = 4      # routines actives montrées dans le bandeau d'Aujourd'hui (deux lignes sur un écran large)
+WRITE_ROUTES = ('routine/creer', 'routine/modifier', 'routine/activer', 'routine/dupliquer', 'routine/supprimer', 'routine/lancer', 'routine/agendas135', 'routine/dossier135')
 READ_ROUTES = ('routines', 'routine/apercu', 'routine/historique', 'operation/fiche')
 DECIDE_ROUTES = ('file/decider',)   # 5.6.53 (F08) : décision de relecture = droit « valider », pas une lecture
 PERSONAL_ROUTES = ('connexion-perso/enregistrer', 'connexion-perso/effacer-secret', 'connexion-perso/deconnecter', 'connexion-perso/capacites',
@@ -91,6 +92,15 @@ def api(env, desk, auth, prefix, name, args, method):
     if route == 'routine/supprimer':
         out = rt.delete(desk, owner, role, str(data.get('id') or ''), data.get('version') or 0)
         return json_out({**out, 'message': 'Routine supprimée' + (' ; arrêt demandé pour %d travail(aux) en cours.' % out['arret_demande'] if out['arret_demande'] else '.')})
+    if route == 'routine/agendas135':   # 5.6.135 : la routine des nouveaux documents inscrit-elle les audiences certaines ?
+        from .documents_entrants135 import AGENDAS
+        oui = str(data.get('actif')).lower() in ('true', '1', 'on', 'oui')
+        desk.setting(AGENDAS, oui)
+        desk.audit('documents135_agendas', {'actif': oui, 'par': owner[:80]})
+        return json_out({'actif': oui, 'message': 'Les audiences certaines seront inscrites à l’agenda.' if oui else 'Plus aucune audience ne sera inscrite par cette routine.'})
+    if route == 'routine/dossier135':
+        from .documents_entrants135 import choisir_dossier
+        return json_out(choisir_dossier(desk, owner, str(data.get('chemin') or ''), str(data.get('anciennes')).lower() in ('true', '1', 'on', 'oui')))
     if route == 'routine/lancer':
         occ = rt.run_now(desk, owner, role, str(data.get('id') or ''), str(data.get('click_key') or ''))
         return json_out({'occurrence': occ['id'], 'message': 'Routine lancée.' if occ['state'] == 'en_file' else 'Déjà lancée.'})
@@ -227,8 +237,15 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
             run = ('<form class="m5-form r52-inline" data-api="m5652/routine/lancer" data-reload><input type="hidden" name="id" value="%s">'
                    '<input type="hidden" name="click_key" data-r52-key><button class="ax-btn ghost" type="submit"%s>Lancer</button></form>') % (
                 e(r['id'], quote=True), ' disabled' if running else '')
+            if r['task_type'] == 'documents':
+                from .documents_entrants135 import DOSSIER
+                choisi = str((desk.settings(DOSSIER, {}) or {}).get('chemin') or '')
+                cap_txt += '<span class="r52-meta">Dossier analysé : %s</span>' % e(choisi.rstrip('/').rsplit('/', 1)[-1] if choisi else 'Scanner (automatique)')
+                if r['editable']:
+                    run += ('<button type="button" class="ax-btn ghost" data-r135-dossier data-id="%s"%s>Choisir le dossier à analyser</button>'
+                            '<script defer src="%s/static/v56135-routine-dossier.js"></script>') % (e(r['id'], quote=True), ' data-choisi="1"' if choisi else '', e(prefix, quote=True))
             report = None
-            if last and last.get('result_ref') and r['task_type'] in ('synthese', 'nouveautes'):
+            if last and last.get('result_ref') and r['task_type'] in ('synthese', 'nouveautes', 'audiences', 'documents'):
                 from . import routines520
                 report = routines520.latest(desk, 'r52:' + r['id'])
             view = ('<details class="r52-report"><summary>Compte rendu</summary>%s</details>' % routines520.render_markdown(report['text'])) if report else ''
@@ -241,6 +258,12 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
                       '<button class="ax-btn ghost" type="submit" role="switch" aria-checked="%s">%s</button></form>') % (
                 e(r['id'], quote=True), r['version'], 'false' if r['enabled'] else 'true', 'true' if r['enabled'] else 'false',
                 'Activée — mettre en pause' if r['enabled'] else 'En pause — activer')
+            if r['task_type'] == 'documents':
+                from .documents_entrants135 import AGENDAS
+                actif = bool(desk.settings(AGENDAS, True))
+                toggle += ('<form class="m5-form r52-inline" data-api="m5652/routine/agendas135" data-reload><input type="hidden" name="actif" value="%s">'
+                           '<button class="ax-btn ghost" type="submit" role="switch" aria-checked="%s">%s</button></form>') % (
+                    'false' if actif else 'true', 'true' if actif else 'false', 'Inscription des audiences à l’agenda : oui' if actif else 'Inscription des audiences à l’agenda : non')
             concerned = rt.concerned_jobs(desk, r['id'])
             delete = '' if legacy else (
                 '<details class="r52-delete"><summary>Supprimer</summary><p>%s</p><form class="m5-form r52-inline" data-api="m5652/routine/supprimer" data-reload>'
@@ -278,6 +301,8 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
     from .agents56121 import monter_cartes as _ag121; _ag121(desk, prefix, owner, role, compact, cards, strip)   # 5.6.121 (lot AG) : agents créés en une phrase ou depuis la galerie
     if compact:   # 5.6.118 : le bandeau replié ne montre que les routines actives (les autres restent dans « Détail », avec leur état)
         strip = [li for li in strip if 'r99-pause' not in li.split('>', 1)[0]]
+        propres = {li for li in strip if 'class="r99-routine">' not in li}      # routines sur message, agents : d'abord, elles ont quelque chose à dire ; puis l'ordre habituel
+        suite, strip = len(strip) - LIGNES_BANDEAU, sorted(strip, key=lambda li: li not in propres)[:LIGNES_BANDEAU]      # 5.6.135 : deux routines livrées de plus : le bandeau garde deux lignes, le reste est dans « Détail », qui le dit
     paused = bool(desk.settings('missions567:pause', False))
     add = ''
     if role in ('administrateur', 'avocat'):
@@ -288,12 +313,13 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
     if compact:
         return ('<section class="c5614-routines r52 r99-bandeau" id="c5614-routines" aria-label="Mes routines | Mes agents IA"><div class="r99-ligne">'
                 '<h2 class="r99-titre">Mes routines | Mes agents IA</h2><ul class="r99-liste">%s</ul></div>'
-                '<details class="r99-detail"><summary>Détail</summary><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'
+                '<details class="r99-detail"><summary>Détail%s</summary><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'
                 '<div class="c5614-side">%s<button type="button" class="ax-btn %s" id="c5614-pause" data-paused="%s" aria-pressed="%s">%s</button>'
                 '<a class="ax-btn ghost" href="%s">Réglages</a></div></div><div class="c5614-bar r52-cards">%s</div><!--r99-detail--></details>'
                 '<p id="c5614-routines-status" role="status" class="c530-sr"></p></section>') % (
             (''.join(strip) + ('<script defer src="%s/static/v56118-routines.js"></script>' % e(prefix, quote=True) if strip else ''))
             or '<li class="r99-vide">Aucune routine active.</li>',
+            '&nbsp;(+%d)' % suite if suite > 0 else '',
             add, 'warn' if paused else 'ghost', '1' if paused else '0', 'true' if paused else 'false', 'IA en pause — reprendre' if paused else 'Pause de l’IA',
             e(prefix + '/aujourdhui?vue=essentiel', quote=True), ''.join(cards) or '<p class="ax-muted">Aucune routine.</p>')
     return ('<section class="c5614-routines r52" id="c5614-routines" aria-label="Mes routines | Mes agents IA"><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'

@@ -73,7 +73,8 @@
   function motif() {
     if (!racine.axiorhubDictee) return msg('indisponible', 'Dictée indisponible sur cette page.');
     if (mode() === 'browser') return (racine.SpeechRecognition || racine.webkitSpeechRecognition) ? '' : msg('indisponible', 'Micro indisponible sur ce poste ou dans ce navigateur.');
-    if (meta('axiorhub-audio') !== 'enabled') return msg('desactivee', 'Dictée désactivée dans Paramètres (Vocal local) : demandez à l’administrateur de l’activer.');
+    if (racine.ax135Dictee && racine.ax135Dictee.motif()) return racine.ax135Dictee.motif();
+    if (meta('axiorhub-audio') !== 'enabled') return msg('desactivee', 'Dictée désactivée : voir Paramètres, puis Voix.');
     if (!racine.navigator.mediaDevices || !racine.navigator.mediaDevices.getUserMedia || !racine.MediaRecorder) return msg('indisponible', 'Micro indisponible sur ce poste ou dans ce navigateur.');
     return '';
   }

@@ -768,6 +768,15 @@ def retirer_du_corps(body):
     return '\n'.join(x for x in str(body).split('\n') if TETE not in x and 'situation_societes' not in x) if body else body
 
 
+def poser_travail(result, controle):
+    """5.6.135 : travail complet, d'où sort un document Word : le contrôle va dans les réserves lues par l'avocat, jamais dans la lettre ou l'acte."""
+    rows = lignes(controle) if isinstance(result, dict) and (controle or {}).get('societes') else []
+    if rows:
+        result['limits'] = list(result.get('limits') or []) + [TETE + ' : ' + x for x in rows]
+        result['situation_societes'] = cartes(controle)
+    return result
+
+
 def poser_brouillon(result, controle):
     """Brouillon : le contrôle va dans ``limits`` (zone de vérification de l'avocat), jamais dans ``body`` ; une alerte grave impose sa décision."""
     if isinstance(result, dict) and (controle or {}).get('societes'):

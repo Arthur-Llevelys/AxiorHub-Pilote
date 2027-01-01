@@ -193,6 +193,28 @@ def _court(texte, n=PHRASE_MAX):
     return t if len(t) <= n else t[:n - 1].rstrip() + '…'
 
 
+_NUMERO = r'(?:(?:articles?|art\.)\s*)?(?:[LRDA]\.?\s?\*?)?\d+(?:-\d+)*'
+_SUITE = re.compile(r'(?:\s*(?:,|et|ou)\s*%s)+\s+(?:du|de la|de l[’\'])\s*' % _NUMERO, re.I)
+_AVANT = re.compile(r'\b((?:code|constitution)\b[^,;:.()|]{0,60}?)\s*,?\s*(?:articles?|art\.)?\s*$', re.I)
+
+
+def _code_en_tete(texte):
+    """Le code nommé au tout début de ``texte`` (« Code de la propriété intellectuelle. », « Code civil et ») : l'écriture reconnue la plus longue."""
+    from .refs470 import canonical_code
+    mots = re.match(r'[^,;:.()|\n«»]*', texte)[0].split()[:9]
+    return next((c for n in range(len(mots), 0, -1) for c in [canonical_code(' '.join(mots[:n]))] if c), '')
+
+
+def _code_de_la_liste(texte, ref):
+    """5.6.135 : « L122-6, L714-1 et L131-3 du Code de la propriété intellectuelle », « Code civil, articles 1170 et 1171 » : un seul nom de code vaut pour toute la liste."""
+    from .refs470 import canonical_code
+    suite = _SUITE.match(texte, ref['fin'])
+    if suite:
+        return _code_en_tete(texte[suite.end():suite.end() + 90])
+    avant = _AVANT.search(texte[max(0, ref['debut'] - 90):ref['debut']])
+    return canonical_code(avant[1]) or '' if avant else ''
+
+
 def controler_reponse(texte, sources_recuperees, contexte=()):
     """Contrôle d'un texte avant sa restitution (carte « Résultat à valider », réponse de l'assistant).
 
@@ -206,7 +228,18 @@ def controler_reponse(texte, sources_recuperees, contexte=()):
     connues = Connues(list(sources_recuperees or ()) + list(contexte or ()))
     debuts = _bornes(texte)
     refs, phrases = [], {}
-    for r in detecter(texte):
+    trouvees = detecter(texte)
+    codes = {}
+    for r in trouvees:
+        if r['type'] == 'article' and not r.get('code'):
+            code = _code_de_la_liste(texte, r)
+            if code:
+                r['code'], r['cle'] = code, 'art:%s:%s' % (code, r['numero'])
+        if r['type'] == 'article' and r.get('code'):
+            codes.setdefault(r['numero'], {})[r['code']] = r
+    for r in trouvees:
+        if r['type'] == 'article' and not r.get('code') and len(codes.get(r['numero'], ())) == 1:      # 5.6.135 : « article 700 », nommé avec son code ailleurs dans le même écrit
+            r = {**next(iter(codes[r['numero']].values())), **{k: r[k] for k in ('brut', 'debut', 'fin')}}
         motif = connues.motif(r)
         d, f = _phrase(texte, debuts, r['debut'])
         item = {'cle': r['cle'], 'type': r['type'], 'type_libelle': TYPES.get(r['type'], r['type']), 'brut': _court(r['brut'], 160),
@@ -266,12 +299,13 @@ def resume_carte(controle):
             'a_relire': list(c.get('a_relire') or [])[:30], 'non_verifie': list(c.get('non_verifie') or [])[:30]}
 
 
-def annoter_reponse(result, sources, contexte=()):
+def annoter_reponse(result, sources, contexte=(), marquer=True):
     """Réponse de l'assistant (``{'answer', 'limits', ...}``) : phrases marquées « [À relire] » et références non rattachées ajoutées aux
-    limites (« Ce qui n'a pas pu être vérifié : … »). Rend le contrôle. Ne retire rien du texte."""
+    limites (« Ce qui n'a pas pu être vérifié : … »). Rend le contrôle. Ne retire rien du texte. ``marquer`` : faux, seules les limites le disent."""
     controle = controler_reponse(result.get('answer'), sources, contexte)
     if controle['non_verifie']:
-        result['answer'] = controle['texte_marque']
+        if marquer:
+            result['answer'] = controle['texte_marque']
         result['limits'] = list(result.get('limits') or []) + ['%s : %s.' % (TITRE_NON_VERIFIE, x['libelle']) for x in controle['non_verifie']]
     return controle
 

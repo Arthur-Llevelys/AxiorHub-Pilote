@@ -1602,7 +1602,7 @@
  "js.5694.avatar_prenom_invalide": "Nombre rechazado: 1 a 30 caracteres, letras, espacio, guion o apóstrofo.",
  "js.56108q.dicter": "Dictar la respuesta",
  "js.56108q.indisponible": "Micrófono no disponible en este equipo o en este navegador.",
- "js.56108q.desactivee": "Dictado desactivado en Ajustes (voz local): pida al administrador que lo active.",
+ "js.56108q.desactivee": "Dictado desactivado: vea Ajustes, luego Voz.",
  "js.56108q.refuse": "Micrófono rechazado: autorice el micrófono para este sitio en el navegador y vuelva a cargar la página.",
  "js.56108q.insere": "Texto insertado en el cursor: revíselo antes de guardar.",
  "js.56108q.a_corriger": "Reconocido: «{texte}» — valor no válido para este campo: corríjalo a mano.",

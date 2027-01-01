@@ -303,6 +303,7 @@ def manual_intent(style,instruction):
     return 'reponse_fondee_dossier'
 
 
+@__import__('agent.rideau135',fromlist=['x']).demande
 def prepare_draft(desk,args):
     key=args.get('key','');style=args.get('style','prudent')
     if style not in STYLES:raise Stop('style_invalide')
@@ -474,6 +475,15 @@ def prepare_draft(desk,args):
                                                     extra_dates=[str(s.get('start',''))[:10] for s in slots],names=True)
             if fact_issues:
                 result['faits_a_verifier']=fact_issues;result['limits'].append(_facts_summary(fact_issues))
+        if result.get('body'):   # 5.6.135 (LOI-4) : règle sans texte lu et confidence du client retirées, dites à l'avocat, dépôt en attente
+            from . import fiabilite135 as F135
+            droit135,pieces135=F135.separer(payload['sources'])
+            relu135=F135.ecrit(desk,result['body'],str(args.get('instruction') or intent),pieces135,droit135,m['id'])
+            result['body']=relu135['texte']
+            result['limits']=relu135['lignes']+list(result['limits'])
+            if relu135['retires'] or relu135['confidences']:result['requires_decision']=True
+        from .rideau135 import lignes as _tues135
+        result['limits']=_tues135()+list(result['limits'])   # 5.6.135 : notes et phrases que l'IA externe n'a pas lues
         from .sens5643 import redaction_status   # 5.6.43 (§ 21.4) : un marqueur à la place du fond n'est jamais « complet »
         result['statut_redaction']=redaction_status(result.get('body',''))
         if args.get('fournisseur') and result.get('body'):      # 5.6.87 : relance avec une autre IA : relue avant tout dépôt

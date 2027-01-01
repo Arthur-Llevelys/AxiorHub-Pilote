@@ -526,13 +526,21 @@ def _travail_ia(desk, args, model=None, client=None):
         _marquer(desk, patch['id'], state='echec', error='reponse_modele_invalide')
         raise Stop('reponse_modele_invalide') from None
     by_index = {p['position']: p for p in targets}
-    ops, sources = [], []
+    from . import fiabilite135 as F135
+    ops, sources, ecartees = [], [], []
     for prop in rows[:MAX_OPS]:
         target = by_index.get(prop.get('index')) if isinstance(prop, dict) else None
         text = str(prop.get('texte') or '').strip() if target else ''
         if target and text and text != target['text'].strip():
+            motif135 = F135.proposition(desk, target['text'], text, F135.est_contrat(PurePosixPath(row['path']).stem.replace('_', ' ')), matter=row['matter_id'] or '')
+            if motif135:      # 5.6.135 (LOI-4) : une règle nouvelle sans texte lu n'est pas proposée
+                ecartees.append(motif135)
+                continue
             ops.append({'operation': 'replace', 'ancre': target['text'], 'attendu': '', 'texte': text, 'motif': str(prop.get('motif') or '')[:500]})
             sources += [str(s)[:300] for s in prop.get('sources') or []]
+    if not ops and ecartees:
+        _marquer(desk, patch['id'], state='refusee', error='source_juridique_non_verifiee')
+        return {'ok': True, 'proposition': patch['id'], 'state': 'refusee', 'message': 'Proposition écartée : elle ajoutait une règle sans texte de loi lu. %s.' % ecartees[0]}
     if not ops:
         _marquer(desk, patch['id'], state='refusee', error='aucune_modification_proposee')
         return {'ok': True, 'proposition': patch['id'], 'state': 'refusee', 'message': 'Le modèle n’a rien proposé de changer.'}
@@ -557,4 +565,4 @@ def _travail_ia(desk, args, model=None, client=None):
         _conflit(desk, patch, courant, None, ops, 'edition_concurrente')
         return {'ok': True, 'proposition': patch['id'], 'state': 'conflit', 'message': 'Le document a changé pendant la génération : la proposition est gardée pour comparaison, rien n’a été écrasé.'}
     _marquer(desk, patch['id'], operations=json.dumps(ops, ensure_ascii=False), sources=json.dumps(sources[:30], ensure_ascii=False), motif=patch['instruction'][:1000], state='proposee')
-    return {'ok': True, 'proposition': patch['id'], 'state': 'proposee', 'message': '%d modification(s) proposée(s), à décider.' % len(ops)}
+    return {'ok': True, 'proposition': patch['id'], 'state': 'proposee', 'message': '%d modification(s) proposée(s), à décider.' % len(ops) + (' %d écartée(s) : règle sans texte de loi lu.' % len(ecartees) if ecartees else '')}

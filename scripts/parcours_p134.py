@@ -26,10 +26,17 @@ def p134i_modes(banc, s):
     s.capture(Path(banc.sortie) / 'P134i-ecran.png')
     p.check('#intelligence134 input[value=fiable]')
     p.check('#intelligence134 input[name=second]')
+    p.evaluate("() => { document.querySelector('#intelligence134 form details').open = true; }")
+    verifier(p.input_value('#i134-plafond') == '', 'P134i : dépense externe permise d’office')      # 5.6.135
+    p.fill('#i134-plafond', '2,5')
     p.click('#intelligence134 button[type=submit]')
     p.wait_for_function("() => document.querySelector('[data-i134-statut]').textContent.includes('enregistrés')", timeout=20000 * facteur())
     ouvrir()
     verifier(p.is_checked('#intelligence134 input[value=fiable]') and p.is_checked('#intelligence134 input[name=second]'), 'P134i : réglage perdu à la réouverture')
+    p.evaluate("() => { document.querySelector('#intelligence134 form details').open = true; }")
+    verifier(p.input_value('#i134-plafond') == '2,50', 'P134i : plafond externe perdu')
+    p.locator('#i134-plafond').scroll_into_view_if_needed()
+    s.capture(Path(banc.sortie) / 'P134i-plafond.png')
     _sombre(banc, s, 'P134i-sombre.png')
     p.set_viewport_size({'width': 380, 'height': 820})
     p.wait_for_timeout(300)
@@ -324,12 +331,12 @@ def p134r_recherche(banc, s):
 def p134e_ecriture(banc, s):
     """La réponse s'affiche pendant qu'elle s'écrit, dans la discussion d'un dossier et dans le panneau de l'assistant ; la réponse contrôlée la remplace. Export PDF et Ctrl+K."""
     import json
-    from agent import ecriture134 as E
+    from agent import duree135 as D, ecriture134 as E
     from parcours_delai import facteur
     from parcours_p111f import reponse_chat
     p, sortie, attente = s.page, Path(banc.sortie), 20000 * facteur()
     banc.modele.reponse = reponse_chat
-    brut = json.dumps({'answer': 'Le délai court depuis le 27 juin 2026.\nLa contestation porte sur deux têtes de lit.', 'source_ids': []}, ensure_ascii=False)
+    brut = json.dumps({'answer': 'Le constat date du 27 juin 2026.\nLa contestation porte sur deux têtes de lit.\nLe relevé s’arrête là.', 'source_ids': []}, ensure_ascii=False)
 
     def desk(faire):
         with banc.desk() as d:
@@ -343,22 +350,35 @@ def p134e_ecriture(banc, s):
         return tuple(m)
 
     def ecrire_puis_repondre(zone, capture):
-        mid, _, fil = desk(lambda d: en_cours(d, 'running', 'running'))
+        mid, travail, fil = desk(lambda d: en_cours(d, 'running', 'running'))
+        E.retenir(False)      # le banc exécute le travail précédent dans ce même fil
+        etat = desk(lambda d: d.c['state_dir'])
+        D._poser(D._chemin(etat, 'historique'), {'essai': [{'total': 425, 'etapes': {'lecture': 60, 'pieges': 60, 'redaction': 240, 'controle': 65}}]})      # noqa: SLF001
+        chrono = D.compter(etat, travail, 'essai')      # 5.6.135 : temps restant estimé, dans la discussion comme dans le volet
+        chrono.__enter__()
+        D.etape('redaction')
         suivi = E.Suivi(desk(lambda d: d.c['state_dir']), mid)
         try:
-            suivi(brut[:45])
+            suivi(brut[:brut.index('porte sur')])
             suivi.ecrire()
-            p.wait_for_selector(zone + ':has-text("sera contrôlé") pre:has-text("Le délai court")', timeout=attente)      # l'annonce et le texte ensemble, même si la page se redessine
-            suivi(brut[45:])
+            p.wait_for_selector(zone + ':has-text("sera contrôlé") pre:has-text("Le constat date")', timeout=attente)      # l'annonce et le texte ensemble, même si la page se redessine
+            suivi(brut[brut.index('porte sur'):])
             suivi.ecrire()
             p.wait_for_selector(zone + ' pre:has-text("deux têtes de lit")', timeout=attente)
+            p.wait_for_selector('.v135-duree:visible:has-text("Temps restant estimé") >> text=/≈ 6 min/', timeout=attente)
+            debut = p.locator('.v135-duree:visible').first.inner_text()
+            p.wait_for_function("t => [...document.querySelectorAll('.v135-duree')].some(z => z.checkVisibility() && z.innerText !== t)", arg=debut, timeout=attente)      # le temps avance entre deux nouvelles du serveur
+            verifier('rédaction' in debut and '3/4' in debut, 'P134e : étape absente du temps restant : ' + debut)
             s.capture(sortie / capture)
         finally:
             suivi.fin()
+            D.sans_mesure()
+            chrono.__exit__(None, None, None)
         desk(lambda d: en_cours(d, 'queued', 'pending'))
         verifier(banc.travailler() >= 1, 'P134e : aucun travail exécuté par le banc')
         p.wait_for_selector(':text("Réponse fictive du banc")', timeout=attente)
         p.wait_for_function("z => ![...document.querySelectorAll(z + ' pre')].some(x => x.offsetParent)", arg=zone, timeout=5000 * facteur())      # effacé au passage suivant de la page
+        p.wait_for_function("() => ![...document.querySelectorAll('.v135-duree')].some(z => z.checkVisibility())", timeout=attente)
         return fil
     p.set_viewport_size({'width': 1280, 'height': 900})
     s.connecter()

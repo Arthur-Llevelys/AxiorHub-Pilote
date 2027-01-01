@@ -268,6 +268,25 @@ def _connus(desk, matter):
     return out
 
 
+def _confidences(desk, matter, textes):
+    """5.6.135 : l'envoi livre-t-il, tel quel ou par déduction (« trois cinquièmes de votre créance »), ce que seules les notes du dossier disent ? Tout se lit sur le poste. [(où, passage, raison)]"""
+    if desk is None or not matter or not any(t.strip() for _ou, t in textes):
+        return []
+    try:
+        from .fiabilite135 import retirer_confidences
+        from .index import DocumentIndex
+        index = DocumentIndex(desk.c['state_dir'], desk.c.get('rag'), desk.c.get('ollama'))
+        lignes = index.db.execute("SELECT path,substr(text,1,%d) FROM docs WHERE matter=? AND COALESCE(error,'')='' AND COALESCE(text,'')<>'' ORDER BY path LIMIT %d" % (MAX_NOTE, MAX_NOTES), (str(matter),)).fetchall()
+        pieces = [{'titre': PurePosixPath(str(p)).stem.replace('_', ' ').replace('-', ' '), 'texte': str(t)} for p, t in lignes]
+        return [(ou, x['passage'], x['raison']) for ou, t in textes for x in retirer_confidences(t[:MAX_NOTE], pieces, 'Rédige une lettre à la partie adverse.')[1] if x['raison'] != 'faiblesse de notre dossier']
+    except (sqlite3.Error, OSError, KeyError, TypeError, ValueError, AttributeError) as ex:
+        desk.audit('controle_envoi_confidences', {'motif': type(ex).__name__})
+        return [('', '', 'non controle')]
+
+
+MAX_NOTE, MAX_NOTES = 40_000, 80
+
+
 def _montants(texte):
     from .reprise56122 import valeurs
     return {k for k, _f in valeurs(texte or '') if k[0] == 'montant'}
@@ -330,6 +349,12 @@ def inspecter(desk, m, matter='', ref=''):
         ou = (['le message'] if {c for _g, c in montants_corps} & limite else []) + [n for n, t in textes.items() if t and {c for _g, c in _montants(t)} & limite]
         if ou:
             constats.append(_constat('limite_mandat', 'bloquant', 'Montant de la limite fixée par le client présent dans l’envoi', ', '.join(ou)))
+    au_client = m['canal'] == 'courriel' and tous and all(_connus(desk, matter).get(adr) == 'client' for adr in tous)
+    for ou, passage, raison in [] if au_client else _confidences(desk, matter, [('le message', corps)] + [(n, t) for n, t in textes.items() if t])[:6]:
+        if raison == 'non controle':
+            constats.append(_constat('confidence_non_controlee', 'a_confirmer', 'Confidences du dossier non comparées à cet envoi', 'Relisez le message et ses pièces avant de l’envoyer.'))
+        else:
+            constats.append(_constat('confidence_dossier', 'a_confirmer', 'Peut révéler une confidence du client (%s)' % raison, '%s : « %s »' % (ou, passage), '' if ou == 'le message' else ou))
     par_nom = {}
     for nom, t in textes.items():
         par_nom.setdefault(PurePosixPath(nom).stem.lower(), {})[PurePosixPath(nom).suffix.lower()] = t

@@ -48,6 +48,7 @@ STATIC.update({'/static/v56127-whatsapp.js': 'text/javascript'})   # 5.6.127 (lo
 STATIC.update({'/static/v56124-vue-directe.js': 'text/javascript'})
 STATIC.update({'/static/v56124-assistant.js': 'text/javascript'})
 STATIC.update({'/static/v56124-polytalk.js': 'text/javascript'})   # 5.6.124 (lot 5) : phrase d'essai de PolyTalk (micro)   # 5.6.124 (lots 1 et 2) : « M'appeler » et « Pilotage de l'ordinateur »   # 5.6.124 (lot 3) : vue en direct du navigateur supervisé
+STATIC.update({'/static/v56135-routine-dossier.js': 'text/javascript'})   # 5.6.135 : choix du dossier analysé par la routine des nouveaux documents
 STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
 STATIC.update({'/static/v56119-versions.js': 'text/javascript', '/static/v56119-versions.css': 'text/css'})   # 5.6.119 (lot C, C2) : « Comparer avec une autre date »
 STATIC.update({'/static/v56119-service-public.js': 'text/javascript', '/static/v56119-sources.css': 'text/css'})   # 5.6.119 (lot C, C3 et C7) : coordonnées de la juridiction (Service-Public), registres étrangers, Service-Public dans Paramètres › Sources
@@ -187,6 +188,9 @@ STATIC.update({'/static/v56121-preferences.js': 'text/javascript', '/static/v561
 STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v56121-modeles-cadre.css': 'text/css'})   # 5.6.121 (lot MC) : « Importer vos modèles » (modèles du cabinet comme cadre de l'IA)
 STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
 STATIC.update({'/static/v56134-intelligence.js': 'text/javascript'})   # 5.6.134 (J134-14) : Intelligence juridique et performances
+STATIC['/static/v56135-maintien.js'] = 'text/javascript'   # 5.6.135 : décision sur une règle grave
+STATIC.update({'/static/v56135-dictee.js': 'text/javascript', '/static/v56135-tinyasr-travailleur.js': 'text/javascript'})   # 5.6.135 : dictée par TinyASR
+STATIC['/static/v56135-duree.js'] = 'text/javascript'   # 5.6.135 : temps restant estimé d'un travail de l'IA
 STATIC['/static/v56134-ecriture.js'] = 'text/javascript'   # 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit
 STATIC.update({'/static/v56134-alre.css': 'text/css', '/static/v56134-alre.js': 'text/javascript'})   # 5.6.134 (lot ALRE) : « Recherche dans les pièces »
 STATIC.update({'/static/v56134-equipe.js': 'text/javascript', '/static/v56134-equipe.css': 'text/css'})   # 5.6.134 (lot EQ) : « Mon équipe »
@@ -278,6 +282,15 @@ def human(code):
         'configuration_non_inscriptible': 'Le service ne peut pas écrire le fichier de configuration : le lien /etc/axiorhub-mail-agent/config.json a probablement été remplacé par un fichier ordinaire (commande « axiorhub-mail mode » ou « configure » d’une version précédente). Lancez « sudo python3 /opt/axiorhub-mail-agent/current/install-interface.py », qui rétablit le pont de configuration, puis réessayez.',
         'duree_invalide': 'La durée indiquée est invalide (en minutes, entre 1 et 1 440).',
         'secours_sans_fournisseur': 'Aucun fournisseur externe n’est prêt : activez-en un, autorisez l’envoi et indiquez un modèle dans Paramètres › IA.',
+        'source_juridique_non_verifiee': 'Source juridique applicable non vérifiée : l’écrit destiné à un tiers n’a pas été créé, car une règle y resterait sans texte lu. Installez les codes officiels (Paramètres › Recherche) ou activez un connecteur juridique, puis relancez.',
+        'mandat_du_client_a_verifier': 'L’écrit engage le client au-delà de ses consignes, ou inverse le débiteur et le créancier : il n’a pas été créé. Le passage et la consigne sont indiqués dans la fiche du travail.',
+        'confidence_retiree_a_relire': 'Une confidence du client a été retirée et l’écrit en perd sa substance : il n’a pas été créé. Précisez à l’IA ce qui peut être dit au destinataire.',
+        'espace_disque_legi_insuffisant': 'Il n’y a pas assez de place sur le disque pour installer les codes officiels (12 Go libres sont nécessaires pendant l’installation).',
+        'travail_inconnu135': 'Travail inconnu : rechargez la page.',
+        'import_legi_deja_en_cours': 'L’installation des codes officiels est déjà en cours.',
+        'archive_legi_incomplete': 'La copie des codes reçue est incomplète : les codes déjà installés restent en place. Relancez le téléchargement.',
+        'copie_legi_a_installer_d_abord': 'Installez d’abord la copie complète des codes officiels ; les mises à jour viennent ensuite.',
+        'telechargement_legi_interrompu': 'Le téléchargement des codes officiels s’est interrompu : relancez-le, il reprendra où il s’est arrêté.',
         'fichier_hors_dossier': 'Ce fichier n’appartient à aucun dossier du cabinet : il ne peut pas être ouvert d’ici.',
         'travail_invalide': 'Ce travail n’existe plus dans la file (il a pu être nettoyé). Actualisez la page.',
         'mode_honoraires_invalide': 'Choisissez un mode d’honoraires : horaire, forfait ou mixte.',
@@ -626,6 +639,9 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return signaturepdf56108.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path.startswith('/dictee/tinyasr/'):   # 5.6.135 : fichiers du moteur TinyASR, à leur empreinte (aucune donnée du cabinet)
+        from . import tinyasr135
+        return tinyasr135.page_route(path)
     if method == 'GET' and (path == '/editeur/craft' or path.startswith('/editeur/craft/')):   # 5.6.109 (lot V, F16) ; 5.6.110 (lot E) : éditeurs Craft embarqués (page, cadre, fichiers servis à leur empreinte ; proposés par défaut)
         from . import craft56109
         from .shell501 import set_context
@@ -1610,6 +1626,12 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise — inspecter, valider (POST, CSRF, trois rôles ; brouillon et dossier relus par le serveur)
         from . import controle_envoi56122
         return controle_envoi56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56135/dictee/'):   # 5.6.135 : mots du dossier pour la dictée (GET ; dossier relu pour le compte)
+        from . import tinyasr135
+        return tinyasr135.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56135/maintien/'):   # 5.6.135 : suivre la règle ou maintenir malgré l'alerte (POST, CSRF ; avocat et administrateur ; dossier relu)
+        from . import maintien135
+        return maintien135.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56134/equipe/'):   # 5.6.134 (lot EQ) : équipe d'agents — annonce (GET), réglages (POST, CSRF ; équipes du compte, dossier relu)
         from . import equipe_web134
         return equipe_web134.api(env, desk, auth, prefix, name, args, method)

@@ -21,8 +21,8 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
-QUESTION = 'Quel est le délai pour interjeter appel dans le dossier DURAND ?'
-REPONSE = ('Le délai d’appel est en principe d’un mois à compter de la signification du jugement.\n\n'
+QUESTION = 'Où en est le dossier DURAND ?'      # 5.6.135 : une question de fait ; une règle sans texte lu est désormais retirée de la réponse
+REPONSE = ('Le dossier DURAND est ouvert ; le jugement figure parmi les documents.\n\n'
            'Vérifiez la date de signification au dossier.')
 LONGUE = ' '.join('Point fictif MARTIN à vérifier dans le dossier.'.split() * 40)
 

@@ -1644,7 +1644,7 @@
 "js.5694.avatar_prenom_invalide": "Nimi evätty: 1–30 merkkiä, kirjaimia, välilyönti, yhdysmerkki tai heittomerkki.",
 "js.56108q.dicter": "Sanele vastaus",
 "js.56108q.indisponible": "Mikrofoni ei ole käytettävissä tällä koneella tai tässä selaimessa.",
-"js.56108q.desactivee": "Sanelu on poistettu käytöstä Asetuksissa (Paikallinen ääni): pyydä pääkäyttäjää ottamaan se käyttöön.",
+"js.56108q.desactivee": "Sanelu on poissa käytöstä: katso Asetukset, sitten Ääni.",
 "js.56108q.refuse": "Mikrofoni evätty: salli mikrofoni tälle sivustolle selaimessa ja lataa sivu uudelleen.",
 "js.56108q.insere": "Teksti lisätty kohdistimeen: tarkista se ennen tallennusta.",
 "js.56108q.a_corriger": "Tunnistettu: ”{texte}” — arvo ei kelpaa tähän kenttään: korjaa se käsin.",

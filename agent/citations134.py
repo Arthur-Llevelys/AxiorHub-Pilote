@@ -42,11 +42,20 @@ def fait_du_dossier(phrase, ref, pieces):
                 and any(r['cle'] == ref['cle'] for p in pieces for r in extraire(str(p.get('texte') or ''))))
 
 
+_CLAUSE = re.compile(r"(?:articles?|art\.|clauses?)\s*(?:n°\s*)?\d[\d.\-]*(?:\s*(?:,|et|ou)\s*\d[\d.\-]*)*\s+(?:du|de la|des|de l[’']|de (?:ce|cet|cette|ces|son|sa|ses|leur|leurs|notre|votre|mon|ma))\s*(?:pr[ée]sente?s?\s+|m[êe]me\s+|dite?\s+)?"
+                     r"(?:contrat|bail|statuts|convention|pacte|protocole|avenant|accord|transaction|conditions|r[èe]glement (?:int[ée]rieur|de copropri[ée]t[ée])|compromis|promesse|devis|police|acte|cahier des charges|cgv|cgu)(?!\s+collecti)", re.I)
+
+
+def clause_d_une_piece(texte, debut):
+    """« l'article 9 de ce contrat », « article 4 des statuts » : une clause du dossier, pas un texte de loi à lire."""
+    return bool(_CLAUSE.match(str(texte)[debut:debut + 140]))
+
+
 def citations(texte):
     """[{'phrase', 'references': [réf.]}] : une ligne par phrase qui cite au moins une source juridique."""
     refs, out = extraire(texte), []
     for a, b, phrase in _phrases(str(texte or '')):
-        ici = list({r['cle']: r for r in refs if a <= r['debut'] < b and not _INTERNE.fullmatch(r['cle'])}.values())      # « art. L. 1232-2, D1 » : D1 est notre numéro, pas un article
+        ici = list({r['cle']: r for r in refs if a <= r['debut'] < b and not _INTERNE.fullmatch(r['cle']) and not clause_d_une_piece(texte, r['debut'])}.values())      # « art. L. 1232-2, D1 » : D1 est notre numéro, pas un article
         if ici:
             out.append({'phrase': phrase.strip(), 'references': ici})
     return out

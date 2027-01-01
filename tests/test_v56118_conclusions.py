@@ -52,6 +52,10 @@ def faux_pdf(raw, timeout=120):
     return P.pdf_texte([(False, 11.0, t) for t in P._texte_docx(raw).splitlines() if t.strip()][:200])
 
 
+ARTICLE_LU = {'id': 'V1', 'titre': 'Article 1231-1, Code civil', 'reference': 'Article 1231-1, Code civil', 'sur': True, 'url': '', 'version': 'en vigueur depuis le 2016-10-01',
+              'texte': 'Le débiteur est condamné, s’il y a lieu, au paiement de dommages et intérêts soit à raison de l’inexécution de l’obligation, soit à raison du retard dans l’exécution.'}
+
+
 class Modele:
     """Faux modèle par schéma : cadrage (procédure tj / fond / avocat), analyses, sections citant les pièces n° 1, 2, 4 et 7."""
     def __init__(self):
@@ -99,6 +103,7 @@ class Base(unittest.TestCase):
                   patch('agent.control470.quality', return_value={'mentions': None, 'citations': {'items': [], 'counts': {}, 'total': 0, 'needs_check': False, 'headline': '', 'sources': {}}, 'fact_date': ''}),
                   patch('agent.legal_research.research_enabled_mcp', return_value={'status': 'not_configured', 'verified_authorities': [], 'leads': [], 'connectors': []}),
                   patch('agent.pieces510.docx_to_pdf', side_effect=faux_pdf),
+                  patch('agent.fiabilite135.lire_manquantes', return_value=[ARTICLE_LU]),      # 5.6.135 : l'article cité par l'IA d'essai a été lu
                   patch('agent.pieces56117._office_pdf', return_value=(None, 'absent'))):
             p.start()
             self.addCleanup(p.stop)

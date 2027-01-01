@@ -456,21 +456,21 @@ class Stockage(unittest.TestCase):
     """Ajout du 17/11 : ``localStorage`` inaccessible (navigation privée stricte, stockage bloqué) : aucune erreur JavaScript ; dictée v310.js
     sur le mode par défaut « Confidentiel — Vocal local » (vérifié dans le vrai navigateur par P107f, variante « stockage bloqué »)."""
     def test_F2_5_acces_au_stockage_tous_proteges(self):
-        fichiers = [STATIC / 'v310.js'] + sorted(STATIC.glob('v5610[67]*.js'))
+        fichiers = [STATIC / 'v310.js'] + sorted(STATIC.glob('v5610[67]*.js')) + [STATIC / 'v56135-dictee.js']
         self.assertGreater(len(fichiers), 5)
         self.assertEqual({f.name: acces_nus(f.read_text(encoding='utf-8')) for f in fichiers if acces_nus(f.read_text(encoding='utf-8'))}, {})
 
     def test_F2_5_v310_repli_sur_le_mode_confidentiel(self):
         js = (STATIC / 'v310.js').read_text(encoding='utf-8')
         self.assertIn("const lireStock=key=>{try{return window.localStorage.getItem(key);}catch(e){return null;}};", js)
-        self.assertIn("select.value=lireStock(MODE_KEY)==='browser'?'browser':'local';", js)
+        self.assertIn("select.value=choix?choix.mode():'local';", js)   # 5.6.135 : TinyASR, à défaut Whisper (v56135-dictee.js)
+        self.assertIn('try { v = localStorage.getItem(CLE); } catch', (STATIC / 'v56135-dictee.js').read_text(encoding='utf-8'))
         self.assertIn("if(lireStock(WARNING_KEY)!=='accepted')", js)                  # avertissement du mode rapide redemandé
 
     def test_F2_5_mutation_acces_d_origine_detecte(self):
         js = (STATIC / 'v310.js').read_text(encoding='utf-8')
-        avant = js.replace("select.value=lireStock(MODE_KEY)", "select.value=localStorage.getItem(MODE_KEY)").replace(
-            "if(lireStock(WARNING_KEY)", "if(localStorage.getItem(WARNING_KEY)")
-        self.assertEqual(len(acces_nus(avant)), 2)                                   # le code de la 5.6.106 serait refusé
+        avant = js.replace("if(lireStock(WARNING_KEY)", "if(localStorage.getItem(WARNING_KEY)")
+        self.assertEqual(len(acces_nus(avant)), 1)                                   # le code de la 5.6.106 serait refusé
 
 
 if __name__ == '__main__':

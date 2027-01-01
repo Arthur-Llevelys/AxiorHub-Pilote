@@ -5,9 +5,11 @@ structurées (article de code, décision). Seuls ces champs structurés pourront
 ensuite être transmis à un service de sources ; jamais le texte.
 """
 import hashlib
+import json
 import re
 import unicodedata
 from datetime import date
+from pathlib import Path
 
 MONTHS = {'janvier': 1, 'fevrier': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7,
           'aout': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'decembre': 12}
@@ -55,6 +57,13 @@ def _alias_table():
     for canonical, aliases in CODES.items():
         for alias in aliases:
             table[alias] = canonical
+    # 5.6.135 (P0-08) : tous les codes en vigueur du catalogue officiel, par leur nom entier ; les abréviations restent celles ci-dessus
+    try:
+        noms = json.loads((Path(__file__).resolve().parent / 'data' / 'codes135.json').read_text(encoding='utf-8'))['codes'].values()
+    except (OSError, ValueError, KeyError):
+        noms = ()
+    for nom in noms:
+        table.setdefault(re.sub(r'\s+', ' ', fold(nom).replace('\u2019', "'")).strip(), nom)
     return table
 
 
@@ -72,10 +81,17 @@ def _accent_re(alias):
 
 ALIAS_RE = '|'.join(_accent_re(a) for a in sorted(ALIASES, key=len, reverse=True))
 
-NUM = r'(?:[LRD]\.?\s?)?\d{1,4}(?:[-.]\d{1,4}){0,4}(?:\s?(?:bis|ter|quater|quinquies|sexies|septies))?'
+_BIS = r'(?:\s?(?:bis|ter|quater|quinquies|sexies|septies))?'
+_LETTRE = r'(?-i:[A-Z]{1,2})(?![\w’\'.])'
+# « 293 B », « 1649 quater B » ; après un numéro à tiret, « L. 442-1 II » désigne le paragraphe II, pas un article « 442-1 II »
+NUM = (r'(?:[LRDA]\.?\s?)?\d{1,4}(?:(?:[-.]\d{1,4}){1,4}' + _BIS + r'(?:\s?(?!(?-i:I{1,3}|IV|VI{0,3}|IX|X)\b)' + _LETTRE + r')?|' + _BIS + r'(?:\s?' + _LETTRE + r')?)')
+# subdivision d'un article (« , II », « , I, 1°, b », « , troisième alinéa »), lue seulement quand le texte auquel il appartient suit
+_ALINEA = r'(?:alin[ée]as?|al\.)\s*\d+(?:er|e|ème)?'
+_SOUS = r'(?:' + _ALINEA + r'|(?:premier|deuxi[èe]me|second|troisi[èe]me|quatri[èe]me|cinqui[èe]me|dernier)\s+alin[ée]a|(?-i:[IVX]{1,5})(?:\s?(?:bis|ter|quater))?\b|\d{1,2}\s?°|(?-i:[a-z])\)?(?![\w’\'.]))'
+_SUITE = r'(?=\s*,?\s*(?:du|de la|de l[\'’]|de)\s*(?:(?:m[eê]me|dit)\s+)?(?:code|loi|d[ée]cret|ordonnance|r[èe]glement|constitution|cpc|cpi|cgi|rgpd)\b)'
 ARTICLE = re.compile(
-    r'(?<![A-Za-z])(?:articles?|art\.)\s*(?P<list>' + NUM + r'(?:\s*(?:,|et|ainsi que|ou)\s*(?:(?:du|de)\s+)?' + NUM + r')*)'
-    r'(?P<tail>(?:\s*,?\s*(?:alin[ée]as?|al\.)\s*\d+(?:er|e|ème)?)?)'
+    r'(?<![A-Za-z])(?:articles?|art\.)\s*(?P<list>' + NUM + r'(?:\s*(?:,|et|ainsi que|ou)\s*(?:(?:du|de)\s+)?' + NUM + r'(?!\s?°))*)'
+    r'(?P<tail>(?:(?:(?:\s?,\s?|\s)(?:et\s)?' + _SOUS + r'){1,5}' + _SUITE + r')|(?:\s*,?\s*' + _ALINEA + r')?)'
     r'\s*,?\s*(?:(?:du|de la|de l[\'’]|des|de)\s*)?(?P<code>(?:' + ALIAS_RE + r'|m[eê]me code|dit code|code pr[ée]cit[ée]))?',
     re.I)
 NUMBER_ONLY = re.compile(NUM, re.I)
@@ -123,10 +139,10 @@ def canonical_code(text):
 def normalize_number(raw):
     """« L. 441-10 » -> « L441-10 » ; « 1240 » -> « 1240 »."""
     value = re.sub(r'\s+', '', str(raw)).replace('.', '')
-    m = re.match(r'(?i)^([LRD])?(\d{1,4}(?:-\d{1,4}){0,4}|\d{1,4}(?:\d)?)(bis|ter|quater|quinquies|sexies|septies)?$', value)
+    m = re.match(r'(?i)^([LRDA])?(\d{1,4}(?:-\d{1,4}){0,4}|\d{1,4}(?:\d)?)(bis|ter|quater|quinquies|sexies|septies)?([A-Z]{1,2})?$', value)
     if not m:
         return value
-    return (m[1] or '').upper() + m[2] + ('-' + m[3].lower() if m[3] else '')
+    return (m[1] or '').upper() + m[2] + ('-' + m[3].lower() if m[3] else '') + (m[4] or '').upper()
 
 
 def _split_numbers(listing):

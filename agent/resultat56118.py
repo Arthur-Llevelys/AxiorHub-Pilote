@@ -52,7 +52,7 @@ ROLES_ELEMENT = {
 ROLES_ACTE_GENERIQUES = {'acte_word': 'Acte (Word)', 'acte_pdf': 'Acte (PDF rouvert)'}
 ETATS_ELEMENT = {'pret': 'Prêt', 'a_verifier': 'À vérifier', 'indisponible': 'Non produit', 'manquant': 'Manquant'}
 ETATS_VALIDATION = {'a_valider': 'À valider', 'validee': 'Validé par l’avocat (rien n’est envoyé)', 'a_renouveler': 'Validation à renouveler : un élément a changé',
-                    'en_preparation': 'En préparation', 'questions': 'Questions à trancher'}
+                    'en_preparation': 'En préparation', 'questions': 'Questions à trancher', 'a_completer': 'À compléter par vous'}
 NIVEAUX_LIBELLES = {'indispensable': 'Indispensable pour cette étape', 'facultatif': 'Facultatif'}
 STATUTS = {'introuvable': '404 Not Found', 'mission_absente': '404 Not Found', 'role_insuffisant': '403 Forbidden', 'origine_ou_csrf_refuse': '403 Forbidden',
            'empreinte_perimee': '409 Conflict', 'resultat_modifie_depuis_presentation': '409 Conflict', 'validation_non_demandee': '409 Conflict',
@@ -68,6 +68,7 @@ MESSAGES = {
     'decision_deja_traitee': 'Cette question a déjà reçu une réponse : rechargez la carte.',
     'partie_inconnue': 'Choisissez la partie à corriger.',
     'instruction_revision_requise': 'Décrivez la correction attendue.',
+    'mission_droit_ouvert': 'Une règle de droit de ce document n’a pas de texte lu : il ne peut pas être validé ici. Complétez le Word vous-même, ou installez les codes officiels (Paramètres › Recherche) puis relancez le travail.',
     'validation_malgre_blocage_motif_requis': 'Le contrôle a relevé un blocage : indiquez le motif de votre validation.',
     'reponse_invalide': 'Une réponse est mal formée : rechargez la carte.',
     'requete_trop_longue': 'Demande trop volumineuse.',

@@ -107,6 +107,8 @@ def run(desk):
             else:
                 checks.append(_item('dictation', 'Transcription locale (dictée, conversation)', False, 'Passerelle injoignable : ' + code,
                                     'Paramètres › Voix : vérifier l’adresse de l’ancienne passerelle, ou installer la dictée sur ce poste'))   # 5.6.110 (lot D) : aucun paquet ne fournit ce service
+    elif __import__('agent.tinyasr135', fromlist=['langue']).langue(desk.c):   # 5.6.135 : fourni avec le logiciel, dans le navigateur
+        checks.append(_item('dictation', 'Transcription locale (dictée, conversation)', True, 'TinyASR, fourni avec AxiorHub : la voix est transcrite dans la page. Les réunions demandent Whisper (Paramètres › Voix).', level='configuré'))
     else:
         checks.append(_item('dictation', 'Transcription locale (dictée, conversation)', None, 'Non activée : installez la dictée sur ce poste (Paramètres › Voix › Dictée sur ce poste).',
                             'Paramètres › Voix › Dictée sur ce poste'))

@@ -97,6 +97,7 @@ LIBELLES_ENVOI = {'image_locale': 'Image envoyée telle quelle au modèle local'
 MOTIFS = {
     'modele_sans_vision': 'le modèle choisi ne lit pas les images : la réponse s’appuie sur le texte de la page (texte du PDF ou OCR)',
     'canal_sans_image': 'l’abonnement ChatGPT n’est pas branché pour les images dans AxiorHub : la réponse s’appuie sur le texte',
+    'note_interne': 'note interne du cabinet : son image n’est pas envoyée à un fournisseur externe, même masquée',
     'dossier_reserve': 'dossier réservé : aucune image n’est envoyée à un fournisseur externe, même masquée',
     'ocr_indisponible': 'lecture OCR indisponible (Tesseract absent ou en panne) : l’image ne peut pas être masquée, rien n’est envoyé à l’externe',
     'ocr_sans_texte': 'aucun texte reconnu sur l’image : son contenu ne peut pas être vérifié, rien n’est envoyé à l’externe',
@@ -864,6 +865,11 @@ def _politique(lot, cfg, local):
     return '' if d['allowed'] else 'politique_donnees'
 
 
+def _note_interne(piece):
+    from .rideau135 import titre_interne   # 5.6.135 : la même règle que pour le texte
+    return titre_interne(getattr(piece, 'chemin', '') or getattr(piece, 'nom', ''))
+
+
 def choisir(model):
     """Appelé au début de ``Model._leaf`` : décide des images de CET appel (``model._images56106``) et note la décision au bilan."""
     model._images56106 = []
@@ -882,6 +888,8 @@ def choisir(model):
         motif = 'modele_sans_vision'
     elif not local and lot.reserve:
         motif = 'dossier_reserve'
+    elif not local and any(_note_interne(p) for p in lot.pieces):
+        motif = 'note_interne'
     else:
         motif = _politique(lot, cfg, local)
     images = []

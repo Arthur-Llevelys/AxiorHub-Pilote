@@ -27,8 +27,8 @@ SANS_DEFILEMENT = 'document.documentElement.scrollWidth <= window.innerWidth + 1
 # Micro simulé : reconnaissance « Rapide » du navigateur remplacée par une fausse, qui rend la phrase préparée par le parcours (aucun son,
 # aucun réseau). Avertissement du mode Rapide déjà accepté, comme après le premier usage.
 MICRO_SIMULE = """(() => {
-  try { localStorage.setItem('axiorhub-dictation-mode-v310', sessionStorage.getItem('q108-local') === '1' ? 'local' : 'browser');
-        localStorage.setItem('axiorhub-browser-speech-warning-v310', 'accepted'); } catch (e) {}
+  try { localStorage.setItem('axiorhub-dictee-135', sessionStorage.getItem('q108-local') === '1' ? 'local' : 'browser');
+        localStorage.setItem('axiorhub-browser-speech-warning-135', 'accepted'); } catch (e) {}
   window.__dictees = [];
   class Fausse {
     start() { this.t = setTimeout(() => this.fin(), 300); }
@@ -104,13 +104,13 @@ def _dictee(banc, s):
     verifier(date.locator('input').input_value() == '2027-01-14', 'date dictée valide non posée : %r' % date.locator('input').input_value())
     verifier(not envois, 'requête d’enregistrement pendant la dictée : %s' % envois)
     s.propre('dictée des réponses')
-    # dictée locale (mode confidentiel) désactivée sur le banc : bouton inactif, focusable, info-bulle explicite
+    # Whisper choisi mais absent du banc : bouton inactif, focusable, info-bulle explicite
     p.evaluate("() => sessionStorage.setItem('q108-local', '1')")
     p.reload(wait_until='load')
     _nav().attendre_calme(p)
     _ouvrir_groupe(p, 'parties')
     mic = _champ(p, 'client').locator('.ax108-dictee')
-    verifier(mic.get_attribute('aria-disabled') == 'true' and 'désactivée' in (mic.get_attribute('title') or ''), 'micro indisponible non signalé : %s' % mic.get_attribute('title'))
+    verifier(mic.get_attribute('aria-disabled') == 'true' and 'Whisper n’est pas installé' in (mic.get_attribute('title') or ''), 'micro indisponible non signalé : %s' % mic.get_attribute('title'))
     mic.focus()
     verifier(p.evaluate("() => document.activeElement && document.activeElement.classList.contains('ax108-dictee')"), 'bouton inactif non focusable')
     p.evaluate("() => sessionStorage.removeItem('q108-local')")

@@ -187,6 +187,10 @@ def analyze_pages(desk,pages,source_id,path,question,model,limit,purpose='hearin
     if len(pages)>int(desk.c.get('documents',{}).get('max_pdf_pages_long',400)):
         raise Stop('document_long_depasse_pages_autorisees')
     chars=sum(len(str(x['text'])) for x in pages)
+    from .rideau135 import garde as _garde135   # 5.6.135 : note interne et IA externe : elle ne sera pas transmise, inutile d'en faire lire chaque page
+    if _garde135(getattr(model,'cfg',None) or {'provider_type':'ollama'},{'path':path,'excerpt':str(pages[0]['text'])}):
+        return [{'id':source_id,'kind':'document','path':path,'excerpt':'\n'.join(str(x['text']) for x in pages)[:12000],'partial':True}],{'status':'non_transmis','complete':False,'pages_total':len(pages),'pages_analyzed':0,
+            'chunks_total':0,'chunks_analyzed':0,'extracted_chars':chars,'citations':[]}
     if chars>int(desk.c.get('documents',{}).get('max_document_chars_long',2_000_000)):
         raise Stop('document_long_depasse_taille_autorisee')
     chunks=chunk_pages(pages,desk.c.get('documents',{}).get('long_chunk_chars',5200))

@@ -3396,6 +3396,8 @@ dialog.ui89-panneau::backdrop { background: rgba(22, 22, 22, .5); }
 .a89 .r52-card .c5614-state { display: none; }
 .a89 .r52-card .r52-meta, .a89 .r52-card .r52-missing, .a89 .r52-card .r52-motif { font-size: .875rem; grid-column: 1; }
 .a89 .r52-card .c5614-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .1rem; grid-column: 2; grid-row: 1 / span 3; justify-content: flex-end; }
+.a89 .r52-card:has(.r52-report[open]) { grid-template-columns: minmax(0, 1fr); }   /* 5.6.135 : compte rendu ouvert : pleine largeur, sous le titre */
+.a89 .r52-card:has(.r52-report[open]) .c5614-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
 .a89 .r52-card .r52-menu[open] > div { background: var(--ws-surface, #fff); border: 1px solid var(--ws-border, #e0e0e0); padding: .5rem; position: absolute; right: 0; width: min(26rem, 90vw); z-index: 3; }
 .a89 .r52-card .r52-menu { position: relative; }
 .a89 .c5614-routines { background: var(--ws-surface, #fff); border: 1px solid var(--ws-border, #e0e0e0); box-shadow: none; padding: .9rem 1rem; }
@@ -9023,7 +9025,7 @@ body[data-details-techniques] .c530-status .ax-technique { display: inline-block
 .r118-tete { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
 .r118-etat, .r118-pastille, .r118-niveau { border: 1px solid currentColor; border-radius: 1rem; font-size: .75rem; padding: 0 .5rem; color: var(--cds-text-secondary, #525252); }
 .r118-etat[data-etat="a_valider"], .r118-pastille[data-etat="pret"] { color: var(--cds-support-success, #198038); }
-.r118-etat[data-etat="questions"], .r118-etat[data-etat="a_renouveler"], .r118-pastille[data-etat="a_verifier"], .r118-pastille[data-etat="indisponible"] {
+.r118-etat[data-etat="questions"], .r118-etat[data-etat="a_completer"], .r118-etat[data-etat="a_renouveler"], .r118-pastille[data-etat="a_verifier"], .r118-pastille[data-etat="indisponible"] {
   color: var(--cds-text-primary, #161616); border-color: var(--cds-support-warning, #8e6a00); background: var(--cds-notification-background-warning, #fcf4d6); }
 .r118-etat[data-etat="validee"] { color: var(--cds-text-primary, #161616); background: var(--cds-notification-background-success, #defbe6); border-color: var(--cds-support-success, #198038); }
 .r118-resume, .r118-note, .r118-aide, .r118-apercu, .r118-motif, .r118-empreinte, .r118-element-meta { color: var(--cds-text-secondary, #525252) !important; font-size: .8125rem; }
@@ -9643,6 +9645,10 @@ body:not([data-details-techniques]) #ws-ai-dock .mission567-card > .ax108-recu:n
 /* 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit : texte provisoire, dit comme tel */
 .v134-ecriture > pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
 .v134-ecriture > .v134-ecriture-note { margin: 0 0 .35rem; font-size: .8125rem; opacity: .75; }
+
+/* 5.6.135 : temps restant estimé ; les chiffres gardent leur largeur, la ligne ne bouge pas chaque seconde */
+.v135-duree { margin: .35rem 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.v135-duree[hidden] { display: none; }
 /* ==== v56120-meteo.css ==== */
 /* 5.6.120 : icônes météo en couleur (demande de l'avocat : une page Aujourd'hui moins triste) ; l'icône du jour est plus grande */
 .f96-meteo-jour .f96-icone { height: 2.25rem; width: 2.25rem; }
@@ -12053,6 +12059,30 @@ html.mc127-plein-actif .ax-sidebar,html.mc127-plein-actif .ax-topbar{visibility:
 @media (max-width: 26.5rem) {
   #ws-ai-dock .ws-ai-sendrow.v119-rangee .v119-icone, #ws-ai-dock .ws-ai-sendrow.v119-rangee .ax119f-roue { min-width: 1.875rem; padding: 0 .125rem; width: auto; }
 }
+/* ==== v56135-maintien.css ==== */
+/* 5.6.135 : décision sur une règle grave (« je maintiens »), sous la réponse de l'assistant */
+.mt135 { border: 1px solid var(--ax-line, #d9dde3); border-left: 4px solid var(--ax-danger, #b42318); border-radius: 8px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin: 12px 0; min-width: 0; overflow-wrap: anywhere; padding: 12px 14px; }
+.mt135 p, .mt135 ul { margin: 0; }
+.mt135 ul { padding-left: 20px; }
+.mt135-tete { color: var(--ax-danger, #b42318); font-weight: 700; }
+.mt135-suivie { border-left-color: var(--ax-line, #d9dde3); }
+.mt135-suivie .mt135-tete { color: inherit; }
+.mt135-alerte { display: grid; gap: 6px; }
+.mt135-alerte strong { color: var(--ax-danger, #b42318); }
+.mt135-suivie .mt135-alerte strong { color: inherit; }
+.mt135-alerte summary { cursor: pointer; padding: 6px 0; }
+.mt135-alerte details > div { margin: 0 0 8px; }
+.mt135-titre { font-size: .9em; font-weight: 600; }
+.mt135-note { font-size: .92em; }
+.mt135-gestes { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.mt135-gestes[hidden], .mt135-confirmer[hidden] { display: none; }
+.mt135-confirmer { display: grid; gap: 8px; }
+.mt135-confirmer textarea { box-sizing: border-box; font: inherit; width: 100%; }
+.mt135-confirmer label { font-weight: 600; }
+.mt135-confirmer .mt135-lu { align-items: flex-start; display: flex; font-weight: 400; gap: 8px; min-height: 24px; }
+.mt135-dire:empty { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mt135 { --ax-danger: #ff8a80; } }
+:root[data-theme="dark"] .mt135 { --ax-danger: #ff8a80; }
 /* ==== v56134-lecture.css ==== */
 /* AxiorHub 5.6.134 — la réponse au premier plan : une seule taille de texte pour la lecture, une largeur lisible, le reste en retrait.
    Concerne la carte d'une mission (volet et page Missions) et la page Assistant. */
@@ -12124,6 +12154,9 @@ html.mc127-plein-actif .ax-sidebar,html.mc127-plein-actif .ax-topbar{visibility:
   .h109-detail { max-height: none; }
   .h109:has(> [data-h109-detail]) > .h109-detail { order: -1; }   /* téléphone : la discussion ouverte avant la liste */
 }
+
+/* 5.6.135 : trames des travaux fréquents, lues telles quelles et repliées sur la largeur disponible */
+.travaux135-trame > pre { font: inherit; font-size: .875rem; line-height: 1.5; margin: .25rem 0 .75rem; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* ==== v56134-volet.css ==== */
 /* AxiorHub 5.6.134 — volet de l'assistant : la réponse occupe la place, loupes, document à côté, IA et outils employés. */
 

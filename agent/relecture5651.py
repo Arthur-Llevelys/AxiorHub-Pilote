@@ -288,13 +288,14 @@ def start(desk, mid, owner, path, instruction, scope=None, client=None):
 
 
 def _model(desk, mid):
-    from .model import Model, routed_config
+    from .model import routed_config
     try:
         cfg = routed_config(desk.c, 'word_revision')
     except Stop:
         cfg = routed_config(desk.c, 'document_drafting')
     cfg['external_context'] = {'matter': mid}
-    return Model(cfg)
+    from .ia_travaux134 import modele   # 5.6.135 (IA-1)
+    return modele(desk, cfg.get('purpose') or 'word_revision', base=cfg)
 
 
 SYSTEM = ('Tu relis un document Word d’avocat paragraphe par paragraphe. Propose un remplacement seulement si la consigne le justifie ; '
@@ -329,6 +330,9 @@ def run(desk, args, model=None, client=None):
     desk.db.execute("UPDATE d51_review_sessions SET state='en_cours',updated=? WHERE id=?", (_now(), s['id']))
     desk.db.commit()
     from .pause5629 import checkpoint
+    from .fiabilite135 import est_contrat, pieces_du_contexte, proposition as _refus135
+    pieces135 = pieces_du_contexte(structure if isinstance(structure, dict) else {'dossier': {'titre': 'Dossier', 'texte': str(structure or '')}})
+    contrat135 = est_contrat(PurePosixPath(s['path']).stem.replace('_', ' ').replace('-', ' ')) or est_contrat(' '.join(p['text'] for p in paras[:3]))
     for b in range(s['done_batches'], s['total_batches']):
         checkpoint(desk)
         batch = targets[b * BATCH:(b + 1) * BATCH]
@@ -348,7 +352,7 @@ def run(desk, args, model=None, client=None):
         for prop in out.get('propositions') or []:
             p = allowed.get(prop.get('index')) if isinstance(prop, dict) else None
             new = _norm(prop.get('remplacement')) if p else ''
-            if not p or not new or new == _norm(p['text']):
+            if not p or not new or new == _norm(p['text']) or _refus135(desk, p['text'], new, contrat135, matter=s['matter'], pieces=pieces135):   # 5.6.135 (LOI-4) : pas de règle nouvelle sans texte lu
                 continue
             nature = prop.get('nature') if prop.get('nature') in NATURES else 'style'
             srcs = [sources_versions.get(str(x).rsplit('/', 1)[-1], {'label': str(x)[:120]}) for x in (prop.get('sources') or [])[:8]]

@@ -103,6 +103,8 @@ class IA:
 
     def __call__(self, systeme, demande, schema):
         champs = (schema or {}).get('properties', {})
+        if 'communicables' in champs:      # 5.6.135 : tri des notes internes avant d'écrire à un tiers ; ici tout peut être dit
+            return json.dumps({'communicables': list(range(1, 60)), 'consignes': []})
         self.vus.append('releve' if 'exigences' in champs else 'controle' if 'points' in champs else 'reprise' if schema else 'texte')
         self.demande = demande if not schema else getattr(self, 'demande', '')
         if 'exigences' in champs:
@@ -134,7 +136,7 @@ class Methodes(unittest.TestCase):
     def test_mode_rapide_dit_non_controle(self):
         ia = IA(JUSTE)
         r = T.rediger(ia, DEMANDE, [NOTE, LETTRE], methode='directe', controle_ia=False)
-        self.assertEqual((ia.vus, r['statut']['code']), (['texte'], 'non_controle'))
+        self.assertEqual((ia.vus, r['statut']['code'], r['texte']), (['texte', 'reprise'], 'non_controle', JUSTE))      # 5.6.135 : le second appel cherche les confidences ; rien à retirer ici
 
     def test_reproche_sans_passage_exact_ecarte(self):
         ia = IA(JUSTE, ('faux',), preuve='le contrat prévoit clairement une somme différente ici')
@@ -333,7 +335,7 @@ class Droit(unittest.TestCase):
         r['sans_texte'] = True
         self.assertEqual((statut(r)['code'], statut(r)['motifs']), ('incomplet', ['sans_texte']))
         self.assertIn('aucun texte de loi lu', A.phrase_statut(statut(r)))
-        self.assertFalse(A.sans_texte(r, [{'id': 'D1'}], question))
+        self.assertFalse(A.sans_texte(r, [{'id': 'D1', 'sur': True, 'texte': 'Texte lu en entier.'}], question))      # 5.6.135 : un texte sans preuve de lecture ne compte plus
         self.assertFalse(A.sans_texte({'citations': [{'etat': 'verifiee'}]}, [], question))
         self.assertTrue(A.sans_texte({'citations': [{'etat': 'non_lue'}, {'etat': 'verifiee', 'piece': 'P1'}]}, [], question))
         self.assertFalse(A.sans_texte({}, [], 'Fais la chronologie des pièces du dossier.'))

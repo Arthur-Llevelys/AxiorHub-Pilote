@@ -468,6 +468,17 @@ class Engine:
                     return finish('review', 'creneaux_invalides')
                 selected_slots = [s for s in slots if s['id'] in proposed['slot_ids']]
             elif proposed['slot_ids']: return finish('review', 'creneaux_inattendus')
+            from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : un brouillon automatique n'énonce pas une règle que personne n'a lue
+            from .desk import Desk as _Desk135
+            bureau135 = _Desk135(cfg)
+            try:
+                droit135, pieces135 = F135.separer(payload['sources'])
+                relu135 = F135.ecrit(bureau135, proposed['body'].strip(), 'Réponds à ce courriel.', pieces135, droit135, str(report.get('matter') or ''))
+            finally:
+                bureau135.db.close()
+            if relu135['retires'] or relu135['confidences'] or not relu135['word']:
+                report['verrou135'] = relu135['lignes']
+                return finish('review', F135.motif_arret(relu135))
             body = proposed['body'].strip()
             if selected_slots: body += '\n\n' + render_slots(selected_slots)
             self.notify('Contrôle contradictoire du projet et des sources',str(report.get('matter') or ''),key)

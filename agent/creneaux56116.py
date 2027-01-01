@@ -551,6 +551,7 @@ _DATE_MOIS = re.compile(r'(?<![\w/])(?:' + _J + r'\s+)?(1er|\d{1,2})\s+' + _M + 
 _DATE_NUM = re.compile(r'(?<![\w/])(?:' + _J + r'\s+)?(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?(?![\w/])' + _H, re.I)
 _JOUR_HEURE = re.compile(r'(?<![\w/])' + _J + r'(?:\s+prochain)?\s+(?:à|a|dès|des|vers)\s+(\d{1,2})\s*(?:h|heures?)\s*(\d{2})?', re.I)
 _PROPOSITION = re.compile(r'disponib|rendez|rdv|cr[ée]neau|propos|recevoir|rencontr|convenir|entretien|r[ée]union|rappeler|visio|t[ée]l[ée]phon|conviendrait|appointment|available', re.I)
+_OFFRE = re.compile(r"\b(?:je|nous) (?:vous )?(?:pourr(?:ais|ions|ai|ons)|peux|pouvons|propos(?:e|ons)|suis disponible|sommes disponibles|serai|serons)\b|\bpourr(?:ais|ions)-(?:je|nous)|\b(?:seriez|[êe]tes)-vous (?:libre|disponible)", re.I)
 _MARQUEUR = re.compile(r'\[(?:À|A) COMPL[ÉE]TER\s*:\s*([^\]\n]*)\]', re.I)
 _MARQUEUR_DATE = re.compile(r'date|heure|horaire|cr[ée]neau|disponib|rendez|rdv|jour', re.I)
 _FORMULE = re.compile(r'^(?:bien (?:à vous|cordialement|confraternellement|sincèrement)|cordialement|je vous prie|veuillez agréer|dans l’attente|dans l\'attente|'
@@ -567,8 +568,11 @@ def _date(jour, mois, annee, today):
             a = int(annee)
             a = a + 2000 if a < 100 else a
             return date(a, mois, j)
-        d = date(today.year, mois, j)
-        return date(today.year + 1, mois, j) if d < today - timedelta(days=60) else d
+        d, recent = date(today.year, mois, j), today - timedelta(days=60)
+        if d < recent:
+            return date(today.year + 1, mois, j)
+        # 5.6.135 : en janvier et février, « le 30 décembre » sans année est la date qui vient de passer, pas celle de la fin de l'année
+        return date(today.year - 1, mois, j) if recent.year < today.year and (mois, j) >= (recent.month, recent.day) else d
     except (TypeError, ValueError):
         return None
 
@@ -611,8 +615,8 @@ def _jours_mois(texte, today):
 
 def _fautive(mention, ligne, creneaux, reference_jm, today, horizon, tz):
     _a, _b, d, _jour, _hm = mention
-    if d is not None and d < today:
-        return False                                     # date passée (courriel reçu, rappel des faits) : contrôle des faits ordinaire
+    if d is not None and d < today:                      # date passée (courriel reçu, rappel des faits) : contrôle des faits ordinaire ; offerte avec une heure, elle a été inventée
+        return bool(_hm and (_OFFRE.search(ligne[:_a]) or re.match(r'\s*vous convien(?:t|drait)', ligne[_b:], re.I)) and (d.day, d.month) not in reference_jm)
     if creneaux and _correspond(mention, creneaux, tz):
         return False
     connue = d is not None and (d.day, d.month) in reference_jm

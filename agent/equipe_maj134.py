@@ -141,6 +141,12 @@ def corriger(t, a, v):
     from . import travail133 as T, verifs134 as V
     maj, r = t.maj, Q._relu(copy.deepcopy(t.maj['base']['rendu']))      # noqa: SLF001
     avant = r['texte']
+    t.rendu = r
+    try:
+        Q._projet_permis(t, v)      # noqa: SLF001 — 5.6.135 : un projet écrit ici avec les notes internes ne part pas chez une IA externe s'il en livre une
+    except Stop:
+        t.rendu = None
+        raise
     lues = t.pieces(v, len(avant) + sum(len(d['texte']) + len(d['titre']) for d in t.droit))
     if not lues:
         raise Stop('equipe134_sans_piece')
@@ -155,7 +161,7 @@ def corriger(t, a, v):
     calculs = T.completer_calculs(T.lire_calculs(releve, reference), '', reference)
     calculs = [c for c in calculs if not V.operandes_inconnus([c], reference)]
     anciens = [c for c in dict.fromkeys([*r.get('calculs_equipe', []), *r['calculs']]) if c not in calculs and not V.operandes_inconnus([c], reference)]      # une somme changée n'est plus tenue pour juste
-    r.update(exigences=T.lire_exigences(releve), calculs=calculs + anciens, calculs_equipe=[], controle={}, contradictions=[], contradicteur=None, refaits=[], ecartes=[], repris=False,
+    r.update(exigences=T.lire_exigences(releve), calculs=calculs + anciens, calculs_equipe=[], controle={}, contradictions=[], contradicteur=None, relecture=[], refaits=[], ecartes=[], repris=False,
              reserve=len(avant), vu=sorted(Q._sources(lues)), lues=[[p['id'], p['titre'], p['source']] for p in lues], rapide=not v.plan['controle'])      # noqa: SLF001
     t.rendu, t._corpus = r, lues      # noqa: SLF001
     relire, controler, _ = t.relecture()

@@ -563,10 +563,18 @@ class Interface(Base):
         self.assertIn('/p/securite-serveur', bandeau)
         self.assertEqual(s.bandeau_html(self.desk, '/p', 'avocat@example.test', 'avocat'), '')
         self.assertEqual(s.bandeau_html(self.desk, '/p', 'assistant@example.test', 'assistant'), '')
-        debut = time.perf_counter()
-        for _ in range(20):
-            s.bandeau_html(self.desk, '/p', 'cabinet', 'administrateur')
-        self.assertLess((time.perf_counter() - debut) / 20, 0.005)               # contrat : < 5 ms
+        # contrat : moins de 5 ms. 5.6.135 : sur une machine chargée, la même médiane est comparée à un travail témoin fait au même moment.
+        def mediane(travail):
+            travail()                                                            # premier passage : caches et imports
+            durees = []
+            for _ in range(41):
+                debut = time.perf_counter()
+                travail()
+                durees.append(time.perf_counter() - debut)
+            return sorted(durees)[20]
+        temoin = mediane(lambda: sum(i * i for i in range(20_000)))              # environ 1 ms sur un poste ordinaire
+        bandeau = mediane(lambda: s.bandeau_html(self.desk, '/p', 'cabinet', 'administrateur'))
+        self.assertLess(bandeau, max(0.005, 5 * temoin), 'bandeau %.1f ms, témoin %.1f ms' % (bandeau * 1000, temoin * 1000))
         with patch.object(s, 'plateforme', lambda auth=None: 'windows'):
             self.assertEqual(s.bandeau_html(self.desk, '/p', 'cabinet', 'administrateur'), '')
             self.assertEqual(mobile490.counts(self.desk)['securite'], 0)

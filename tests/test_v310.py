@@ -71,8 +71,7 @@ class Version310Tests(unittest.TestCase):
     def test_theme_and_two_dictation_modes(self):
         css=Path('agent/static/v300.css').read_text();js=Path('agent/static/v310.js').read_text()
         self.assertIn('aside nav details{',css);self.assertIn('color:#fff!important',css)
-        self.assertIn('Rapide — texte non confidentiel',js)
-        self.assertIn('Confidentiel — Vocal local',js)
+        self.assertIn('window.ax135Dictee',js)   # 5.6.135 : moteurs nommés (TinyASR, Whisper, service du navigateur) par v56135-dictee.js
         self.assertIn('localStorage',js);self.assertIn('window.confirm',js)
         self.assertNotIn('.start();\n',js.split("button.addEventListener",1)[0])
 
@@ -98,8 +97,8 @@ class Version310Tests(unittest.TestCase):
         self.assertEqual(dav.file_web_url('/Dossiers/projet.docx'),'https://cloud.test/index.php/f/12345')
 
     def test_version_api_briefing_and_upgrade_defaults(self):
-        self.assertEqual(openapi('https://cabinet.test')['info']['version'],'5.6.134')
-        caps=dispatch(self.d,'/capabilities','GET');self.assertEqual(caps['version'],'5.6.134')
+        self.assertEqual(openapi('https://cabinet.test')['info']['version'],'5.6.135')
+        caps=dispatch(self.d,'/capabilities','GET');self.assertEqual(caps['version'],'5.6.135')
         self.assertIn('read_seen_and_unseen_new_uids',caps['can'])
         self.assertIn('events_next_7_days',daily_briefing(self.d))
         cfg=json.loads(upgrade.updated_config(json.dumps({'mail':{},'ollama':{},'nextcloud':{}}).encode()))

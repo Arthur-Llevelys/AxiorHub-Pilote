@@ -270,11 +270,14 @@ def fiche_resumee(desk, acteur, dossier):
     return out
 
 
-def messages_modele(question, fiche, aujourd_hui):
+def messages_modele(question, fiche, aujourd_hui, lois=()):
     charge = {'question': question, 'aujourd_hui': aujourd_hui}
     if fiche:
         charge['dossier'] = fiche
-    return [{'role': 'system', 'content': SYSTEME}, {'role': 'user', 'content': json.dumps(charge, ensure_ascii=False)}]
+    if lois:
+        charge['textes_de_loi'] = lois
+    from .fiabilite135 import CONSIGNE_ECRIT
+    return [{'role': 'system', 'content': SYSTEME + '\n' + CONSIGNE_ECRIT}, {'role': 'user', 'content': json.dumps(charge, ensure_ascii=False)}]
 
 
 def _jour(desk, owner):
@@ -328,7 +331,7 @@ def _fil(s, cfg_modele, messages, config):
         else:
             _executer_local(s, cfg_modele, messages)
         if not s.annule.is_set():
-            if s.texte.strip():
+            if s.texte.strip() or s.droit135 and s.droit135.tampon.strip():
                 s.terminer('termine')
             else:
                 s.terminer('erreur', 'generation_vide')
@@ -362,7 +365,7 @@ def _journal_fin(s, config):
 
 
 def _surveiller(s):
-    RD._surveiller(s, DELAI_PREMIER_MOT_EXTERNE if s.modele.get('source') == 'externe' else DELAI_PREMIER_MOT, ABANDON)
+    RD._surveiller(s, DELAI_PREMIER_MOT_EXTERNE if s.modele.get('source') == 'externe' else RD.DELAI_PREMIER_MOT_DROIT if s.note == RD.NOTE_DROIT else DELAI_PREMIER_MOT, ABANDON)
 
 
 # ================================================================================================ démarrer, suivre, arrêter
@@ -381,6 +384,12 @@ def demarrer(desk, acteur, data, lancer=True):
     fiche = fiche_resumee(desk, acteur, dossier)
     choix = choisir_modele(desk, owner, role, dossier)
     cfg = dict(choix['cfg'])
+    if choix['source'] == 'local' and not reglage(desk, owner).get('local'):   # 5.6.135 (IA-1) : même demandée vite, une question de droit va à l'IA du droit ; un modèle choisi pour cette fonction reste
+        from .ia_travaux134 import pour
+        droit = pour(desk, question, 'assistant', cfg)
+        if droit.get('model') != cfg.get('model'):
+            cfg = dict(droit)
+            choix = {**choix, 'nom': str(cfg['model']), 'libelle': 'Modèle local (%s)' % cfg['model'], 'note': choix['note'] or RD.NOTE_DROIT}
     if dossier:
         cfg['external_context'] = {'matter': dossier}   # la politique des données voit le dossier de la question
     _purger()
@@ -394,7 +403,10 @@ def demarrer(desk, acteur, data, lancer=True):
         if choix['source'] == 'local' and (any(not x.termine() and x.modele.get('source') == 'local' for x in SESSIONS.values()) or RD._actives('local')):
             raise Stop('modele_occupe')
         SESSIONS[s.id] = s
-    messages = messages_modele(question, fiche, _jour(desk, owner))
+    from . import fiabilite135 as F135                          # 5.6.135 (LOI-4) : la réponse rapide n'échappe pas au verrou
+    lois = F135.lois_du_dossier(desk, question, dossier, place=6000, limite=2, delai=3)
+    s.droit135 = F135.EnDirect(lois, [{'texte': json.dumps(fiche, ensure_ascii=False)}] if fiche else [], question, reponse=True)
+    messages = messages_modele(question, fiche, _jour(desk, owner), F135.pour_ia(lois))
     desk.audit('reponse_rapide56121_demarree', {'source': choix['source'], 'modele': choix['nom'], 'dossier': dossier, 'general': general,
                                                'externe_ecarte': bool(choix['note'])})
     if lancer:

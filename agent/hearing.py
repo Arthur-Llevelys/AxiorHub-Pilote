@@ -10,6 +10,7 @@ import unicodedata
 
 from . import confirmations56111 as garde
 from .common import Stop, clean_path, digest, fold, under
+from .ia_travaux134 import config as _config135
 from .documents import extract,extract_pages
 from .model import HEARING_PREPARATION, Model, routed_config, validate
 from .document_projects import _dav, _inventory, _pdf, _resolve_matter
@@ -234,7 +235,7 @@ def prepare_hearing(desk,args,dav=None,model=None):
     ours=selected.pop('_our');opponent=selected.pop('_opponent');devices={'ours':_device(ours['text']),'opponent':_device(opponent['text'])}
     from .long_context363 import analyze_writing
     from .context import payload_size
-    writer=model or Model(routed_config(desk.c,'hearing'))
+    writer=model or Model(_config135(desk,'hearing'))
     limit=desk.c.get('ollama',{}).get('max_context_chars',65000)
     our_packet,our_coverage=analyze_writing(ours['text'],'our-writing-'+ours['sha256'][:20],
         ours['path'],'Préparer notre plaidoirie : demandes, moyens, dates, pièces et dispositif. '+instruction,writer,limit,desk)
@@ -275,6 +276,8 @@ def prepare_hearing(desk,args,dav=None,model=None):
     valid={x['id'] for x in packet};official={x['id'] for x in packet if x['kind']=='official_legal_source'}
     result=writer.ask('hearing_preparation',prompt)
     _validate_preparation(result,valid,official)
+    from . import fiabilite135 as F135   # 5.6.135 (LOI-4) : préparation interne de l'audience
+    F135.structure(desk,result,'préparation de l’audience. '+instruction,packet,matter=matter['id'])
     if omitted:result['limits'].append(str(omitted)+' extrait(s) du dossier ou de la recherche juridique non retenu(s) : corpus documentaire non exhaustif.')
     if not opponent['text']:result['limits'].append('Conclusions adverses absentes : analyse contradictoire et préparation provisoires ; aucun fichier ne peut être confirmé.')
     comparison=compare_devices(desk,{**args,'matter':matter['id']},dav=dav)

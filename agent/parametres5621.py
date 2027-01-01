@@ -495,6 +495,11 @@ def _voix(desk, auth, prefix, env, cap):
         body += _section(_precontrole111(desk, prefix, actor(env)[1]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable sans le précontrôle
         pass
+    try:   # 5.6.135 : moteur de dictée de ce poste (TinyASR par défaut, Whisper, service du navigateur)
+        from .tinyasr135 import section_html as _moteurs135
+        body += _section(_moteurs135(desk))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable sans ce choix
+        pass
     try:   # 5.6.110 (lot D) : « Dictée sur ce poste », au-dessus des moteurs de voix (moteur whisper.cpp, modèle, essai)
         from .dictee56110 import section_html as _dictee110
         cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56110-dictee-carte.js"></script>'
@@ -838,7 +843,8 @@ def _veille(desk, auth, prefix, env, cap):
 
 def _sources(desk, auth, prefix, env, cap):
     from .web5632 import sources_section
-    corps = _section(sources_section(desk))
+    from .web567 import actor as _actor135
+    corps = _section(sources_section(desk, role=_actor135(env)[1]))
     try:   # 5.6.119 (lot C, C6) : choix des sources par le code — familles, marquage réseau/local, groupes, lecture seule prioritaire
         from .selection_sources5697 import section_html as _selection119
         from .web567 import actor as _actor119s

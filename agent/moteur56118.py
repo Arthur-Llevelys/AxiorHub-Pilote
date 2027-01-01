@@ -1182,8 +1182,8 @@ def modeles_proposes(version, classe, memoire_go, carte=None, cumul=0):
     fort = float(memoire_go or 0) >= SEUIL_FORT_GO or classe == 'forte'
     if version == 'serveur':
         return [('qwen4-35b-a3b', True), ('gemma4-26b-a4b', False), ('qwen3.5-9b', False)] if fort else [('qwen3.5-9b', True)]
-    from .ia_travaux134 import regle
-    if regle(cumul) == 'tout':
+    from .ia_travaux134 import PLUS      # ce moteur ne tient qu'une IA à la fois : celle du droit, si les cartes la portent avec de la marge
+    if float(cumul or 0) > PLUS:
         return [('muse-glimmer-1.5-30b', True), ('gemma4-26b-a4b', False), ('qwen3.5-9b', False)]
     # 5.6.127 (décision D2) : Gemma 4 26B proposé d'office au poste de 32 Go ou plus ; Qwen3.5-9B en secours (16 Go)
     return [('gemma4-26b-a4b', True), ('qwen3.5-9b', False), ('qwen4-35b-a3b', False)] if fort else [('qwen3.5-9b', True)]

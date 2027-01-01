@@ -267,7 +267,7 @@ def extraire(texte):
     out = []
     for r in extract_articles(texte):
         code, num = r.get('code') or '', str(r.get('number') or '')
-        if not num or not re.match(r'^[LRD]?\d', num):
+        if not num or not re.match(r'^[LRDA]?\d', num):
             continue
         if not code:
             suite = texte[r['end']:r['end'] + 60]
@@ -275,7 +275,7 @@ def extraire(texte):
                 continue
             if _TETE.match(_ligne_de(texte, r['start'])) and re.match(r'\s*(?:er\b)?\s*(?:[—–:.-]|\*\*|$)', suite):
                 continue
-            if not re.search(r'[LRD-]', num) and len(re.sub(r'\D', '', num)) < 3:
+            if not re.search(r'[LRDA-]', num) and len(re.sub(r'\D', '', num)) < 3:
                 continue
         out.append({'cle': 'art:%s:%s' % (code, num), 'type': 'article', 'brut': r['raw'], 'debut': r['start'], 'fin': r['end'], 'code': code, 'numero': num})
     pris = [(x['debut'], x['fin']) for x in out]

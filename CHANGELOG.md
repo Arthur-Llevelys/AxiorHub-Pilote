@@ -3,6 +3,20 @@
 AxiorHub — créé par Timo RAINIO. Les notes détaillées des versions antérieures à la publication ouverte ne sont pas
 reprises ici ; seules les grandes étapes le sont.
 
+## 5.6.135 — Aucune règle de droit sans texte lu, confidences retirées des écrits
+
+- Codes, lois et décrets de la DILA sur le poste (agent/legi56126, droit135, ecran_codes135) : installation sur clic, mise à jour chaque semaine, recherche par les mots, par le sens et par un index d'articles.
+- Verrou de droit (agent/fiabilite135) : sans texte lu, ni règle ni date limite ; référence non lue ou contraire retirée ; délai rattaché à un autre événement signalé.
+- Écrits à un tiers : confidences retirées d'office et montrées à l'avocat ; instructions du client et rôles des parties contrôlés (agent/mandat135) ; document Word seulement pour le texte contrôlé.
+- Dictée par TinyASR, par défaut et dans la page (agent/tinyasr135, static/v56135-dictee, static/tinyasr-10) : aucun son envoyé, noms et articles du dossier connus du moteur ; Whisper et le service du
+  navigateur restent au choix, sous leur nom. Réunions, messages vocaux et fichiers son inchangés (Whisper).
+- Textes lus avant d'écrire : recherche par le sens étendue aux lois générales et à onze codes de plus (agent/sens135), seconde lecture autour des articles choisis (agent/questions135), dérogations signalées
+  (agent/droit135, travaux135, relecture135), bail meublé et bail mobilité d'office, jurisprudence et articles qu'elle applique dans tous les modes (agent/approfondi133).
+  Arrêts publiés et décisions constitutionnelles cherchés sur le poste par question, article appliqué et sens (agent/juris135, jurisprudence56128) ; encadré « Jurisprudence officielle ».
+- Routines livrées (agent/audiences_semaine135, documents_entrants135) : audiences de la semaine prochaine, nouveaux documents du cabinet, avec choix du dossier à analyser (static/v56135-routine-dossier).
+- Relecture contradictoire avant remise (agent/relecture135), à la place du contradicteur du travail complet : article cherché par le programme, critique gardée seulement si la source est recopiée.
+- Comptes et échéances refaits par le programme (agent/comptes135, delais135). Gemma pour le simple, Muse pour le droit et les actes (agent/ia_travaux134).
+
 ## 5.6.134 — Droit lu à la source, conduite d'un dossier de A à Z, sept cartes
 
 - Travail complet (agent/intelligence134, controles134, modeles134, travail133) : quatre modes, points attendus contrôlés avec leur preuve, réserves et secrets, calculs refaits par

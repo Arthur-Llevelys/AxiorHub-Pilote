@@ -186,7 +186,8 @@ def executer(desk, args, model=None):
         if model is None:
             from .docrequest520 import _model
             model = _model(desk, s['matter'])
-        resume, props, refusees = I.propositions_du_modele(d['instruction'], D.blocs(s['docx']), model, _rejete(desk, s['id']))
+        blocs = D.blocs(s['docx'])
+        resume, props, refusees = I.propositions_du_modele(d['instruction'], blocs, model, _rejete(desk, s['id']), I.refus135(desk, blocs, s['matter']))
         etat = 'partiel' if refusees else 'pret'
     except Exception as ex:   # noqa: BLE001 — modèle absent, pause, délai, réponse illisible : état honnête, rien n'est proposé
         resume, props, etat = I.echec_modele(ex), [], 'echec'

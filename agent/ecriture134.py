@@ -76,7 +76,15 @@ class Suivi:
         brut = ''.join(self.morceaux)[:MAXIMUM]
         if self.retablir is not None:      # IA externe : marqueur encore incomplet gardé pour le passage suivant, puis vrais noms
             brut = self.retablir(re.sub(r'\[[^\[\]"]{0,60}\Z', '', brut))
-        return reponse_partielle(brut)
+        return self.montrable(reponse_partielle(brut))
+
+    def montrable(self, texte):
+        """5.6.135 : aucune règle, aucun délai ni aucun écrit destiné à un tiers avant le contrôle final. La phrase en cours n'est pas encore lisible : elle attend."""
+        if _local_retenue():
+            return ''
+        from .fiabilite135 import verrou_droit
+        fin = max((m.end() for m in re.finditer(r'[.!?:;](?=\s)|\n', texte)), default=0)
+        return verrou_droit(texte[:fin], ())[0]
 
     def ecrire(self):
         try:
@@ -105,7 +113,7 @@ class suivre:
         self.suivi = Suivi(state_dir, message_id)
 
     def __enter__(self):
-        _local.suivi = self.suivi
+        _local.suivi, _local.retenue = self.suivi, False
         return self.suivi
 
     def __exit__(self, *_):
@@ -124,6 +132,15 @@ class etape:
 
     def __exit__(self, *_):
         _local.actif = self.avant
+
+
+def retenir(oui=True):
+    """La réponse de cette question ne s'affiche qu'une fois contrôlée (question de droit, écrit destiné à un tiers)."""
+    _local.retenue = bool(oui)
+
+
+def _local_retenue():
+    return getattr(_local, 'retenue', False)
 
 
 def courant():

@@ -198,9 +198,18 @@ def delais_ecrits(texte):
 
 
 # ------------------------------------------------------------------------------------------------ égalités écrites dans un projet
-_EGAL = re.compile(r'((?:%s)(?:\s*(?:€|euros?|%%))?(?:\s*[-+*/×÷x−–]\s*\(?\s*(?:%s)(?:\s*(?:€|euros?|%%))?\s*\)?)+)\s*=\s*(%s)' % (_NOMBRE, _NOMBRE, _NOMBRE), re.I)
+_EGAL = re.compile(r'((?:%s)(?:[^\S\n]*(?:€|euros?|%%))?(?:[^\S\n]*[-+*/×÷x−–][^\S\n]*\(?[^\S\n]*(?:%s)(?:[^\S\n]*(?:€|euros?|%%))?[^\S\n]*\)?)+)[^\S\n]*=[^\S\n]*(%s)' % (_NOMBRE, _NOMBRE, _NOMBRE), re.I)
 _JOUR_PLUS = re.compile(_DATE + r'\s*\+\s*(\d{1,3})\s*(jours? ouvrables?|jours? ouvr[ée]s?|jours?|semaines?|mois|ans?|ann[ée]es?)\s*=\s*' + _DATE, re.I)
 _POURCENT = re.compile(r'(%s)\s*%%\s*(?:de|du|×|x)\s*(%s)\s*(?:€|euros?)[^.;\n=]{0,25}?(?:=|soit|égal(?:e)? à)\s*(%s)\s*(?:€|euros?)' % (_NOMBRE, _NOMBRE, _NOMBRE), re.I)
+
+
+def _egalites(t):
+    """Les égalités lues en entier. « 8,25 années × 1/4 × 2 100 = 4 331,25 » n'est lue qu'à partir de « 1/4 », et « 8,25 × 1/4 × 2 100 = 8,25 × 525 = 4 331,25 » a un résultat
+    intermédiaire : ni l'une ni l'autre ne permet de dire que le résultat est faux, encore moins de le changer."""
+    for m in _EGAL.finditer(t):
+        avant, apres = t[max(0, m.start() - 40):m.start()], t[m.end():m.end() + 24]
+        if not re.search(r'(?:[+*/×÷−]|(?<![a-zà-ÿ])x)[^\S\n]*$|\d[^\S\n]*[a-zà-ÿ²³.%€]*[^\S\n]*[-–][^\S\n]*$', avant, re.I) and not re.match(r'\s*(?:€|euros?|%|[a-zà-ÿ]{1,9})?\s*[+*/×÷−]\s*[(\d]|\s*(?:€|euros?)?\s+[-x–]\s+[(\d]', apres, re.I):
+            yield m
 
 
 def _egale(m):
@@ -209,13 +218,26 @@ def _egale(m):
     return v * 100 if v is not None and re.match(r'\s*%', m.string[m.end():]) else v
 
 
+def _permis(operation, v):
+    """Écart admis : « 10 × 14 408,33 = 144 083,33 » est juste quand 14 408,33 est lui-même un arrondi. Produits et quotients seulement."""
+    if v is None or re.search(r'(?<=[\d) €%])\s*[-+−–]\s*(?=[\d(])', str(operation or '')):
+        return Fraction(1, 100)
+    ecart = Fraction(1, 100)
+    for m in re.finditer(_NOMBRE, str(operation)):
+        decimales = re.search(r'[,.](\d{2,4})$', m[0])
+        n = _nombre(m[0]) if decimales else 0
+        if n:
+            ecart += abs(v / n) * Fraction(1, 2 * 10 ** len(decimales[1]))
+    return ecart
+
+
 def egalites_fausses(texte):
     """[(ce qui est écrit, résultat juste)] pour les égalités écrites en toutes lettres dans un projet."""
     out = []
     t = re.sub(r'\*\*|__', '', str(texte or ''))
-    for m in _EGAL.finditer(t):
+    for m in _egalites(t):
         v = _egale(m)
-        if v is not None and abs(v - _nombre(m[2])) > Fraction(1, 100):
+        if v is not None and abs(v - _nombre(m[2])) > _permis(m[1], v):
             out.append((' '.join(m[0].split()), montant(v)))
     for m in _DETAIL.finditer(t):      # « 16 h (6 + 2 + 5 + 1) » : le total peut venir d'une pièce ; il est signalé, pas changé
         v = valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2]))
@@ -239,7 +261,7 @@ def egalites_fausses(texte):
 
 # ------------------------------------------------------------------------------------------------ opérations refaites dans le document
 _UNITE_DITE = r'(?:€|euros?|h|heures?|jours?|semaines?|mois|km|m²)'
-_EXPRESSION = r'\(?\s*(?:%s)(?:\s*(?:%s\b|€|%%))?(?:\s*[-+*/×÷x−–]\s*\(?\s*(?:%s)(?:\s*(?:%s\b|€|%%))?\s*\)?)+' % (_NOMBRE, _UNITE_DITE, _NOMBRE, _UNITE_DITE)
+_EXPRESSION = r'\(?[^\S\n]*(?:%s)(?:[^\S\n]*(?:%s\b|€|%%))?(?:[^\S\n]*[-+*/×÷x−–][^\S\n]*\(?[^\S\n]*(?:%s)(?:[^\S\n]*(?:%s\b|€|%%))?[^\S\n]*\)?)+' % (_NOMBRE, _UNITE_DITE, _NOMBRE, _UNITE_DITE)
 _DETAIL = re.compile(r'(?<![\d,.])(%s)\s*%s\s*\((?:calcul|soit|détail)?\s*:?\s*(%s)\s*\.?\)' % (_NOMBRE, _UNITE_DITE, _EXPRESSION), re.I)      # « 2 079 € (Calcul : 15 + 458 + …) »
 _DEDUIT = re.compile(r'\bavoir\b|\br[èe]glement|\bversement|\bacompte|\bpaiement|\bpay[ée]|\bd[ée]du|\bmoins\b|\bremise|\bpart\b|^\W*-', re.I)
 _CELLULE = re.compile(r'^\W*(%s)\s*(?:€|euros?)?(?:\s*\([^)]*\))?\W*$' % _NOMBRE, re.I)
@@ -271,7 +293,7 @@ def poses(texte):
     """Opérations justes écrites dans le texte, « 7 200 × 18 % = 1 296 » ou « 1 296 € (7 200 € × 18 %) » : leur résultat est contrôlé par le programme."""
     nu = re.sub(r'\*\*|__', '', str(texte or ''))
     lues = [(m.start(), m[2], valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2])), m[1]) for m in _DETAIL.finditer(nu)]
-    lues += [(m.start(), m[1], _egale(m), m[2]) for m in _EGAL.finditer(nu)]
+    lues += [(m.start(), m[1], _egale(m), m[2]) for m in _egalites(nu)]
     return ['%s = %s' % (operation, dit) for _, operation, v, dit in sorted(lues, key=lambda x: x[0]) if v is not None and abs(v - _nombre(dit)) <= Fraction(1, 100)]
 
 
@@ -281,9 +303,11 @@ def refaire(texte, reference=''):
     texte = str(texte or '')
     connus = {_nombre(n) for n in re.findall(_NOMBRE, reference)}
     nu = re.sub(r'\*\*|__', '', texte)
-    fautes = [(m[1], valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2]))) for m in _DETAIL.finditer(nu)] + [(m[2], _egale(m)) for m in _EGAL.finditer(nu)]
+    fautes = [(m[1], valeur(re.sub(r'(?i)(?<=\d)\s*%s(?![a-zà-ÿ])' % _UNITE_DITE, '', m[2]))) for m in _DETAIL.finditer(nu)] + [
+        (m[2], v) for m in _egalites(nu) for v in (_egale(m),) if v is not None and abs(v - _nombre(m[2])) > _permis(m[1], v)]
     fautes = [(dit, v) for dit, v in fautes if v is not None and v > 0] + [(dit, _nombre(juste)) for dit, juste in totaux_faux(texte)]
-    bons = {_nombre(dit) for dit, v in fautes if abs(v - _nombre(dit)) <= Fraction(1, 100)}
+    bons = {_nombre(m[2]) for m in _egalites(nu) for v in (_egale(m),) if v is not None and abs(v - _nombre(m[2])) <= _permis(m[1], v)}
+    bons |= {_nombre(dit) for dit, v in fautes if abs(v - _nombre(dit)) <= Fraction(1, 100)}
     faits = []
     for dit, v in fautes:
         n = _nombre(dit)

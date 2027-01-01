@@ -273,6 +273,17 @@ def _chemin_libre(desk, client, dossier_, rangement, titre, ext):
     raise Stop('nom_fichier_indisponible')
 
 
+def _deja_depose(client, op):
+    """Octets du fichier qu'un essai précédent de la même commande a réellement déposé (chemin et empreinte réservés), sinon ``None``."""
+    if not op or not op['chemin'] or not op['sha256']:
+        return None
+    try:
+        data = client.download({**client.stat(op['chemin']), 'path': op['chemin']})
+    except Stop:
+        return None
+    return data if _sha(data) == op['sha256'] else None
+
+
 def creer(desk, acteur, data, cle):
     """« Nouveau document ». ``data`` : dossier, mode (vierge, modele, import, ia), type, titre, puis selon le mode valeurs, modele, pieces,
     nom_fichier + contenu (base64) ou octets, consigne. Rend l'état réel : document vérifié, à vérifier, ou demande en file pour l'IA."""
@@ -300,10 +311,15 @@ def creer(desk, acteur, data, cle):
         if deja['etat'] == 'fait':
             return dict(json.loads(deja['resultat']), rejoue=True)
     raw, ext, provenance, texte = _contenu(desk, a, dossier_id, mode, type_, titre, data)
-    sha = _sha(raw)
     client = _client(desk)
+    depose = _deja_depose(client, deja)
+    if depose is not None:       # réponse perdue après l'écriture : le fichier déposé fait foi, un document régénéré n'a pas les mêmes octets
+        raw = depose
+    sha = _sha(raw)
     chemin = deja['chemin'] if deja and deja['chemin'] else _chemin_libre(desk, client, d, TYPES[type_]['rangement'], titre, ext)
     op, _ = _reserver_op(desk, a, cle, empreinte, mode, dossier_id, chemin, sha)
+    if op['sha256'] != sha:       # nouvel essai : l'empreinte attendue est celle du fichier que l'on va déposer
+        _maj_op(desk, a, cle, sha256=sha)
     return _deposer(desk, a, cle, op, client, d, type_, titre, raw, provenance, texte)
 
 

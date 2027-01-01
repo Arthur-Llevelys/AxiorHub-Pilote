@@ -1,6 +1,8 @@
-# La dictée sur votre poste (5.6.110)
+# La dictée sur votre poste avec Whisper
 
-Cette notice explique comment installer et utiliser la dictée d’AxiorHub Pilote sur un poste Windows 11 ou Ubuntu 24.04.
+**Depuis la 5.6.135, la dictée fonctionne sans rien installer**, avec le moteur TinyASR fourni avec AxiorHub : cliquez sur le micro et parlez.
+Cette notice concerne **Whisper**, l’autre moteur du poste. Il sert à dicter dans une langue que TinyASR ne reconnaît pas (TinyASR reconnaît
+le français et l’allemand), et à transcrire les réunions, les messages vocaux et les fichiers son. Poste Windows 11 ou Ubuntu 24.04.
 
 ## Ce que fait la dictée
 
@@ -9,9 +11,8 @@ correction d’un projet.
 
 La transcription se fait **sur votre poste**. Aucun service extérieur n’écoute ni ne reçoit votre voix.
 
-À côté du micro, une liste propose deux modes. Choisissez toujours **« Confidentiel — Vocal local »** : c’est la dictée sur votre
-poste. L’autre mode, « Rapide », passe par le navigateur, qui peut envoyer le son à son fournisseur : ne l’utilisez jamais pour une
-donnée d’un client.
+À côté du micro, une liste propose les moteurs : **TinyASR** et **Whisper** gardent votre voix au cabinet. Le troisième porte le nom du
+service de votre navigateur (Google, Microsoft ou Apple), à qui le son est envoyé : ne l’utilisez jamais pour une donnée d’un client.
 
 ## Ce qui reste sur le poste
 
@@ -62,7 +63,7 @@ Si la carte parle du **composant Microsoft Visual C++**, voir [Pannes courantes]
 ## Essayer
 
 1. Dans la carte **Dictée sur ce poste**, descendez jusqu’à la **zone d’essai**.
-2. Choisissez « Confidentiel — Vocal local », cliquez sur le micro et parlez quelques phrases.
+2. Choisissez « Whisper », cliquez sur le micro et parlez quelques phrases.
 3. Cliquez de nouveau sur le micro (« Arrêter la dictée »), puis lisez le texte obtenu.
 
 Le texte de la zone d’essai n’est ni enregistré ni envoyé ailleurs. Si le résultat est trop lent, prenez un modèle plus rapide. S’il

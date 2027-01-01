@@ -294,10 +294,8 @@ def _acces_revoque(banc, s, p, sortie, mesures):
     from agent import accord56118
     dossier = H._nav().MATTERS[0][0]
     mission = I._preparer(banc, dossier)
+    I._prendre(banc, mission)      # 5.6.135 : « Prendre en charge » n'est plus dans la carte ; l'accord est pris comme le fait le serveur
     s.aller('/missions#mission-' + mission)
-    p.wait_for_selector('#mission115-detail .n56118-accord', timeout=15000)
-    with p.expect_response(lambda r: '/m56118/accord/prendre' in r.url):
-        p.locator('#mission115-detail [data-accord56118="prendre"]').click()
     p.wait_for_selector('#mission115-detail [data-paire118][data-accord-id]', timeout=10000)
     carte = p.locator('#mission115-detail')
     verifier(carte.locator('[data-paire118]').count() == 1, 'paire Pause / Reprendre non unique sur la carte')
