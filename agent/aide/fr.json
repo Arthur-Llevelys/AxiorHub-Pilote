@@ -1406,7 +1406,7 @@
 "Ouvrez Mise en service.",
 "Cliquez sur « Lancer les contrôles (jusqu’à une minute) ».",
 "Testez le micro avec « Tester le micro ».",
-"Pour dicter sur ce poste : Paramètres › Voix › « Dictée sur ce poste », choisissez le modèle, cliquez sur « Installer la dictée sur ce poste », puis sur « Vérifier le moteur » ; parlez dans la zone d’essai pour contrôler le résultat.",
+"Pour dicter : cliquez sur le micro, TinyASR est fourni avec AxiorHub. Pour une autre langue que le français ou l’allemand, ou pour les réunions, installez Whisper : Paramètres › Voix › « Dictée sur ce poste (Whisper) », choisissez le modèle, cliquez sur « Installer la dictée sur ce poste », puis sur « Vérifier le moteur » ; parlez dans la zone d’essai pour contrôler le résultat.",
 "Lancez « Lancer la recette de production » pour un contrôle complet."
 ],
 "result": "Un rapport de contrôle avec les correctifs proposés.",
@@ -1418,7 +1418,7 @@
 ],
 [
 "La dictée sur ce poste ne démarre pas (Windows)",
-"Le composant Microsoft Visual C++ manque : installez-le avec le lien affiché dans la carte « Dictée sur ce poste », puis cliquez sur « Vérifier le moteur »."
+"Le composant Microsoft Visual C++ manque : installez-le avec le lien affiché dans la carte « Dictée sur ce poste (Whisper) », puis cliquez sur « Vérifier le moteur »."
 ]
 ],
 "example": "Rapport fictif : services actifs, micro autorisé.",

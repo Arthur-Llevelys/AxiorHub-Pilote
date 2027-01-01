@@ -214,7 +214,7 @@ def _parcours(banc, s, uids, attendre_liste):
     verifier(p.locator('#bx5625-panel details.fr107-pli').get_attribute('open') is not None, 'sans stockage : le pli ne s’ouvre plus')
     s.propre('stockage refusé')
     # 2) ``window.localStorage`` lève une exception à CHAQUE accès (navigation privée stricte, stockage bloqué) : aucune erreur JavaScript sur la
-    # page Courriels (dictée v310.js comprise : mode « Confidentiel — Vocal local » par défaut), alerte repliée, pli utilisable
+    # page Courriels (dictée v310.js comprise : TinyASR par défaut), alerte repliée, pli utilisable
     p.add_init_script("Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { throw new Error('stockage bloqué (essai)'); } });")
     s.aller('/courriels')
     _ouvrir(p, uids['attention'], attendre_liste, ('Attention',))
@@ -223,7 +223,7 @@ def _parcours(banc, s, uids, attendre_liste):
     p.locator('#bx5625-panel details.fr107-pli summary').click()
     verifier(p.locator('#bx5625-panel details.fr107-pli').get_attribute('open') is not None, 'stockage bloqué : le pli ne s’ouvre plus')
     modes = p.evaluate("() => [...document.querySelectorAll('select.dictation-mode')].map(x => x.value)")
-    verifier(all(m == 'local' for m in modes), 'stockage bloqué : mode de dictée %s au lieu de « Confidentiel — Vocal local »' % modes)
+    verifier(all(m == 'tiny' for m in modes), 'stockage bloqué : moteur de dictée %s au lieu de TinyASR' % modes)
     if modes:
         p.evaluate("() => { const x = document.querySelector('select.dictation-mode'); x.value = 'browser'; x.dispatchEvent(new Event('change')); }")
     MESURES['stockage_bloque_champs_dictee'] = len(modes)

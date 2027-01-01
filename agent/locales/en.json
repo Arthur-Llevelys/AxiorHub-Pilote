@@ -1602,7 +1602,7 @@
  "js.5694.avatar_prenom_invalide": "First name refused: 1 to 30 characters, letters, space, hyphen or apostrophe.",
  "js.56108q.dicter": "Dictate the answer",
  "js.56108q.indisponible": "Microphone unavailable on this computer or in this browser.",
- "js.56108q.desactivee": "Dictation is turned off in Settings (local voice): ask the administrator to turn it on.",
+ "js.56108q.desactivee": "Dictation is off: see Settings, then Voice.",
  "js.56108q.refuse": "Microphone refused: allow the microphone for this site in the browser, then reload the page.",
  "js.56108q.insere": "Text inserted at the cursor: check it before saving.",
  "js.56108q.a_corriger": "Recognised: “{texte}” — not a valid value for this field: correct it by hand.",

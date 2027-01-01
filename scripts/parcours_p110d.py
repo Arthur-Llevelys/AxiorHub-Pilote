@@ -105,6 +105,7 @@ def p110d_dictee(banc, s):
         p.locator('#dictee56110').screenshot(path=str(Path(banc.sortie) / 'P110d-carte.png'))
         s.propre('Paramètres › Voix : carte')
 
+        p.evaluate("window.ax135Dictee.choisir('local')")   # 5.6.135 : Whisper choisi (TinyASR par défaut)
         csrf = p.evaluate("document.querySelector('meta[name=axiorhub-csrf]').content")
         prefix = p.evaluate("document.querySelector('meta[name=axiorhub-prefix]').content")
         out = p.evaluate(ENREGISTRER, [prefix, csrf])

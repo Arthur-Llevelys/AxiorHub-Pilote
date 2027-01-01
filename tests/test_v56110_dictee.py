@@ -392,7 +392,7 @@ class Activation(_Env):
     def test_D01_enhance_balise_et_script_avant_les_autres(self):
         from agent import shell501, ui_helpers
         page = '<!doctype html><html><head><title>Essai</title></head><body><main></main></body></html>'
-        with patch.object(shell501, 'context', lambda: self.cfg):
+        with patch.object(shell501, 'context', lambda: self.cfg), patch('agent.tinyasr135.present', return_value=False):   # 5.6.135 : sans TinyASR, comme avant
             inactif = ui_helpers.enhance(page, '/p', 'jeton', False)
             self.regler()
             self.installer()

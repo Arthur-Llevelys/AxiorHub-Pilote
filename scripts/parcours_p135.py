@@ -153,4 +153,57 @@ def p135m_maintien(banc, s):
     s.propre('Règle grave : maintien motivé')
 
 
-PARCOURS = (('P135m', 'Règle grave : suspension, maintien motivé, alerte conservée', p135m_maintien), ('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)
+def p135d_dictee(banc, s):
+    """Dictée : TinyASR par défaut, moteur réellement chargé dans la page, rien envoyé au serveur ; Whisper et le service du navigateur au choix."""
+    import base64
+    import os
+    from parcours_delai import facteur
+    p, sortie = s.page, Path(banc.sortie)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+    s.aller('/parametres?rubrique=voix')
+    p.evaluate("() => { let x = document.querySelector('#dictee56135'); while (x) { if (x.tagName === 'DETAILS') x.open = true; x = x.parentElement; } }")
+    carte = p.locator('#dictee56135')
+    carte.scroll_into_view_if_needed()
+    noms = carte.locator('fieldset label strong').all_inner_texts()
+    verifier(noms[:2] == ['TinyASR', 'Whisper'] and len(noms) == 3, 'P135d : moteurs proposés : %s' % noms)
+    verifier(carte.locator('input[value=tiny]').is_checked() and carte.locator('input[value=local]').is_disabled(), 'P135d : TinyASR non choisi par défaut, ou Whisper absent proposé')
+    menu = carte.locator('select.dictation-mode')
+    verifier(menu.input_value() == 'tiny' and menu.locator('option').all_inner_texts() == noms, 'P135d : menu du micro différent de la carte')
+    s.capture(sortie / 'P135d-carte.png')
+    envois = []
+    p.on('request', lambda r: envois.append(r.url) if r.url.endswith('/dictation') else None)
+    voix = os.environ.get('AXIORHUB_ESSAI_VOIX')      # dictée fictive, hors dépôt ; sans elle : un son sans parole
+    son = base64.b64encode(Path(voix).read_bytes()).decode() if voix else ''
+    out = p.evaluate("""async (son) => {
+      const prefix = document.querySelector('meta[name=axiorhub-prefix]').content;
+      let corps;
+      if (son) corps = new Blob([Uint8Array.from(atob(son), c => c.charCodeAt(0))], {type: 'audio/wav'});
+      else {
+        const n = 32000, v = new DataView(new ArrayBuffer(44 + n * 2)), t = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+        t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true);
+        for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, 3000 * Math.sin(i / 6), true);
+        corps = new Blob([v.buffer], {type: 'audio/wav'});
+      }
+      const t0 = performance.now(), r = await fetch(prefix + '/dictation', {method: 'POST', body: corps}), d = await r.json(), ms = performance.now() - t0;
+      return {statut: r.status, d, ms};
+    }""", son)
+    verifier(out['statut'] == 200 and isinstance(out['d'].get('text'), str) and bool(out['d']['text'].strip()) == bool(voix), 'P135d : transcription dans la page : %s' % out)
+    verifier(not envois, 'P135d : la voix est partie vers le serveur : %s' % envois)
+    if voix:
+        print('P135d', round(out['ms']), 'ms :', out['d']['text'])
+    p.set_viewport_size({'width': 380, 'height': 820})
+    p.wait_for_timeout(300 * facteur())
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P135d : défilement horizontal (380 px)')
+    s.capture(sortie / 'P135d-380.png')
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    carte.locator('input[value=browser]').check()
+    verifier(menu.input_value() == 'browser', 'P135d : le choix de la carte ne change pas le micro')
+    s.aller('/parametres?rubrique=voix')
+    verifier(p.evaluate("window.ax135Dictee.mode()") == 'browser', 'P135d : choix perdu au rechargement')
+    p.evaluate("window.ax135Dictee.choisir('tiny')")
+    s.propre('Dictée par TinyASR')
+
+
+PARCOURS = (('P135d', 'Dictée : TinyASR par défaut, dans la page, rien envoyé ; autres moteurs au choix', p135d_dictee), ('P135m', 'Règle grave : suspension, maintien motivé, alerte conservée', p135m_maintien), ('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)

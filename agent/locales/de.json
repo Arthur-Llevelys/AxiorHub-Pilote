@@ -1602,7 +1602,7 @@
  "js.5694.avatar_prenom_invalide": "Vorname abgelehnt: 1 bis 30 Zeichen, Buchstaben, Leerzeichen, Bindestrich oder Apostroph.",
  "js.56108q.dicter": "Antwort diktieren",
  "js.56108q.indisponible": "Mikrofon auf diesem Rechner oder in diesem Browser nicht verfügbar.",
- "js.56108q.desactivee": "Diktat in den Einstellungen deaktiviert (lokale Sprache): bitten Sie den Administrator, es zu aktivieren.",
+ "js.56108q.desactivee": "Diktat deaktiviert: siehe Einstellungen, dann Sprache.",
  "js.56108q.refuse": "Mikrofon verweigert: erlauben Sie das Mikrofon für diese Seite im Browser und laden Sie die Seite neu.",
  "js.56108q.insere": "Text an der Cursorposition eingefügt: vor dem Speichern prüfen.",
  "js.56108q.a_corriger": "Erkannt: „{texte}“ — kein gültiger Wert für dieses Feld: bitte von Hand korrigieren.",

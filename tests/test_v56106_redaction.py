@@ -290,7 +290,7 @@ class Redaction(Base):
                         "'formatBlock', 'h2'", "'formatBlock', 'h3'", "aligner(editor, 'center')", 'insertHorizontalRule', "'background-color'",
                         "appliquerStyle(editor, 'color'", "'undo'", "'redo'", 'collerHTML', 'Image distante non insérée',
                         'm5636/contacts?q=', 'j.texte.length < 2', 'ArrowDown', 'Escape', "'drop'", 'MAX_PIECES = 10', '15 * 1024 * 1024',
-                        'PERIODE = 30000', 'Enregistré à ', 'm56106/redaction/modeles', 'Confidentiel — vocal local', 'window.confirm(\'Mode Rapide'):
+                        'PERIODE = 30000', 'Enregistré à ', 'm56106/redaction/modeles', 'window.ax135Dictee.moteurs', 'window.confirm(\'Votre voix sera envoyée'):
             self.assertIn(crochet, js)
         self.assertNotIn('innerHTML = m.html', js)
         self.assertNotIn("'styleWithCSS', false, true", js)                # politique de sécurité : aucun attribut style écrit par les commandes

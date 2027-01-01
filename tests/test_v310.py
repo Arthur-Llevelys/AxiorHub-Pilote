@@ -71,8 +71,7 @@ class Version310Tests(unittest.TestCase):
     def test_theme_and_two_dictation_modes(self):
         css=Path('agent/static/v300.css').read_text();js=Path('agent/static/v310.js').read_text()
         self.assertIn('aside nav details{',css);self.assertIn('color:#fff!important',css)
-        self.assertIn('Rapide — texte non confidentiel',js)
-        self.assertIn('Confidentiel — Vocal local',js)
+        self.assertIn('window.ax135Dictee',js)   # 5.6.135 : moteurs nommés (TinyASR, Whisper, service du navigateur) par v56135-dictee.js
         self.assertIn('localStorage',js);self.assertIn('window.confirm',js)
         self.assertNotIn('.start();\n',js.split("button.addEventListener",1)[0])
 

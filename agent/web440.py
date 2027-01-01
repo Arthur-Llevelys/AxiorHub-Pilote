@@ -188,6 +188,7 @@ STATIC.update({'/static/v56121-modeles-cadre.js': 'text/javascript', '/static/v5
 STATIC.update({'/static/v56121-cadrage.js': 'text/javascript', '/static/v56121-cadrage.css': 'text/css'})   # 5.6.121 (lot CJ) : « Cadrage de l’IA (avancé) »
 STATIC.update({'/static/v56134-intelligence.js': 'text/javascript'})   # 5.6.134 (J134-14) : Intelligence juridique et performances
 STATIC['/static/v56135-maintien.js'] = 'text/javascript'   # 5.6.135 : décision sur une règle grave
+STATIC.update({'/static/v56135-dictee.js': 'text/javascript', '/static/v56135-tinyasr-travailleur.js': 'text/javascript'})   # 5.6.135 : dictée par TinyASR
 STATIC['/static/v56135-duree.js'] = 'text/javascript'   # 5.6.135 : temps restant estimé d'un travail de l'IA
 STATIC['/static/v56134-ecriture.js'] = 'text/javascript'   # 5.6.134 (J134-25) : réponse affichée pendant qu'elle s'écrit
 STATIC.update({'/static/v56134-alre.css': 'text/css', '/static/v56134-alre.js': 'text/javascript'})   # 5.6.134 (lot ALRE) : « Recherche dans les pièces »
@@ -637,6 +638,9 @@ def route(env, cfg, auth, prefix, path, args, method):
         from .shell501 import set_context
         set_context(cfg)
         return signaturepdf56108.page_route(env, cfg, auth, prefix, path, args, shell)
+    if method == 'GET' and path.startswith('/dictee/tinyasr/'):   # 5.6.135 : fichiers du moteur TinyASR, à leur empreinte (aucune donnée du cabinet)
+        from . import tinyasr135
+        return tinyasr135.page_route(path)
     if method == 'GET' and (path == '/editeur/craft' or path.startswith('/editeur/craft/')):   # 5.6.109 (lot V, F16) ; 5.6.110 (lot E) : éditeurs Craft embarqués (page, cadre, fichiers servis à leur empreinte ; proposés par défaut)
         from . import craft56109
         from .shell501 import set_context
@@ -1621,6 +1625,9 @@ def api(env, desk, auth, prefix, name, args, method):
     if name.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise — inspecter, valider (POST, CSRF, trois rôles ; brouillon et dossier relus par le serveur)
         from . import controle_envoi56122
         return controle_envoi56122.api(env, desk, auth, prefix, name, args, method)
+    if name.startswith('m56135/dictee/'):   # 5.6.135 : mots du dossier pour la dictée (GET ; dossier relu pour le compte)
+        from . import tinyasr135
+        return tinyasr135.api(env, desk, auth, prefix, name, args, method)
     if name.startswith('m56135/maintien/'):   # 5.6.135 : suivre la règle ou maintenir malgré l'alerte (POST, CSRF ; avocat et administrateur ; dossier relu)
         from . import maintien135
         return maintien135.api(env, desk, auth, prefix, name, args, method)

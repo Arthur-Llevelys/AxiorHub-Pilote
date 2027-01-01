@@ -495,6 +495,11 @@ def _voix(desk, auth, prefix, env, cap):
         body += _section(_precontrole111(desk, prefix, actor(env)[1]))
     except Exception:   # noqa: BLE001 — la rubrique reste utilisable sans le précontrôle
         pass
+    try:   # 5.6.135 : moteur de dictée de ce poste (TinyASR par défaut, Whisper, service du navigateur)
+        from .tinyasr135 import section_html as _moteurs135
+        body += _section(_moteurs135(desk))
+    except Exception:   # noqa: BLE001 — la rubrique reste utilisable sans ce choix
+        pass
     try:   # 5.6.110 (lot D) : « Dictée sur ce poste », au-dessus des moteurs de voix (moteur whisper.cpp, modèle, essai)
         from .dictee56110 import section_html as _dictee110
         cap.head += '<script defer src="' + e(prefix, quote=True) + '/static/v56110-dictee-carte.js"></script>'

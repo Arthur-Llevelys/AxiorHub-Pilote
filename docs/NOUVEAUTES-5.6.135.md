@@ -122,6 +122,16 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
   alors que tout était écrit. Il est maintenant rendu en entier, avec toutes ses réserves.
 - La durée annoncée pour Muse sur une carte de 16 Go passe de 30 minutes à une heure, durée constatée sur une lettre complète.
 
+## La dictée fonctionne sans rien installer
+
+- **TinyASR est le moteur de dictée par défaut.** Il est fourni avec AxiorHub et transcrit votre voix dans la page : aucun son n'est
+  envoyé, ni au serveur du cabinet, ni sur Internet. Il reconnaît le français et l'allemand.
+- **Il connaît votre dossier** : noms des parties, tribunal et articles déjà retenus. Ces mots ne quittent pas le cabinet.
+- **Chaque moteur porte son vrai nom** : TinyASR, Whisper, puis le service en ligne de votre navigateur (Google dans Chrome, Microsoft dans
+  Edge, Apple dans Safari). Ce dernier reçoit votre voix : un avertissement le rappelle, et il n'est jamais choisi d'office.
+- **Whisper reste disponible** si vous l'avez installé. Les réunions, les messages vocaux et les fichiers son passent toujours par lui.
+- **Relisez ce que vous dictez.** Sur douze dictées fictives, lues par une voix de synthèse, environ un mot sur vingt était faux.
+
 ## Le temps restant s'affiche
 
 - Pendant qu'une IA travaille, la discussion du dossier et l'assistant montrent **le temps restant estimé**, le temps écoulé et, pour un travail complet, l'étape en cours.

@@ -119,7 +119,7 @@ STATUTS = {'introuvable': '404 Not Found', 'role_insuffisant': '403 Forbidden', 
            'dictee_poste_delai_depasse': '504 Gateway Timeout'}
 # Libellés de l'écran (traduits en anglais, allemand et espagnol dans agent/locales/ecrans_*.json)
 TEXTES = {
-    'titre': 'Dictée sur ce poste',
+    'titre': 'Dictée sur ce poste (Whisper)',
     'intro': 'Votre voix est transcrite sur ce poste, sans service extérieur. L’enregistrement n’est jamais conservé.',
     'moteur_present': 'Moteur de dictée : fourni avec cette installation.',
     'moteur_absent': 'Moteur de dictée : absent.',
@@ -143,7 +143,7 @@ TEXTES = {
     'retirer': 'Retirer le modèle',
     'desactiver': 'Désactiver',
     'enregistrer_langue': 'Enregistrer la langue',
-    'essai': 'Zone d’essai : choisissez « Confidentiel », cliquez sur le micro, parlez, puis lisez le résultat. Ce texte n’est ni enregistré ni envoyé ailleurs.',
+    'essai': 'Zone d’essai : choisissez « Whisper », cliquez sur le micro, parlez, puis lisez le résultat. Ce texte n’est ni enregistré ni envoyé ailleurs.',
     'msvc': 'Le composant Microsoft Visual C++ manque sur ce poste : la dictée ne peut pas démarrer.',
     'msvc_lien': 'Télécharger le composant sur le site de Microsoft',
     'admin_seul': 'Seul l’administrateur installe ou retire la dictée.',

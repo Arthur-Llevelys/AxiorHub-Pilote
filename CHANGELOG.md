@@ -8,6 +8,8 @@ reprises ici ; seules les grandes étapes le sont.
 - Codes, lois et décrets de la DILA sur le poste (agent/legi56126, droit135, ecran_codes135) : installation sur clic, mise à jour chaque semaine, recherche par les mots, par le sens et par un index d'articles.
 - Verrou de droit (agent/fiabilite135) : sans texte lu, ni règle ni date limite ; référence non lue ou contraire retirée ; délai rattaché à un autre événement signalé.
 - Écrits à un tiers : confidences retirées d'office et montrées à l'avocat ; instructions du client et rôles des parties contrôlés (agent/mandat135) ; document Word seulement pour le texte contrôlé.
+- Dictée par TinyASR, par défaut et dans la page (agent/tinyasr135, static/v56135-dictee, static/tinyasr-10) : aucun son envoyé, noms et articles du dossier connus du moteur ; Whisper et le service du
+  navigateur restent au choix, sous leur nom. Réunions, messages vocaux et fichiers son inchangés (Whisper).
 - Comptes et échéances refaits par le programme (agent/comptes135, delais135). Gemma pour le simple, Muse pour le droit et les actes (agent/ia_travaux134).
 
 ## 5.6.134 — Droit lu à la source, conduite d'un dossier de A à Z, sept cartes

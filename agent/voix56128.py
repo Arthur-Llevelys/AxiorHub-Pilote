@@ -61,7 +61,7 @@ def plan(desk, owner='cabinet', poste=None):
     raisons = []
     dictee = None
     if D.executable() is None:
-        raisons.append('Dictée sur ce poste indisponible ici (%s) : la dictée passe par le navigateur ou le service configuré.'
+        raisons.append('Whisper indisponible ici (%s) : la dictée utilise TinyASR, fourni avec AxiorHub.'
                        % {'serveur': 'installation serveur', 'hors_paquet': 'hors de l’application installée'}.get(D.raison_absence(desk.c), 'moteur absent'))
     else:
         ident = 'equilibre' if poste['ram'] >= RAM_EQUILIBRE and poste['coeurs'] >= COEURS_EQUILIBRE else 'rapide'

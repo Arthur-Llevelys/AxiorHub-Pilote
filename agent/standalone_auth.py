@@ -501,6 +501,9 @@ def allowed(role, method, path, action=''):
     if api.startswith('m56122/controle/'):   # 5.6.122 (HV7) : vérifier avant remise (trois rôles, POST)
         from .controle_envoi56122 import allowed as allowed56122ce
         return allowed56122ce(role, method, api)
+    if api.startswith('m56135/dictee/'):   # 5.6.135 : mots du dossier pour la dictée (lecture ; dossier relu par le service)
+        from .tinyasr135 import allowed as allowed135d
+        return allowed135d(role, method, api)
     if api.startswith('m56135/maintien/'):   # 5.6.135 : décision sur une règle grave (avocat et administrateur)
         from .maintien135 import allowed as allowed135m
         return allowed135m(role, method, api)

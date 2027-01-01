@@ -200,6 +200,13 @@ Empreinte et taille de chaque fichier déclarées dans `agent/craft56109.py` (`R
 - Modèles de reconnaissance de texte de PdfCraft, inchangés (`agent/static/pdfcraft-0.21.1/models/`), tels que décrits par `models/ATTRIBUTION.txt` : `text-detection.onnx` (« Ocrs text detection model ») et `text-recognition.onnx` (« Ocrs text recognition model »), « by Robert Knight (ocrs-models; trained on HierText, CC-BY-SA-4.0) », source https://github.com/robertknight/ocrs ; licence **CC-BY-SA-4.0** (Creative Commons Attribution-ShareAlike 4.0 International), texte complet dans `models/text-detection.onnx.LICENCE.txt` et `models/text-recognition.onnx.LICENCE.txt`. Distribués sans modification, avec leur attribution et leur licence.
 - Le nom, la marque et les logos ArtCraft ne sont pas couverts par la licence du code : ils restent tels quels, dans les éditeurs non modifiés, et ne désignent jamais AxiorHub.
 
+## Dictée TinyASR (5.6.135)
+
+**TinyASR** (bibliothèque version 10, https://github.com/dkaraush/tinyasr, commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`), fichiers inchangés dans `agent/static/tinyasr-10/` ; provenance détaillée dans `PROVENANCE.md` du même dossier, taille et empreinte de chaque fichier servi dans `agent/tinyasr135.py`.
+
+- Moteur WebAssembly et modèle de parole français-allemand : **Apache-2.0** (`agent/static/tinyasr-10/LICENSE`). Entraînement, selon ses auteurs : principalement YODAS v3 (ESPnet), **CC BY 3.0**.
+- Silero VAD (détection de la parole, https://github.com/snakers4/silero-vad) : **MIT**, copyright (c) 2020-present Silero Team.
+
 ## Traduction en direct, essai PolyTalk (5.6.113, composant tiers non embarqué)
 
 PolyTalk CE (PolyTalkIO/polytalk, https://github.com/PolyTalkIO/polytalk, **AGPL-3.0-or-later**, BizzAppDev Systems) n'est pas
