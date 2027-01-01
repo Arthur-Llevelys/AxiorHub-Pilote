@@ -1,0 +1,124 @@
+{
+ "version": "5.6.135",
+ "base": "5.6.134",
+ "date_utc": "2027-01-01T00:00:00+00:00",
+ "demande": "5.6.135 : fiabilité des écrits juridiques. Codes officiels et jurisprudence sur le poste, aucune règle sans texte lu, confidences retirées des écrits, dix travaux fréquents et quarante-quatre modèles de l'avocat, réflexes juridiques validés par l'avocat, dictée TinyASR, deux routines livrées. Publication décidée par l'avocat le 1er janvier 2027, limites et types d'erreurs affichés.",
+ "regression": {
+  "command": "python -m unittest, suite complète par GitHub Actions (Ubuntu, deux tranches, dépôt puis archive extraite) ; suite complète sous Windows en parallèle",
+  "platform": "Windows 11 et Linux (Python 3.12) ; GitHub Actions (Ubuntu, Windows, macOS), PostgreSQL 17 d'essai",
+  "total": 17123,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 237,
+  "remarque": "Essai 32 (1er janvier 2027) : les 17 contrôles verts. Les échecs des essais précédents sont corrigés. L'essai final porte sur l'archive livrée."
+ },
+ "lots": [
+  {
+   "id": "CODES",
+   "titre": "Codes, lois et décrets officiels (DILA) sur le poste ; aucune règle ni date limite sans texte lu",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P135c ; copie réelle de la base LEGI",
+   "manque": "droit européen et conventions collectives absents de cette copie"
+  },
+  {
+   "id": "QUESTIONS",
+   "titre": "Questions de droit posées avant d'écrire, puis seconde lecture autour des articles choisis",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; vingt dossiers déjà connus (réglage, pas un jugement) : 86 puis 104 articles utiles lus sur 148 ; environ deux minutes de plus par dossier",
+   "manque": "cinq dossiers sur vingt seulement ont tous leurs articles ; effet sur les erreurs non mesuré"
+  },
+  {
+   "id": "JURIS",
+   "titre": "Arrêts publiés de la Cour de cassation et décisions constitutionnelles cherchés sur le poste ; l'IA choisit parmi des arrêts réels",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; import réel de 152 844 décisions ; huit dossiers connus : arrêts utiles dans sept",
+   "manque": "pas d'arrêts inédits ni de cours d'appel ; aucune indication d'abandon d'une jurisprudence ; effet sur les erreurs non mesuré"
+  },
+  {
+   "id": "TRAVAUX",
+   "titre": "Dix travaux fréquents, trames et quarante-quatre modèles de l'avocat",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P135t ; dossiers fictifs",
+   "manque": "votre pratique reste à compléter"
+  },
+  {
+   "id": "ALJE",
+   "titre": "Réflexes juridiques avant rédaction, contrôle d'application, suspension du document Word",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; 76 fiches validées par l'avocat et actives sur 207",
+   "manque": "131 fiches livrées en attente, sans effet"
+  },
+  {
+   "id": "MENTIONS",
+   "titre": "Liste de contrôle pour vingt et un types d'acte",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours ; liste relue par l'avocat",
+   "manque": "ce n'est pas un contrôle complet de validité"
+  },
+  {
+   "id": "CLOISON",
+   "titre": "Confidences : deux espaces, second contrôle, rien de confidentiel vers une IA externe",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours ; dossiers fictifs",
+   "manque": "une fuite sur vingt dossiers dans la mesure du 31 décembre (courriel de la cliente au bordereau), corrigée ensuite ; une formulation inhabituelle peut échapper au tri"
+  },
+  {
+   "id": "CONTRADICTOIRE",
+   "titre": "Relecture contradictoire avant remise, article cherché par le programme",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; dossiers déjà jugés",
+   "manque": "ne trouve pas toutes les erreurs graves"
+  },
+  {
+   "id": "DICTEE",
+   "titre": "Dictée TinyASR par défaut, dans la page ; Whisper et le service du navigateur au choix",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P110d ; douze dictées fictives lues par une voix de synthèse : environ un mot sur vingt faux",
+   "manque": "voix réelle d'un avocat non essayée"
+  },
+  {
+   "id": "ROUTINES",
+   "titre": "Audiences de la semaine prochaine ; nouveaux documents du cabinet",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires ; parcours P135r",
+   "manque": "essayées avec une IA simulée seulement"
+  },
+  {
+   "id": "EXTERNE",
+   "titre": "Travail complet avec une IA externe sous plafond de dépense",
+   "etat": "raccorde_et_teste",
+   "verifie_avec": "tests unitaires avec un faux service",
+   "manque": "aucune dépense réelle : non essayé avec un service payant"
+  }
+ ],
+ "mesures": {
+  "methode": "Les trois dernières séries de vingt dossiers fictifs, écrites par des rédacteurs indépendants, scellées, jouées une fois, notées à l'aveugle par des IA. Aucun dossier réel.",
+  "sans_erreur_grave": {
+   "2026-12-30": "14 sur 20",
+   "2026-12-31": "10 sur 20 (8 sans les réflexes validés)",
+   "2027-01-01": "9 sur 20, dont 9 réponses fautives sur 11 sans avertissement"
+  },
+  "objectif": "90 sur 100 : non atteint",
+  "a_venir": "Vingt dossiers neufs joués après la publication sur la version publiée."
+ },
+ "linux": "Suite complète : 17 123 tests, aucun échec, 237 sautés, avec un vrai serveur PostgreSQL ; suite rejouée depuis l'archive extraite et à six dates ou heures décalées.",
+ "navigateur": "Essai 32 (GitHub, Chromium) : 322 parcours réussis sur 322.",
+ "paquets": "Paquets Windows et macOS (Apple Silicon et Intel) construits et démarrés par GitHub Actions ; paquets .deb (serveur et poste), installateur et archive Windows, complément Word et panneau ONLYOFFICE construits localement, empreintes vérifiées ; ExApp 0.1.94 (moteur 5.6.135).",
+ "changements_de_comportement": [
+  "Sans texte de loi lu, l'IA n'énonce plus de règle ni de date limite. Installez les codes officiels (Paramètres › Recherche juridique).",
+  "Un document Word peut attendre votre décision : règle grave heurtée, consigne écrite du client contredite, mention obligatoire absente, fait à qualifier.",
+  "La dictée passe par TinyASR ; Whisper se choisit dans les paramètres. Réunions inchangées.",
+  "Aucun travail complet ne part vers une IA payante sans dépense maximale fixée.",
+  "Le bouton « Prendre en charge » disparaît des réponses de l'assistant."
+ ],
+ "limites": [
+  "L'objectif de 90 réponses sur 100 sans erreur grave n'est pas atteint : tout écrit se relit avant de partir, et l'absence d'alerte ne vaut pas contrôle complet.",
+  "Erreurs rencontrées : article décisif jamais lu, article mal appliqué, date limite ou tribunal faux, somme mal calculée, instruction du client oubliée, confidence passée dans un écrit.",
+  "Les mesures précèdent la seconde lecture des textes, la jurisprudence sur le poste et la relecture contradictoire.",
+  "Les juges des mesures sont des IA, pas des avocats.",
+  "Décret d'application de l'article L. 216-34 du Code des impositions sur les biens et services non identifié : aucune conclusion automatique sur la facturation périodique.",
+  "Aucune comparaison avec un produit du marché n'est annoncée.",
+  "Traductions et droits étrangers non relus par un lecteur du pays.",
+  "Les limites de la 5.6.134 restent valables (VALIDATION-5.6.134.json, rangé dans docs/historique/validations)."
+ ]
+}

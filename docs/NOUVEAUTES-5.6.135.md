@@ -1,6 +1,6 @@
 # Nouveautés de la 5.6.135
 
-Une version consacrée à la fiabilité : pas de règle de droit sans texte lu, pas de confidence dans un écrit qui part. Rien n'est jamais envoyé, déposé, signé
+Une version consacrée à la fiabilité : le droit est lu avant d'être écrit, et les confidences sont cherchées et retirées des écrits qui partent. Elle réduit le risque d'erreur, elle ne le supprime pas : lisez d'abord les **Limites connues**, en fin de page. Rien n'est jamais envoyé, déposé, signé
 ni payé sans vous, sauf le message d'absence et les publications que vous avez validées.
 
 ## Vos travaux fréquents
@@ -220,6 +220,9 @@ Si la connexion s'interrompait juste après le dépôt d'un nouveau document, un
 - Les codes installés ne contiennent ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.
 - La jurisprudence installée ne contient pas les arrêts inédits, ni ceux des cours d'appel, des tribunaux ou du Conseil d'État. Qu'un arrêt n'y soit pas ne prouve pas qu'il n'existe pas. Le programme ne sait pas dire si un arrêt a été abandonné depuis : vérifiez qu'il fait toujours autorité.
 - Une loi parue depuis moins d'une semaine peut manquer.
-- **L'IA se trompe encore souvent.** Sur vingt dossiers fictifs neufs, notés à l'aveugle le 1er janvier 2027, neuf réponses sur vingt étaient sans erreur grave. Neuf des onze réponses fautives n'en prévenaient pas.
-  Les causes : un article décisif jamais lu, un article mal appliqué, une instruction du client oubliée.
+- **L'IA se trompe encore souvent.** Les trois dernières séries de vingt dossiers fictifs neufs, écrits par d'autres que les auteurs des réglages et notés à l'aveugle par des IA, pas par un avocat : 14, 10, puis 9 réponses sur 20
+  sans erreur grave (30 et 31 décembre 2026, 1er janvier 2027). Le 1er janvier, neuf des onze réponses fautives n'en prévenaient pas. Ces dossiers ne sont pas de même difficulté : n'y lisez ni progrès ni recul.
+  La version publiée contient en plus la seconde lecture des textes, la jurisprudence sur le poste et la relecture contradictoire. Leur effet sur les erreurs n'était pas mesuré à la publication : une nouvelle série de vingt dossiers est en cours.
+- **Les erreurs rencontrées** : un article décisif jamais lu ; un article lu mais mal appliqué ; une date limite ou un tribunal faux ; une somme mal calculée ; une instruction du client oubliée ; une confidence passée dans un écrit.
+- **Un travail complet est long** : souvent 10 à 30 minutes par écrit avec Muse, selon votre carte graphique.
 - **L'absence d'alerte ne veut pas dire que l'écrit est juste.** Elle dit seulement que les contrôles du programme n'ont rien trouvé. Un écrit se relit toujours avant de partir.
