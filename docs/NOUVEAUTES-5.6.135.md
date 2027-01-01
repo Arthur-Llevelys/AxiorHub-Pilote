@@ -82,6 +82,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Le message de la personne avec qui l'accord est trouvé n'est plus pris pour une confidence** : « On s'est mis d'accord avec X, rédige le protocole ». La somme et les conditions que X a écrites arrivent dans le protocole ; les notes du cabinet restent réservées.
 - **L'article « Confidentialité » d'un protocole reste en place** : il disparaissait quand une note du cabinet portait la mention « Confidentiel ».
 - **Rendez-vous proposés par courriel** : une date déjà passée n'est plus jamais offerte au client ; elle reste quand la lettre ne fait que la rappeler.
+- **« Le 30 décembre », lu en janvier, est compris comme la date qui vient de passer**, et non comme la fin de l'année qui commence : dans les courriels, les créneaux proposés, la dictée et la recherche des courriels reçus.
 - **Coût saisi dans la première heure du mois** : il est rangé dans le bon mois. Entre minuit et une heure, il partait dans le mois précédent.
 - **Une référence que personne n'a pu lire est retirée**, comme une phrase que le texte cité contredit. Le motif vous est donné.
 - **Le bon article, mais le mauvais point de départ** : si la phrase fait courir un délai d'un autre événement que le texte, elle est à relire.

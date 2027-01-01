@@ -64,7 +64,7 @@
   // dictionnaire le demande (« _dates » : « point » en allemand) ; même règle que ecrans5632.date_locale
   function dateLocale(n) {
     var mode = table._dates;
-    var m = (mode === 'point' || mode === 'point_fi') ? /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?: (\d{1,2}):(\d{2}))?$/.exec(n) : null;
+    var m = (mode === 'point' || mode === 'point_fi') ? /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?: (\d{1,2}):(\d{2}))?$/.exec(n) : null;
     if (!m) return null;
     var out = m[1] + '.' + m[2] + '.' + (m[3] || '');
     if (m[4] !== undefined) out += mode === 'point_fi' ? ' klo ' + parseInt(m[4], 10) + '.' + m[5] : ' ' + m[4] + ':' + m[5] + (m[3] ? ' Uhr' : '');

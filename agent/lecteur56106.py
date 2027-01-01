@@ -611,14 +611,16 @@ def _heure(groupes):
 
 
 def _annee(jour, mois, annee, aujourdhui):
-    """Date complète ; sans année : cette année, ou l'an prochain si la date est passée depuis plus de ``PASSE_TOLERE`` jours."""
+    """Date complète ; sans année : la première qui n'est pas passée depuis plus de ``PASSE_TOLERE`` jours."""
     try:
         if annee:
             a = int(annee)
             return date(a + 2000 if a < 100 else a, mois, jour)
-        d = date(aujourdhui.year, mois, jour)
-        if d < aujourdhui - timedelta(days=PASSE_TOLERE):
+        d, recent = date(aujourdhui.year, mois, jour), aujourdhui - timedelta(days=PASSE_TOLERE)
+        if d < recent:
             d = date(aujourdhui.year + 1, mois, jour)
+        elif recent.year < aujourdhui.year and (mois, jour) >= (recent.month, recent.day):   # 5.6.135 : « le 30 décembre » lu le 1er janvier
+            d = date(aujourdhui.year - 1, mois, jour)
         return d
     except ValueError:
         return None

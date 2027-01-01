@@ -568,8 +568,11 @@ def _date(jour, mois, annee, today):
             a = int(annee)
             a = a + 2000 if a < 100 else a
             return date(a, mois, j)
-        d = date(today.year, mois, j)
-        return date(today.year + 1, mois, j) if d < today - timedelta(days=60) else d
+        d, recent = date(today.year, mois, j), today - timedelta(days=60)
+        if d < recent:
+            return date(today.year + 1, mois, j)
+        # 5.6.135 : en janvier et février, « le 30 décembre » sans année est la date qui vient de passer, pas celle de la fin de l'année
+        return date(today.year - 1, mois, j) if recent.year < today.year and (mois, j) >= (recent.month, recent.day) else d
     except (TypeError, ValueError):
         return None
 

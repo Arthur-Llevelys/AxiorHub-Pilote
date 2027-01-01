@@ -4728,6 +4728,7 @@
   "tests/test_v56135_maintien.py",
   "tests/test_v56135_mandat.py",
   "tests/test_v56135_mentions.py",
+  "tests/test_v56135_nouvel_an.py",
   "tests/test_v56135_questions.py",
   "tests/test_v56135_redacteurs.py",
   "tests/test_v56135_reperes.py",

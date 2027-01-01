@@ -289,7 +289,9 @@ class Dates(unittest.TestCase):
         html = '<span>17/11 10:02</span>'
         self.assertIs(E.translate_html(html, 'fr'), html)
         self.assertIsNone(E.date_locale('17/11 10:02', {}))                               # sans « _dates » : aucune conversion
+        self.assertEqual(E.date_locale('26/12/26 17:42', E.dictionary('de')), '26.12.26 17:42 Uhr')   # 5.6.135 : courriels de l'année précédente
         js = (STATIC / 'v5634t.js').read_text(encoding='utf-8')
+        self.assertIn(r'(?:\/(\d{4}|\d{2}))?', js)
         self.assertIn("mode === 'point'", js)                                             # même règle dans le navigateur (5.6.122 : « point_fi »)
         self.assertIn('|| dateLocale(seg)', js)
 

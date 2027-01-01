@@ -115,7 +115,7 @@ def signature(lang):
 
 # 5.6.107 (lot T) : dates écrites par le code au format français (« 26/11/2026 09:30 », « 17/11 10:02 ») remises au format de la langue quand
 # le dictionnaire le demande (« _dates »: « point » en allemand : « 26.11.2026 09:30 Uhr », « 17.11. 10:02 ») ; sinon laissées telles quelles.
-DATE_FR = re.compile(r'^(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?: (\d{1,2}):(\d{2}))?$')
+DATE_FR = re.compile(r'^(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?(?: (\d{1,2}):(\d{2}))?$')
 
 
 def date_locale(norm, table):
