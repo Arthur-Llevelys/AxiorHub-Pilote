@@ -132,6 +132,22 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Whisper reste disponible** si vous l'avez installé. Les réunions, les messages vocaux et les fichiers son passent toujours par lui.
 - **Relisez ce que vous dictez.** Sur douze dictées fictives, lues par une voix de synthèse, environ un mot sur vingt était faux.
 
+## Deux routines préparent votre travail
+
+Elles sont livrées avec le logiciel, dans Aujourd'hui › Mes routines | Mes agents IA. Elles préparent seulement : rien n'est envoyé, déposé, déplacé ni supprimé.
+
+- **Audiences de la semaine prochaine** : une note Word par dossier (chronologie, pièces annoncées et retrouvées, dernières conclusions de chaque partie, décisions rendues depuis, ce qui manque). Les
+  agendas sont lus, jamais modifiés. Un dossier incertain est annoncé « à désigner ».
+- **Nouveaux documents du cabinet** : chaque matin de semaine, les pièces arrivées au scanner sont lues, rattachées si le dossier est certain, et une note est préparée. Douze pièces au plus par passage.
+- **Choisir le dossier à analyser** : un bouton sur la carte de cette routine. Vous désignez un dossier, sous-dossiers compris, et lancez l'analyse tout de suite ou aux prochains passages.
+- **Audiences lues dans une pièce** : si la date est certaine, elles sont inscrites dans les agendas que vous avez déjà ouverts à l'écriture, avec la mention « Créé automatiquement, à vérifier ». Un bouton
+  arrête ces inscriptions. Un délai calculé n'est jamais inscrit : il vous est montré, à vérifier.
+
+## Une relecture contradictoire avant remise
+
+- Dans un travail complet, l'IA relit l'écrit comme le ferait l'avocat adverse. Le programme cherche ensuite lui-même l'article officiel, et une critique n'est gardée que si cet article ou la pièce est recopié.
+- Cette relecture remplace l'ancien contradicteur : le nombre d'appels à l'IA ne change pas. Elle ne trouve pas toutes les erreurs graves : votre relecture reste nécessaire.
+
 ## Le temps restant s'affiche
 
 - Pendant qu'une IA travaille, la discussion du dossier et l'assistant montrent **le temps restant estimé**, le temps écoulé et, pour un travail complet, l'étape en cours.

@@ -482,6 +482,8 @@ def statut(r):
         motifs.append('source_insuffisante')
     if any(x['etat'] in ('oubliee', 'non_verifiee', 'sans_texte') for x in r.get('questions') or ()):
         motifs.append('questions')              # une question de droit du dossier n'a pas de réponse appuyée sur un texte lu
+    if any(not x.get('corrigee') for x in r.get('relecture') or ()):
+        motifs.append('relecture')              # une erreur établie à la relecture reste dans l'écrit
     if r.get('sans_texte'):
         motifs.append('sans_texte')             # une règle de droit écrite de mémoire n'est pas contrôlée
     if r.get('a_verifier') or r.get('constats') or r.get('divergences'):

@@ -584,14 +584,15 @@ def verifier(texte, reference, calculs=(), compte=None):
 
 
 def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=None, *, methode='etapes', genre=None, controler=None, controle_ia=True, reflechir=None, analyse_reflechie=False,
-            textes=None, lire_textes=None, contredire=False, grille=False, fiche=None, separe=None):
+            textes=None, lire_textes=None, contredire=False, grille=False, fiche=None, separe=None, opposer=None):
     """Travail complet. ``exigences`` : liste corrigée par l'avocat ; None : tirée de la consigne et des pièces. ``controler`` : une autre IA, appelée comme
     ``appeler`` pour relever les points attendus et contrôler ; None : la même IA se relit, et le statut le dit. ``reflechir(systeme, utilisateur)`` : réponse libre, longuement
     réfléchie, pour le second regard (``contre134``) ; None : pas de second regard. ``textes`` : textes de loi et décisions lus à la source, complétés sur place par
     ``lire_textes(références)`` quand le projet en cite d'autres ; None : aucune comparaison des citations. ``contredire`` : lecture finale à la place de l'autre partie.
     ``grille`` : grille des preuves dressée et vérifiée avant la rédaction, puis rendue à part. ``fiche`` : méthode du cabinet pour ce travail (``travaux135.preparer``) ;
     ses points s'ajoutent à ceux que l'IA relève, et sont contrôlés avec eux. ``separe`` (``externe135.separer``) : IA externe, ``pieces`` ne contient déjà plus que ce qui peut sortir ;
-    les confidences gardées ici ne servent qu'au programme et à l'IA locale."""
+    les confidences gardées ici ne servent qu'au programme et à l'IA locale. ``opposer(critiques)`` : les articles de la copie officielle que la relecture appelle ; avec lui,
+    la relecture contradictoire (``relecture135``) prend la place de la lecture finale."""
     reference = consigne + '\n' + '\n'.join(p['titre'] + '\n' + p['texte'] for p in pieces)
     analyse, jet, ecartes, juge, avis = '', '', [], controler or appeler, regles(genre) + (fiche or {}).get('avis', '') + reserve(consigne, pieces)
     surs, compte = [], D.compte(pieces)                     # 5.6.135 : chaque facture, avoir et règlement une seule fois
@@ -724,10 +725,12 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     rendu['contradictions'] += conflits
     if reflechir:
         second_regard(rendu, appeler, juge, reflechir, consigne, pieces, reference, relire, controler_texte, classees, separe['juge'] if separe else juge)
+    if contredire and reflechir and opposer:      # avant la comparaison des citations : ce qu'elle fait écrire est comparé aussi
+        _relecture(rendu, chez_nous, appeler, consigne, toutes_lues, pieces, relire, opposer, classees is pieces and not separe)
     if textes is not None:
         lire_les_cites(rendu['texte'])
         comparer_citations(rendu, textes, juge, relire, controler_texte, pieces)
-    if contredire and reflechir:
+    if contredire and reflechir and not opposer:
         cadre = _cadre(consigne, pieces)
         lecture = _propre(reflechir(SYSTEME, X.invite(cadre, _borner(rendu['texte']))))
         rendu['contradicteur'] = X.lire(_objet(juge(SYSTEME, X.invite_releve(cadre, _borner(rendu['texte']), _borner(lecture)), X.SCHEMA)), ' %s ' % _simple(rendu['texte']), ' %s ' % _simple(reference), _fondee) if lecture else None
@@ -817,6 +820,25 @@ def _oublis_apres(rendu, questions, mentions, appeler, consigne, pieces, relire,
             Q5.deja_dites(suivi, rendu['texte'])
     if questions:
         rendu['questions'] = suivi
+
+
+def _relecture(rendu, chez_nous, appeler, consigne, toutes, pieces, relire, opposer, tout_visible):
+    """``rendu['relecture']`` : les critiques établies, et leur état. L'IA qui critique lit tout le dossier, donc ne sort jamais du cabinet ; sans elle, celle qui écrit relit ce qu'elle a le droit de voir."""
+    from . import relecture135 as Z
+    ia, vues = (chez_nous, toutes) if chez_nous else (appeler, pieces)
+    cadre, texte = _cadre(consigne, vues), rendu['texte']
+    corpus = ' %s ' % _simple(consigne + '\n' + '\n'.join('%s\n%s' % (p['titre'], p['texte']) for p in vues))
+    critiques = Z.lire(_propre(ia(SYSTEME, Z.invite(cadre, _borner(texte)), None)), ' %s ' % _simple(texte), corpus, _fondee)
+    lus = opposer(critiques) if critiques else {}
+    etablies = Z.lire_tri(_propre(ia(SYSTEME, Z.invite_tri(cadre, _borner(texte), critiques, lus), None)), critiques, lus, corpus, _simple, _fondee) if critiques else []
+    visibles = consigne + '\n' + '\n'.join('%s\n%s' % (p['titre'], p['texte']) for p in pieces)
+    connu = consigne + '\n' + texte + '\n' + '\n'.join(str(p['texte']) for p in vues)
+    a_ecrire = [o for o in etablies if not Z.date_neuve(o, connu) and Z.transmissible(o, visibles, lus, tout_visible)]
+    if a_ecrire:
+        neuf, _ = passe(rendu, appeler(*invite_reprise(consigne, pieces, [], texte, {}, (), rendu['calculs'], (), Z.a_reprendre(a_ecrire)), SCHEMA_REPRISE), relire, None, [], ('date', 'montant', 'article'))
+        if neuf['texte'] != texte:
+            rendu.update({k: neuf[k] for k in ('texte', 'a_verifier', 'constats')}, repris=True, refaits=rendu['refaits'] + neuf['refaits'])
+    rendu['relecture'] = Z.suivre(etablies, texte, rendu['texte'], _simple)
 
 
 def comparer_citations(rendu, textes, juge, relire, controler, pieces=()):

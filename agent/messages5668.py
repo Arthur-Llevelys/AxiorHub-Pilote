@@ -123,6 +123,7 @@ MESSAGES = {
     'fichier_facture_indisponible': 'La plateforme n’a pas fourni le fichier de cette facture.',
     'periode_invalide': 'Période invalide : la date de fin doit suivre la date de début (400 jours au plus).',
     'dossier_hors_racines_nextcloud': 'Ce dossier est hors de l’espace de fichiers du cabinet.',
+    'documents135_dossier_trop_large': 'Choisissez un dossier à l’intérieur de cet espace : l’espace entier est trop large.',
     'chemin_hors_espace_du_cabinet': 'Ce document est hors de l’espace de fichiers du cabinet.',
     'recherche_trop_courte': 'Tapez au moins deux caractères.',
     'adresse_visio_https_requise': 'Indiquez l’adresse HTTPS du serveur Jitsi (https://…).',

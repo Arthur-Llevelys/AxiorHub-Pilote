@@ -47,7 +47,9 @@ CREATE INDEX IF NOT EXISTS routines5652_occ_state ON routines5652_occ(state, nex
 '''
 TASK_TYPES = {'briefing': 'Briefing du matin', 'tri': 'Tri des courriels', 'bilan': 'Bilan de la semaine',
               'synthese': 'Compte rendu selon la consigne', 'nouveautes': 'Point des nouveautés des dossiers',
-              'mission': 'Projet préparé dans chaque dossier (mission)'}
+              'mission': 'Projet préparé dans chaque dossier (mission)',
+              'audiences': 'Préparation des audiences de la semaine prochaine',
+              'documents': 'Traitement des nouveaux documents du scanner'}   # 5.6.135 (``audiences_semaine135``, ``documents_entrants135``)
 LEGACY = ('briefing', 'tri', 'bilan')
 # 5.6.109 (lot B) : types FERMÉS, créés par le programme seulement (jamais par le formulaire générique ni par le modèle, absents de TASK_TYPES) :
 # agent IA Bland (passage en lecture seule) et rappel de rendez-vous au client ; exécutés par ``bland56109.executer``.
@@ -73,10 +75,12 @@ TEMPLATES = {
     'point': {'title': 'Point du matin', 'task_type': 'synthese', 'schedule': {'freq': 'jours', 'days': '12345', 'time': '08:30'},
               'instruction': 'Préparer un point des courriels reçus et des audiences des quatorze prochains jours ; produire un compte rendu.'},
     'nouveautes': {'title': 'Nouveautés des dossiers', 'task_type': 'nouveautes', 'schedule': {'freq': 'jours', 'days': '12345', 'time': '18:00'}},
+    'audiences': {'title': 'Audiences de la semaine prochaine', 'task_type': 'audiences', 'schedule': {'freq': 'hebdomadaire', 'days': '5', 'time': '14:00'}},
+    'entrants': {'title': 'Nouveaux documents du cabinet', 'task_type': 'documents', 'schedule': {'freq': 'jours', 'days': '12345', 'time': '06:30'}},
     'documents': {'title': 'Documents à préparer', 'task_type': 'consultation', 'consultation': True},
 }
 CAPABILITIES = {'briefing': ('modele', 'agenda'), 'tri': ('modele', 'messagerie'), 'bilan': ('modele',), 'synthese': ('modele',),
-                'nouveautes': (), 'mission': ('modele', 'stockage'), 'collecte_portail': ('stockage',),   # 5.6.109 (lot G4) : aucun modèle requis
+                'nouveautes': (), 'audiences': ('agenda', 'stockage'), 'documents': ('stockage',), 'mission': ('modele', 'stockage'), 'collecte_portail': ('stockage',),   # 5.6.109 (lot G4) : aucun modèle requis
                 'agent': ('modele',)}   # 5.6.121 (lot AG) : le plan d'outils est proposé par le modèle
 CAP_LABELS = {'modele': 'Modèle d’IA', 'messagerie': 'Lecture de la messagerie', 'agenda': 'Lecture de l’agenda', 'stockage': 'Dossiers (fichiers)'}
 RETRY_MINUTES = (0, 0, 0, 5, 15, 60, 60, 60)
@@ -528,6 +532,9 @@ def _legacy_blob(desk):
 def migrate(desk):
     """Migration relançable : sauvegarde des réglages historiques, définitions stables r520-*, état d'activation conservé, aucun rattrapage."""
     ensure_schema(desk)
+    from . import audiences_semaine135, documents_entrants135
+    audiences_semaine135.installer(desk)   # 5.6.135 : deux routines livrées, posées une seule fois
+    documents_entrants135.installer(desk)
     raw, legacy = _legacy_blob(desk)
     blob_hash = _sha(json.dumps(raw, sort_keys=True, default=str))
     done = int(desk.settings('routines5652:migration', 0) or 0)
@@ -862,6 +869,12 @@ def execute(desk, args):
             ref = _run_missions(desk, oid, snap, matters, result, owner)
         elif task == 'synthese':
             ref = _run_synthesis(desk, oid, snap, matters, result)
+        elif task == 'audiences':   # 5.6.135
+            from .audiences_semaine135 import executer as _executer_135
+            ref = _executer_135(desk, oid, snap, result, hidden)
+        elif task == 'documents':   # 5.6.135
+            from .documents_entrants135 import executer as _executer_d135
+            ref = _executer_d135(desk, oid, snap, result, hidden)
         elif task in TYPES_AGENT:   # 5.6.121 (lot AG) : plan d'outils (lire, préparer) relu avec les droits du propriétaire à chaque passage
             from .agents56121 import executer_routine as _executer_ag121
             ref = _executer_ag121(desk, oid, snap, matters, result)

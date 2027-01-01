@@ -48,6 +48,7 @@ STATIC.update({'/static/v56127-whatsapp.js': 'text/javascript'})   # 5.6.127 (lo
 STATIC.update({'/static/v56124-vue-directe.js': 'text/javascript'})
 STATIC.update({'/static/v56124-assistant.js': 'text/javascript'})
 STATIC.update({'/static/v56124-polytalk.js': 'text/javascript'})   # 5.6.124 (lot 5) : phrase d'essai de PolyTalk (micro)   # 5.6.124 (lots 1 et 2) : « M'appeler » et « Pilotage de l'ordinateur »   # 5.6.124 (lot 3) : vue en direct du navigateur supervisé
+STATIC.update({'/static/v56135-routine-dossier.js': 'text/javascript'})   # 5.6.135 : choix du dossier analysé par la routine des nouveaux documents
 STATIC.update({'/static/v56118-routines.js': 'text/javascript'})   # 5.6.118 : « Consulter » dans le bandeau des routines d'Aujourd'hui
 STATIC.update({'/static/v56119-versions.js': 'text/javascript', '/static/v56119-versions.css': 'text/css'})   # 5.6.119 (lot C, C2) : « Comparer avec une autre date »
 STATIC.update({'/static/v56119-service-public.js': 'text/javascript', '/static/v56119-sources.css': 'text/css'})   # 5.6.119 (lot C, C3 et C7) : coordonnées de la juridiction (Service-Public), registres étrangers, Service-Public dans Paramètres › Sources

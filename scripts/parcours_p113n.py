@@ -230,6 +230,7 @@ def p113n_notes(banc, s):
              'P113n : le champ de la note n’est pas équipé de la dictée')
     p.route('**/dictation', lambda route: route.fulfill(status=200, content_type='application/json',
                                                          body=json.dumps({'text': 'Texte dicté fictif : humidité au sous-sol.'})))
+    p.evaluate("window.ax135Dictee.choisir('local')")                     # 5.6.135 : réponse simulée du serveur, donc Whisper et non TinyASR dans la page
     p.click('.n113-vocal')
     _attendre(p, "() => document.querySelector('.n113-vocal').getAttribute('aria-pressed') === 'true'", 'enregistrement non démarré')
     p.wait_for_timeout(2500)

@@ -14,7 +14,9 @@ import time
 import uuid
 
 from . import approfondi133 as A, equipes_pretes134 as E, modeles134 as M
+from . import relecture135
 from .common import Stop
+from .fiabilite135 import _aujourdhui
 from .navigation133 import tr
 
 TRAVAIL = 'equipe134'
@@ -976,7 +978,7 @@ def _redacteur(t, a, v):
     r = T.rediger(appeler, t.consigne, lues + _comme_pieces(t.droit) + _piece_calculs(calculs), methode=v.plan['methode'], genre=sorte, controle_ia=v.plan['controle'], controler=juge,
                   reflechir=v.reflechir if v.plan['regard'] else None, textes=t.droit if comparer else None,
                   lire_textes=lambda refs: A.textes_cites(t.desk, v.modele, t.question, refs, lues, t.matter, len(t.droit)), contredire='contradicteur' not in apres and sorte in ('question', 'acte'), fiche=travail,
-                  separe=None if v.local or not t.separation()['touchees'] else t.separation())
+                  separe=None if v.local or not t.separation()['touchees'] else t.separation(), opposer=lambda critiques: relecture135.articles(t.desk.c, t.consigne, critiques, _aujourdhui()))
     if not r['texte']:
         raise Stop('equipe134_ia_muette')
     if not comparer:                                        # tant que le Vérificateur n'est pas passé, rien n'est dit vérifié
@@ -1170,7 +1172,7 @@ def rediger(desk, modele, question, sources, index, matter, ident):
     lues = [{'id': i, 'titre': titre, 'source': s} for i, titre, s in r['lues'] if s in ici]
     suite = list(dict.fromkeys(x for y in t.resultats if y['role'] in ('chercheur', 'redacteur') and y['etat'] == 'fait' for x in y['lignes'] if not x.startswith('Pièces lues : '))) if t.droit or not r['rapide'] else []
     return {'contradicteur134': opposees, 'answer': r['texte'], 'source_ids': [p['source'] for p in lues] + [d['id'] for d in t.droit],
-            'limits': list(dict.fromkeys(x for y in t.resultats for x in y.get('gardees') or [])) + A.avis_sans_texte(r) + absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
+            'limits': list(dict.fromkeys(x for y in t.resultats for x in y.get('gardees') or [])) + A.avis_sans_texte(r) + relecture135.lignes(r.get('relecture'), tr) + absents + nuisibles + A.points_a_verifier(r) + suite + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % (p['id'], p['titre']) for p in lues) + '.'] + A.non_lues(desk, index, matter, t.sources, lues),
             'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'alje': r.get('alje') or [], 'textes': t.droit, 'francais': getattr(t, 'francais', True), 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{'titre': str(s.get('path') or s.get('title') or ''), 'texte': str(s.get('excerpt') or '')} for s in t.sources]},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in t.droit],
             'calculs133': list(dict.fromkeys([*r['calculs_equipe'], *r['calculs']])), 'statut134': A.phrase_statut(r['statut'], rapide=r['rapide'])}

@@ -465,6 +465,7 @@ def chat(desk,args,dav,model,box=None,return_result=False):
     from . import fiabilite135 as _verrou135   # 5.6.135 (LOI-4) : la loi copiée sur le poste est lue pour toute question de droit, même sans clé ni réseau, même à la voix
     lois135=[] if args.get('travail133') else _verrou135.textes_utiles(desk.c,__import__('agent.travaux135',fromlist=['x']).avec_regime(question,sources),place=int(limit*.35),limite=3 if voice else 6,modele=None if voice else model,delai=2 if voice else 8)
     sources+=_verrou135.en_sources(lois135)
+    sources[:0]=args.get('pieces135') or []   # 5.6.135 : pièce du scanner, hors du dossier, lue en premier (posée par la routine, jamais par l'écran)
     sources+=args.get('sources134') or []   # 5.6.134 (lot MCP) : résultat du connecteur demandé par la personne (donnée citée sous son nom)
     turns=[] if general else list(reversed(history(desk,scope)[:4]))   # 5.6.96 (R01) : mode Général
     for r in turns:   # 5.6.135 : une réponse passée tirée d'une note interne n'est pas relue par une IA externe

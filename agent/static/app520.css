@@ -3396,6 +3396,8 @@ dialog.ui89-panneau::backdrop { background: rgba(22, 22, 22, .5); }
 .a89 .r52-card .c5614-state { display: none; }
 .a89 .r52-card .r52-meta, .a89 .r52-card .r52-missing, .a89 .r52-card .r52-motif { font-size: .875rem; grid-column: 1; }
 .a89 .r52-card .c5614-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .1rem; grid-column: 2; grid-row: 1 / span 3; justify-content: flex-end; }
+.a89 .r52-card:has(.r52-report[open]) { grid-template-columns: minmax(0, 1fr); }   /* 5.6.135 : compte rendu ouvert : pleine largeur, sous le titre */
+.a89 .r52-card:has(.r52-report[open]) .c5614-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; }
 .a89 .r52-card .r52-menu[open] > div { background: var(--ws-surface, #fff); border: 1px solid var(--ws-border, #e0e0e0); padding: .5rem; position: absolute; right: 0; width: min(26rem, 90vw); z-index: 3; }
 .a89 .r52-card .r52-menu { position: relative; }
 .a89 .c5614-routines { background: var(--ws-surface, #fff); border: 1px solid var(--ws-border, #e0e0e0); box-shadow: none; padding: .9rem 1rem; }

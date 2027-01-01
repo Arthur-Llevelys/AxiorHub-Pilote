@@ -223,9 +223,10 @@ def _fonctions(banc, s, serveur):
              'la couleur a disparu après la ligne et la date')
     s.propre('cases et menu « Plus »')
     # dictée : désactivée sur le banc → message lisible, aucun micro ouvert
+    p.evaluate("window.ax135Dictee.choisir('local')")                     # 5.6.135 : TinyASR, par défaut, dicterait sans réglage
     form.locator('.bx56106r-barre .bx56106r-mic').click()
     p.wait_for_timeout(200)
-    verifier('Dictée désactivée' in form.locator('.bx56106r-barre > .bx56106r-statut').inner_text(), 'dictée désactivée non annoncée')
+    verifier('Whisper n’est pas installé' in form.locator('.bx56106r-barre > .bx56106r-statut').inner_text(), 'dictée désactivée non annoncée')
     # adresses proposées : rien avant deux caractères, puis flèches et Entrée
     demandes = []
     p.on('request', lambda r: demandes.append(r.url) if 'm5636/contacts' in r.url else None)

@@ -206,4 +206,49 @@ def p135d_dictee(banc, s):
     s.propre('Dictée par TinyASR')
 
 
-PARCOURS = (('P135d', 'Dictée : TinyASR par défaut, dans la page, rien envoyé ; autres moteurs au choix', p135d_dictee), ('P135m', 'Règle grave : suspension, maintien motivé, alerte conservée', p135m_maintien), ('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)
+def p135r_routines(banc, s):
+    """Routines livrées : les deux cartes, le choix du dossier à analyser, un passage réel et son compte rendu."""
+    p, sortie = s.page, Path(banc.sortie)
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    s.connecter()
+
+    def carte():
+        s.aller('/aujourdhui')
+        p.evaluate("() => { const d = document.querySelector('.r99-detail'); if (d) d.open = true; }")
+        c = p.locator('#r52-r135-documents')
+        c.scroll_into_view_if_needed()
+        return c
+    c = carte()
+    verifier(p.locator('#r52-r135-audiences').count() == 1, 'P135r : routine des audiences absente')
+    verifier('Scanner (automatique)' in c.inner_text(), 'P135r : dossier analysé non dit : %s' % c.inner_text()[:300])
+    s.capture(sortie / 'P135r-cartes.png')
+    c.locator('[data-r135-dossier]').click()
+    d = p.locator('.r135-dossier')
+    d.locator('.c5670-entry').first.click()
+    d.locator('.c5670-entry', has_text='📁').first.wait_for()
+    verifier(d.get_by_role('button', name='Analyser maintenant').is_disabled(), 'P135r : l’espace entier est proposé à l’analyse')
+    nom = d.locator('.c5670-entry', has_text='📁').first.inner_text().replace('📁', '').strip()
+    d.locator('.c5670-entry', has_text='📁').first.click()
+    p.wait_for_function("() => !document.querySelector('.r135-dossier .ax-btn').disabled")
+    s.capture(sortie / 'P135r-choix.png')
+    p.set_viewport_size({'width': 380, 'height': 820})
+    verifier(p.evaluate(SANS_DEFILEMENT), 'P135r : défilement horizontal (380 px)')
+    s.capture(sortie / 'P135r-380.png')
+    p.set_viewport_size({'width': 1280, 'height': 900})
+    with p.expect_response(lambda r: 'routine/lancer' in r.url) as recu:
+        d.get_by_role('button', name='Analyser maintenant').click()
+    verifier(recu.value.status == 200, 'P135r : lancement refusé (%s) %s' % (recu.value.status, recu.value.text()[:200]))
+    p.wait_for_timeout(1500)
+    for _ in range(3):
+        if not banc.travailler():
+            break
+    c = carte()
+    verifier(nom in c.inner_text(), 'P135r : dossier choisi non affiché : %s' % c.inner_text()[:300])
+    c.locator('.r52-report summary').click()
+    verifier('Nouveaux documents' in c.locator('.r52-report').inner_text(), 'P135r : compte rendu absent : %s' % c.inner_text()[:400])
+    s.capture(sortie / 'P135r-compte-rendu.png')
+    _sombre(banc, s, 'P135r-sombre.png')
+    s.propre('Routines livrées')
+
+
+PARCOURS = (('P135r', 'Routines livrées : audiences, nouveaux documents, choix du dossier à analyser', p135r_routines), ('P135d', 'Dictée : TinyASR par défaut, dans la page, rien envoyé ; autres moteurs au choix', p135d_dictee), ('P135m', 'Règle grave : suspension, maintien motivé, alerte conservée', p135m_maintien), ('P135t', 'Travaux fréquents : dix fiches, consigne du cabinet enregistrée', p135t_travaux), ('P135c', 'Codes officiels : absents, installés, installation lancée une seule fois', p135c_codes),)

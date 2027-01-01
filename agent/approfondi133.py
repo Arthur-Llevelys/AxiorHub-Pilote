@@ -62,7 +62,8 @@ PART_DROIT_LARGE = .6                              # … quand les pièces sont 
 MOTIFS = {'texte_vide': 'aucun texte rendu', 'texte_coupe': 'texte coupé', 'liste_absente': 'liste des points attendus absente', 'controle_partiel': 'des points n’ont pas pu être vérifiés',
           'points_restants': 'des points restent à corriger', 'source_insuffisante': 'une source ne suffit pas à trancher', 'sans_texte': 'aucun texte de loi lu', 'anomalies': 'des éléments restent à vérifier',
           'elements_ecartes': 'trop de points pour tout contrôler', 'mode_rapide': 'mode Rapide', 'regard_absent': 'la seconde lecture n’a pas abouti',
-          'contradictions': 'des contrôles se contredisent', 'controle_perime': 'le texte a changé depuis le contrôle', 'citations': 'des textes cités restent à vérifier', 'questions': 'des questions de droit restent sans réponse appuyée sur un texte lu'}
+          'contradictions': 'des contrôles se contredisent', 'controle_perime': 'le texte a changé depuis le contrôle', 'citations': 'des textes cités restent à vérifier', 'questions': 'des questions de droit restent sans réponse appuyée sur un texte lu',
+          'relecture': 'une erreur trouvée à la relecture reste à corriger'}
 # Codes d'une réflexion sans fin : une seconde tentative plus courte, puis une rédaction sans réflexion. Un texte coupé n'est jamais rendu.
 SANS_FIN = ('generation_ia_incomplete', 'reponse_ia_vide', 'boucle_ia', 'generation_ia_delai_depasse')
 CONSTATS = {'lettre_absente': 'La lettre demandée manque : seule la note a été écrite. Relancez, ou demandez la lettre seule.', 'secret': '« %s » ne figure que dans vos notes confidentielles : à retirer si le document part à un tiers.', 'note': 'Une note interne est restée dans le document : à retirer avant envoi.',
@@ -348,7 +349,8 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     from .mesures133 import genre
     droit, suite_droit, douteux = [], [], []
     from . import travaux135
-    from .fiabilite135 import appelle_du_droit
+    from . import relecture135
+    from .fiabilite135 import _aujourdhui, appelle_du_droit
     travail = travaux135.preparer(desk, question, lues, matter, place_du_droit(libre, lues, not plan['controle']), rapide=not plan['controle'], modele=modele, appeler=appeler)      # 5.6.135 : fiche du travail, et ses textes lus dans tous les modes
     if plan['controle'] and appelle_du_droit(question):      # 5.6.135 (P0-03) : une révision de contrat aussi suppose des textes
         with M.pendant(plan, reflechir=False):
@@ -362,7 +364,8 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
             lues = _visibles(dossier, separe, question) if separe else dossier
     r = T.rediger(appeler, question + ('\n\nDonnées du dossier :' + connu if connu else ''), lues + [{k: d[k] for k in ('id', 'titre', 'texte')} for d in droit], methode=plan['methode'], genre=genre(question), controle_ia=plan['controle'],
                   controler=(lambda s, u, f: appeler(s, u, f, second)) if second else None, reflechir=reflechir if plan['regard'] else None,
-                  textes=droit, lire_textes=lambda refs: textes_cites(desk, modele, question, refs, lues, matter, len(droit)), contredire=genre(question) in ('question', 'acte'), grille=grille, fiche=travail, separe=separe)
+                  textes=droit, lire_textes=lambda refs: textes_cites(desk, modele, question, refs, lues, matter, len(droit)), contredire=genre(question) in ('question', 'acte'), grille=grille, fiche=travail, separe=separe,
+                  opposer=lambda critiques: relecture135.articles(desk.c, question, critiques, _aujourdhui()))
     if not r['texte']:
         return None
     r['sans_texte'] = sans_texte(r, droit, question)
@@ -381,7 +384,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     if genre(question) == 'acte':
         from .citations134 import sans_numeros_internes
         r['texte'] = sans_numeros_internes(r['texte'])
-    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in dossier] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + questions_ouvertes(r, droit) + reserve + travaux135.ligne_manque(travail, tr) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, dossier),
+    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in dossier] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + relecture135.lignes(r.get('relecture'), tr) + questions_ouvertes(r, droit) + reserve + travaux135.ligne_manque(travail, tr) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, dossier),
             'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues], 'alje': r.get('alje') or [], 'francais': travail['mentions']},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
