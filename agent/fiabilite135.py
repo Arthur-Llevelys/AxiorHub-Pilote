@@ -1051,7 +1051,10 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
         verdicts = []
     v = passer(texte, question, textes, pieces, verdicts, calculs, constats)
     from . import alje135
-    alertes = alje135.alertes(controle.get('alje') or [], question) if controle else []      # 5.6.135 (ALJE) : ce que la demande ou le projet heurte, du plus grave au moins grave
+    from . import mentions135
+    vous = mentions135.a_controler(question, v['texte']) if controle and controle.get('francais', True) else []      # ce qu'un programme ne sait pas constater dans cet acte
+    absentes = mentions135.points(desk.c, question, v['texte'], pieces) if controle and controle.get('francais', True) else []      # liste de contrôle de l'acte, cherchée dans le texte final
+    alertes = alje135.alertes([*(controle.get('alje') or []), *absentes], question) if controle else []      # 5.6.135 (ALJE) : ce que la demande ou le projet heurte, du plus grave au moins grave
     autres_ok = v['word']      # la décision de l'avocat sur une règle grave ne lève que cette suspension-là
     if any(a['bloque'] for a in alertes):
         v['etat'], v['word'] = 'BLOQUE_GRAVE', False
@@ -1067,7 +1070,7 @@ def finir(desk, modele, result, question, sources, textes, controle, calculs=(),
     from . import echeances135
     dues = echeances135.lignes(echeances135.calculer(question, pieces[:-1], textes, _aujourdhui()), tr) if not voix else []      # l'intimé qui veut relire « fin janvier » : l'échéance passe avant tout le reste
     manque_acte = oublis(question, v['texte'], len(preuves(textes)), tr) if not voix else []
-    result['limits'] = alje135.lignes(alertes, tr) + dues + manque_acte + lignes + feries + suite + (alje135.ecartees(controle.get('alje') or [], tr) if controle else [])
+    result['limits'] = alje135.lignes(alertes, tr) + dues + manque_acte + ([tr('À vérifier vous-même dans cet acte : %s.') % ' ; '.join(vous)] if vous else []) + lignes + feries + suite + (alje135.ecartees(controle.get('alje') or [], tr) if controle else [])
     tete = montre[:len(montre) - len(v['texte'])].strip() if v['retires'] and not v['vide'] else (montre if v['retires'] else '')
     if alertes:
         result['alje135'] = alertes

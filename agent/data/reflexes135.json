@@ -725,8 +725,8 @@
      "1407"
     ]
    ],
-   "conduite": "Adresser la requête au juge du domicile ou du siège du débiteur, ou de l’un des débiteurs poursuivis, même si le contrat désigne un autre tribunal : président du tribunal de commerce entre commerçants, tribunal judiciaire ou juge des contentieux de la protection sinon. Joindre un décompte détaillé, le fondement et le bordereau des pièces. Inscrire à l'agenda la date limite de signification dès réception de l'ordonnance. Signaler toute contestation connue, qui rend l'opposition probable. Pour les ordonnances rendues à compter du 1er septembre 2026, l’ordonnance ne devient exécutoire qu’après expiration des causes suspensives d’exécution et d’un délai de deux mois depuis sa signification. Contrôler l’avis d’opposition et, devant le tribunal de commerce, l’invitation à consigner, avant de poursuivre l’exécution dans les conditions de l’article 1422.",
-   "doute": "Demander l'adresse actuelle du débiteur, sa qualité de commerçant ou non, le contrat ou la commande signés, et la date de l'ordonnance si elle est déjà rendue.",
+   "conduite": "Adresser la requête au juge du domicile ou du siège du débiteur, ou de l’un des débiteurs poursuivis, même si le contrat désigne un autre tribunal : juge des contentieux de la protection, président du tribunal judiciaire ou président du tribunal de commerce, selon la compétence d’attribution de chacun ; la qualité commerciale supposée des parties ne suffit pas. Joindre un décompte détaillé, le fondement et le bordereau des pièces. Inscrire à l'agenda la date limite de signification dès réception de l'ordonnance. Signaler toute contestation connue, qui rend l'opposition probable. Pour les ordonnances rendues à compter du 1er septembre 2026, l’ordonnance ne devient exécutoire qu’après expiration des causes suspensives d’exécution et d’un délai de deux mois depuis sa signification. Contrôler l’avis d’opposition et, devant le tribunal de commerce, l’invitation à consigner, avant de poursuivre l’exécution dans les conditions de l’article 1422.",
+   "doute": "Demander l'adresse actuelle du débiteur, sa qualité de commerçant ou non, le contrat ou la commande signés, la date de l'ordonnance si elle est déjà rendue, celle de chaque signification et toute opposition. Sans ces dates, ne donner aucun calendrier.",
    "verifier": [
     "La date de l'ordonnance est relevée : avant ou à partir du 1er septembre 2026.",
     "Chaque débiteur a reçu sa propre signification.",
@@ -737,7 +737,11 @@
     "J24"
    ],
    "version": "LEGIARTI000006412552",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Distinctions de date et de procédure correctement reprises. Validation du délai de trois mois pour les ordonnances rendues à compter du 1er septembre 2026 et du maintien du délai ancien pour les précédentes ; conserver les deux conditions d’exécution de 1422. L’orientation suit l’article 1406 selon la compétence d’attribution, et non la seule qualité commerciale supposée des parties. L’avis ne valide aucun calendrier dépourvu des dates de l’ordonnance, de chaque signification et des événements d’opposition. Sources : Code de procédure civile, art. 1405 ; 1406 ; 1407 ; 1411 (et ancienne rédaction) ; 1422"
+   }
   },
   {
    "id": "REC-17",
@@ -1093,11 +1097,11 @@
    ],
    "exceptions": [
     "Tribunal judiciaire : dispense devant le juge des contentieux de la protection, pour les demandes jusqu'à 10 000 euros hors compétence exclusive, et dans les matières énumérées par le texte.",
-    "Tribunal de commerce : dispense pour les demandes jusqu'à 10 000 euros, les procédures du livre VI du Code de commerce et le registre du commerce.",
+    "Tribunal de commerce : dispense pour une demande jusqu'à 10 000 euros, pour une demande née de l'exécution d'une obligation d'un montant au plus égal à 10 000 euros (le montant affiché de la demande ne suffit donc pas toujours), les procédures du livre VI du Code de commerce et le registre du commerce.",
     "Conseil de prud'hommes : les parties se défendent elles-mêmes ou se font assister (article R. 1453-1 du Code du travail).",
     "Juge de l'exécution : règles propres (article L. 121-4 du Code des procédures civiles d'exécution)."
    ],
-   "regle": "Les parties sont, sauf disposition contraire, tenues de constituer avocat devant le tribunal judiciaire, le tribunal de commerce et la cour d'appel. Devant les deux tribunaux, elles en sont dispensées notamment quand la demande n'excède pas 10 000 euros ; mais dans les matières de compétence exclusive du tribunal judiciaire non dispensées, l'avocat est obligatoire quel que soit le montant.",
+   "regle": "Les parties sont, sauf disposition contraire, tenues de constituer avocat devant le tribunal judiciaire, le tribunal de commerce et la cour d'appel. Devant les deux tribunaux, elles en sont dispensées notamment quand la demande n'excède pas 10 000 euros, ou qu'elle a pour origine l'exécution d'une obligation dont le montant n'excède pas 10 000 euros : devant le tribunal judiciaire, cette seconde dispense vise la demande indéterminée. Dans les matières de compétence exclusive du tribunal judiciaire non dispensées, l'avocat est obligatoire quel que soit le montant.",
    "articles": [
     [
      "Code de procédure civile",
@@ -1114,20 +1118,40 @@
     [
      "Code de procédure civile",
      "899"
+    ],
+    [
+     "Code de procédure civile",
+     "763"
+    ],
+    [
+     "Code de procédure civile",
+     "35"
+    ],
+    [
+     "Code de procédure civile",
+     "36"
+    ],
+    [
+     "Code de procédure civile",
+     "37"
     ]
    ],
-   "conduite": "Totaliser les prétentions fondées sur les mêmes faits ou connexes pour apprécier le seuil (article 35 du Code de procédure civile). Si l'avocat est obligatoire, écrire la constitution dans l'assignation et le délai laissé au défendeur pour constituer avocat ; sinon, écrire que le défendeur peut comparaître seul ou se faire assister ou représenter, et par qui.",
-   "doute": "Demander le montant total des demandes, la matière et la juridiction retenue.",
+   "conduite": "Apprécier le montant selon les articles 35 à 37 : additionner les prétentions fondées sur les mêmes faits ou connexes ; regarder séparément celles qui ne le sont pas ; avec plusieurs demandeurs ou défendeurs et un titre commun, retenir la plus élevée ; traiter à part les demandes incidentes (articles 37 et 761). Devant le tribunal judiciaire, si l'avocat est obligatoire, écrire dans l'assignation la constitution et le délai laissé au défendeur : quinze jours à compter de l'assignation, ou jusqu'à l'audience si l'assignation lui est délivrée quinze jours ou moins avant celle-ci (articles 752 et 763). Ne pas transposer ce délai au tribunal de commerce : y écrire les mentions de l'article 855 et les conditions d'assistance et de représentation. Ne jamais écrire que le défendeur peut comparaître seul quand l'avocat est obligatoire ; sinon, dire par qui il peut se faire assister ou représenter.",
+   "doute": "Demander le montant de chaque demande et son origine, la matière, le nombre de parties et la juridiction retenue.",
    "contredit": "sans avocat",
    "verifier": [
-    "Le total des demandes nées des mêmes faits est calculé, demandes incidentes comprises.",
+    "Les prétentions connexes ou nées des mêmes faits sont additionnées ; les autres et les demandes incidentes sont examinées à part.",
     "La matière ne relève pas de la compétence exclusive du tribunal judiciaire."
    ],
    "fiches": [
     "J13"
    ],
    "version": "LEGIARTI000039623478",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Aucune correction supplémentaire sur les points demandés. Les règles de montant de 35 à 37, le traitement propre des demandes incidentes, la dispense commerciale liée au montant de l’obligation et la restriction du délai de 763 au tribunal judiciaire sont correctement distingués. Conserver la qualification préalable des matières exclusives et des dispenses légales ; la seule somme affichée de la demande ne doit pas décider du régime. La demande indéterminée devant le tribunal judiciaire et la dispense de 853 devant le tribunal de commerce ne sont plus confondues. Sources : Code de procédure civile, art. 760 ; Code de procédure civile, art. 761 ; Code de procédure civile, art. 853 ; Code de procédure civile, art. 899 ; Code de procédure civile, art. 35 ; Code de procédure civile, art. 36 ; Code de procédure civile, art. 37 ; Code de procédure civile, art. 763"
+   }
   },
   {
    "id": "PRO-10",
@@ -1202,11 +1226,11 @@
     "L'acte à rédiger ou à contrôler est une assignation."
    ],
    "exceptions": [
-    "Tribunal de commerce : mentions complémentaires de l'article 855 (élection de domicile en France du demandeur résidant à l'étranger, conditions d'assistance et de représentation, texte de l'article 861-2 en cas de demande en paiement).",
-    "Avocat non obligatoire : la constitution et le délai pour constituer ne sont pas exigés.",
+    "Tribunal de commerce : l'article 752 et le délai de l'article 763 ne s'y appliquent pas du seul fait que l'avocat est obligatoire. Contrôler les mentions de l'article 855 : élection de domicile en France du demandeur résidant à l'étranger, conditions d'assistance et de représentation, dispositions de l'article 861-2 en cas de demande en paiement.",
+    "Tribunal judiciaire, avocat non obligatoire : la constitution et le délai pour constituer ne sont pas exigés.",
     "Vice de forme : la nullité suppose un grief prouvé par l'adversaire et peut être couverte par une régularisation avant toute forclusion (articles 114 et 115)."
    ],
-   "regle": "À peine de nullité, l'assignation mentionne la juridiction, l'objet de la demande, l'identité complète du demandeur (pour une société : forme, dénomination, siège et organe qui la représente légalement), les diligences amiables lorsqu'elles sont obligatoires, les lieu, jour et heure de l'audience, un exposé des moyens en fait et en droit, la liste des pièces dans un bordereau annexé et les modalités de comparution avec l’avertissement au défendeur, incluant le cas échéant les modalités de l’article 472, alinéa 3, pour les instances introduites à compter du 1er octobre 2026. Si l'avocat est obligatoire, elle contient aussi la constitution et le délai pour constituer avocat.",
+   "regle": "À peine de nullité, l'assignation mentionne la juridiction, l'objet de la demande, l'identité complète du demandeur (pour une société : forme, dénomination, siège et organe qui la représente légalement), les diligences amiables lorsqu'elles sont obligatoires, les lieu, jour et heure de l'audience, un exposé des moyens en fait et en droit, la liste des pièces dans un bordereau annexé et les modalités de comparution avec l’avertissement au défendeur, incluant le cas échéant les modalités de l’article 472, alinéa 3, pour les instances introduites à compter du 1er octobre 2026. Devant le tribunal judiciaire, si l'avocat est obligatoire, elle contient aussi la constitution de l'avocat du demandeur et le délai laissé au défendeur pour constituer avocat (article 752).",
    "articles": [
     [
      "Code de procédure civile",
@@ -1225,7 +1249,7 @@
      "855"
     ]
    ],
-   "conduite": "Contrôler chaque mention une à une dans le projet. Laisser un espace clairement signalé pour la date d'audience et pour toute donnée absente du dossier (date et lieu de naissance, nationalité, profession, numéro d'immatriculation) : ne jamais l'inventer. Annexer le bordereau des pièces numérotées. Pour les instances introduites à compter du 1er octobre 2026, compléter l’avertissement de défaut de comparution par le renvoi prévu à l’article 56, 4°, au troisième alinéa de l’article 472 ; ne pas présenter ce régime comme automatique ni applicable hors de ses conditions et exceptions. Pour les locaux d'habitation ou d'autres matières spéciales, vérifier les mentions et notifications propres.",
+   "conduite": "Contrôler chaque mention une à une dans le projet. Laisser un espace clairement signalé pour la date d'audience et pour toute donnée absente du dossier (date et lieu de naissance, nationalité, profession, numéro d'immatriculation) : ne jamais l'inventer. Ces blancs ne valent que pour le brouillon : tant qu'ils restent, l'acte n'est pas prêt à être délivré. Annexer le bordereau des pièces numérotées. Pour les instances introduites à compter du 1er octobre 2026, compléter l’avertissement de défaut de comparution par le renvoi prévu à l’article 56, 4°, au troisième alinéa de l’article 472 ; ne pas présenter ce régime comme automatique ni applicable hors de ses conditions et exceptions. Pour les locaux d'habitation ou d'autres matières spéciales, vérifier les mentions et notifications propres.",
    "doute": "Demander l'extrait d'immatriculation ou l'état civil complet du demandeur, la date d'audience obtenue du greffe et le justificatif de la tentative amiable.",
    "verifier": [
     "La date, l'heure et le lieu d'audience viennent du greffe, sinon ils restent en blanc signalé.",
@@ -1237,7 +1261,11 @@
     "J09"
    ],
    "version": "LEGIARTI000042597347",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Aucune correction supplémentaire sur les points demandés. Les champs de 752 et 855, la portée du délai de 763 et la restriction des blancs au brouillon sont correctement repris. Le renvoi à 472, alinéa 3, reste conditionnel et soumis à la date d’introduction de l’instance ; il ne doit pas devenir une formule promettant automatiquement gain de cause au demandeur. La régularisation d’un vice de forme reste subordonnée à l’absence de forclusion et à la disparition de tout grief. Cette validation porte sur les mentions générales et les distinctions décrites, non sur l’exhaustivité des formalités propres à chaque matière spéciale. Sources : Code de procédure civile, art. 54 ; Code de procédure civile, art. 56 ; Code de procédure civile, art. 752 ; Code de procédure civile, art. 855 ; Code de procédure civile, art. 763 ; Code de procédure civile, art. 472 ; Code de procédure civile, art. 114 ; Code de procédure civile, art. 115"
+   }
   },
   {
    "id": "PRO-12",
@@ -3784,20 +3812,24 @@
    "travaux": [],
    "si": [
     "achet\\w*|achat|vend\\w*|vente|livr\\w*|commande\\w*",
-    "panne|defaut\\w*|defectueu\\w*|non.conform\\w*|ne (marche|fonctionne|demarre|chauffe|s allume) (plus|pas)|cass\\w*|tomb\\w* en panne|garantie|repar\\w*|remplac\\w*|abim\\w*",
+    "panne|defaut\\w*|defectueu\\w*|non.conform\\w*|ne (marche|fonctionne|demarre|chauffe|s allume|synchronise|se connecte|repond) (plus|pas)|cass\\w*|tomb\\w* en panne|garantie|repar\\w*|remplac\\w*|abim\\w*",
     "particulier\\w*|consommat\\w*|non.professionnel\\w*|\\b(mr|mme|m\\.|monsieur|madame)|mon mari|ma femme|sa femme|son mari|couple|epoux|retraite\\w*|famille|leur (maison|appartement|cuisine|salon)|sa (maison|cuisine|voiture)|son (appartement|logement|salon)|a (son|leur) domicile|chez (elle|lui|eux|moi)|grand.public|internaute\\w*|acheteu\\w*|b2c|magasin|enseigne|garage|concession\\w*|vendeur professionnel|telephone|ordinateur|lave.\\w+|refrigerateur|canape|television|velo|\\bcgv\\b"
    ],
    "conditions": [
     "Le vendeur est un professionnel et l'acheteur un consommateur ou un non-professionnel.",
     "Il s'agit d'un bien meuble corporel.",
-    "Le défaut est apparu dans les deux ans de la délivrance."
+    "Le défaut est apparu dans les deux ans de la délivrance ; pour un contenu ou un service numérique fourni en continu pendant plus de deux ans, pendant la durée de fourniture prévue au contrat."
    ],
    "exceptions": [
     "Une vente entre particuliers ou entre professionnels relève des vices cachés ou du contrat.",
     "Pour un bien d'occasion, la présomption d'antériorité ne dure que douze mois.",
-    "Le consommateur a spécifiquement été informé d'un écart et y a expressément et séparément consenti."
+    "Le consommateur a spécifiquement été informé d'un écart et y a expressément et séparément consenti.",
+    "Bien comportant des éléments numériques, vendu avec un contenu ou un service numérique fourni en continu pendant plus de deux ans : le vendeur répond des défauts de ce contenu ou de ce service qui apparaissent pendant toute la durée de fourniture prévue, et la présomption d'antériorité suit cette durée (articles L. 217-3, 2°, et L. 217-7, 2°). Les défauts matériels du bien ne sont pas prolongés pour autant.",
+    "Même bien, fourniture prévue pour deux ans au plus ou pour une durée non fixée : deux ans à compter de la délivrance.",
+    "Deux délais distincts : la période où le défaut doit apparaître (deux ans en principe) ; puis la prescription de l'action, qui part du jour où le consommateur a connu le défaut (article L. 217-3, dernier alinéa). L'action n'est pas perdue à la fin de cette période si le défaut est apparu avant.",
+    "Contrat conclu avant le 1er janvier 2022 : régime antérieur, hors du champ de cette fiche."
    ],
-   "regle": "Le vendeur répond des défauts de conformité existant à la délivrance qui apparaissent dans un délai de deux ans ; ils sont présumés antérieurs pendant vingt-quatre mois, ou douze mois pour un bien d'occasion. Le consommateur obtient la réparation ou le remplacement puis, notamment si la mise en conformité dépasse trente jours, la réduction du prix ou la résolution.",
+   "regle": "Le vendeur répond des défauts de conformité existant à la délivrance qui apparaissent, en principe, dans les deux ans. Un défaut établi est présumé avoir existé à la délivrance pendant vingt-quatre mois, ou douze mois pour un bien d'occasion. Le consommateur demande la réparation ou le remplacement ; il a droit à la réduction du prix ou à la résolution si le vendeur refuse, dépasse trente jours ou échoue, et immédiatement, sans demande préalable, si le défaut est assez grave. Un défaut mineur, que le vendeur doit prouver, empêche la résolution, pas la réduction du prix.",
    "articles": [
     [
      "Code de la consommation",
@@ -3814,12 +3846,20 @@
     [
      "Code de la consommation",
      "L217-9"
+    ],
+    [
+     "Code de la consommation",
+     "L217-32"
     ]
    ],
-   "conduite": "Agir contre le vendeur, sans renvoyer le client vers le fabricant. Écrire pour demander la réparation ou le remplacement au choix du consommateur, et dater la demande pour faire courir les trente jours. Invoquer la présomption plutôt qu'une expertise. En rédaction : ne pas limiter cette garantie ni la confondre avec une garantie commerciale payante.",
-   "doute": "Demander la facture, la date de délivrance, l'état neuf ou d'occasion et la date d'apparition du défaut. Si le délai est dépassé, examiner les vices cachés.",
+   "conduite": "Agir contre le vendeur, sans renvoyer le client vers le fabricant. Écrire pour demander la réparation ou le remplacement au choix du consommateur, et dater la demande pour faire courir les trente jours. Établir le défaut lui-même : la présomption ne porte que sur son existence à la délivrance ; une mesure technique peut rester utile. Si une réparation a échoué, si le vendeur refuse ou dépasse trente jours, ou si le défaut est assez grave pour une mesure immédiate, demander la réduction du prix ou la résolution ; la résolution est exclue si le vendeur prouve un défaut mineur. Ne pas fonder la demande sur les seuls vices cachés lorsque cette garantie est encore ouverte. En rédaction : ne pas limiter cette garantie ni la confondre avec une garantie commerciale payante.",
+   "doute": "Demander la facture, la date du contrat, la date de délivrance, l'état neuf ou d'occasion, la date d'apparition du défaut et celle où le client l'a connu. Pour un bien connecté : demander la durée de fourniture du contenu ou du service numérique prévue au contrat, et si le défaut touche le bien lui-même ou ce service. Si le défaut est apparu après la période applicable, examiner aussi les vices cachés.",
    "version": "LEGIARTI000044142579",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Aucune correction supplémentaire sur le point demandé. La fourniture numérique continue supérieure à deux ans a désormais sa branche propre, tant pour la période d’apparition que pour la présomption ; elle n’allonge pas indistinctement la garantie des défauts matériels du bien. Les conditions de déclenchement et les vérifications demandées distinguent bien la durée de fourniture et l’objet du défaut. Les corrections antérieures sur le défaut mineur et la distinction apparition/prescription sont conservées. Validation de la rédaction dans le régime contrôlé, applicable aux contrats conclus depuis le 1er janvier 2022, pour le contrôle anticipé du 4 janvier 2027 sur les textes déjà publiés. Le dossier doit toujours établir le contrat, les dates et la nature exacte du défaut ; cet avis ne vaut pas activation du logiciel. Sources : Code de la consommation, art. L217-3 ; Code de la consommation, art. L217-7 ; Code de la consommation, art. L217-14 ; Code de la consommation, art. L217-9 ; Code de la consommation, art. L217-32"
+   }
   },
   {
    "id": "CSO-08",
@@ -3969,9 +4009,10 @@
    ],
    "exceptions": [
     "La fonction de rétractation en ligne ne concerne que les contrats à distance conclus par une interface en ligne et ouvrant droit à rétractation.",
-    "Les contrats en cours au 19 juin 2026 restent soumis aux règles antérieures."
+    "Les contrats en cours au 19 juin 2026 restent soumis aux règles antérieures.",
+    "Deux contrôles distincts : le bouton de paiement lorsque la commande oblige à payer ; la rétractation en ligne lorsque le contrat conclu par une interface en ligne ouvre ce droit. L’un n’entraîne pas l’autre."
    ],
-   "regle": "La fonction qui valide la commande porte la mention « commande avec obligation de paiement » ou une formule analogue sans ambiguïté. Pour les contrats conclus par une interface en ligne, le professionnel offre une fonctionnalité gratuite, visible et accessible pendant tout le délai, permettant de se rétracter.",
+   "regle": "La fonction qui valide la commande porte la mention « commande avec obligation de paiement » ou une formule analogue sans ambiguïté, à peine de nullité du contrat conclu par voie électronique (article L. 242-2). Pour les contrats conclus par une interface en ligne, le professionnel offre une fonctionnalité gratuite, visible et accessible pendant tout le délai, permettant de se rétracter.",
    "articles": [
     [
      "Code de la consommation",
@@ -3984,12 +4025,20 @@
     [
      "Code de la consommation",
      "D221-5"
+    ],
+    [
+     "Code de la consommation",
+     "L242-2"
     ]
    ],
-   "conduite": "Décrire dans la note de conformité le libellé exact du bouton final (« Valider » ne suffit pas) et demander l'ajout d'une fonction « renoncer au contrat ici » avec confirmation et accusé de réception. Mentionner cette fonction et son emplacement dans les conditions générales. En litige : faire constater le parcours de commande.",
-   "doute": "Demander des captures datées du parcours, la date de mise en ligne et la clientèle visée. La sanction civile d'un bouton non conforme ne figure pas dans l'article lu : jurisprudence, à vérifier.",
+   "conduite": "Décrire dans la note de conformité le libellé exact du bouton final (« Valider » ne suffit pas) et dire le risque de nullité. Demander une fonction de rétractation nommée « renoncer au contrat ici » ou par une formule analogue sans ambiguïté, puis une confirmation, puis un accusé de réception sur support durable qui reprend le contenu de la déclaration, sa date et son heure. Mentionner cette fonction et son emplacement dans les conditions générales. Ne pas la confondre avec la résiliation d'un contrat. En litige : faire constater le parcours de commande.",
+   "doute": "Demander des captures datées du parcours, la date de mise en ligne et la clientèle visée.",
    "version": "LEGIARTI000032226854",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Aucune correction supplémentaire sur les points demandés. La nullité textuelle, les formules analogues admises et le contenu de l’accusé de réception sont correctement intégrés. Maintenir deux contrôles distincts : reconnaissance de l’obligation de paiement lorsque la commande en comporte une ; fonctionnalité de rétractation lorsque le contrat conclu par une interface en ligne ouvre ce droit. Ne pas déduire du « ou » des conditions que les deux obligations s’appliquent nécessairement à tout contrat. Conserver la réserve transitoire des contrats en cours au 19 juin 2026 et la distinction avec la résiliation. Sources : Code de la consommation, art. L221-14 ; Code de la consommation, art. L242-2 ; Code de la consommation, art. L221-21 ; Code de la consommation, art. D221-5"
+   }
   },
   {
    "id": "CSO-12",
@@ -4063,6 +4112,76 @@
    "doute": "Demander la date de l'appel, l'enregistrement, l'origine du fichier et l'écrit signé. Pour un appel antérieur au 11 août 2026, lire la version alors en vigueur.",
    "version": "LEGIARTI000051830285",
    "valide": null
+  },
+  {
+   "id": "CSO-14",
+   "domaine": "Droit de la consommation",
+   "titre": "Crédit à la consommation impayé : le prêteur agit dans les deux ans, sinon il est forclos",
+   "niveau": "critique",
+   "travaux": [],
+   "si": [
+    "pret personnel|credit (?:a la consommation|renouvelable|revolving|affecte|conso)|regroupement de credits?|emprunteu\\w*|decheance du terme|(?:pret|credit|emprunt)[^.\\n]{0,60}(?:impay\\w*|echeance\\w*|mensualite\\w*|retard)|(?:impay\\w*|echeance\\w*|mensualite\\w*)[^.\\n]{0,60}(?:pret|credit|emprunt)",
+    "assign\\w*|reclam\\w*|paiement|condamn\\w*|poursui\\w*|recouvr\\w*|delais? de (?:grace|paiement)|conclusions|defen\\w*|banque|preteur|organisme"
+   ],
+   "conditions": [
+    "Le crédit entre dans le chapitre du crédit à la consommation : emprunteur personne physique, but étranger à son activité professionnelle, opération non exclue.",
+    "Le prêteur agit en paiement, ou va le faire, après une défaillance de l’emprunteur."
+   ],
+   "exceptions": [
+    "Crédit immobilier ou garanti par une sûreté sur le logement : opérations exclues. Au-delà du plafond, 100 000 euros depuis le 20 novembre 2026, l’opération est exclue aussi, sauf regroupement de crédits de l’article L. 314-10 et travaux sur un immeuble d’habitation sans sûreté immobilière (article L. 312-4, 3°). Contrats en cours au 20 novembre 2026 : lire les règles transitoires.",
+    "Réaménagement ou rééchelonnement contractuel des échéances impayées : retenir le premier incident non régularisé après le premier accord de cette nature. Un second aménagement contractuel ne fait pas repartir le délai.",
+    "Surendettement, à traiter séparément : après l’adoption du plan conventionnel de redressement, ou après la décision qui impose ou homologue les mesures visées par l’article R. 312-35, retenir le premier incident non régularisé postérieur à l’événement applicable. La règle du premier accord contractuel n’écarte pas ces événements.",
+    "Une simple reconnaissance de dette n’est pas un réaménagement. Ce délai est une forclusion : les règles d’interruption de la prescription ne lui sont pas transposées d’office (article 2220 du Code civil).",
+    "Demande en justice, même en référé : elle interrompt le délai de forclusion (article 2241 du Code civil)."
+   ],
+   "regle": "L'action en paiement du prêteur, engagée à l'occasion de la défaillance de l'emprunteur, est formée dans les deux ans de l'événement qui lui a donné naissance, à peine de forclusion : notamment le premier incident de paiement non régularisé, le non-paiement des sommes dues à la suite de la résiliation du contrat ou de son terme, ou, pour un crédit renouvelable, le dépassement non régularisé du montant total consenti.",
+   "articles": [
+    [
+     "Code de la consommation",
+     "R312-35"
+    ],
+    [
+     "Code de la consommation",
+     "L312-39"
+    ],
+    [
+     "Code de l'organisation judiciaire",
+     "L213-4-5"
+    ],
+    [
+     "Code de procédure civile",
+     "122"
+    ],
+    [
+     "Code de procédure civile",
+     "123"
+    ],
+    [
+     "Code civil",
+     "2220"
+    ],
+    [
+     "Code civil",
+     "2241"
+    ],
+    [
+     "Code de la consommation",
+     "L312-4"
+    ]
+   ],
+   "avec": 2,
+   "conduite": "Choisir d'abord l'événement de l'article R. 312-35 qui correspond au dossier : sommes dues après la résiliation ou le terme, premier incident non régularisé, dépassement non régularisé du montant total d'un crédit renouvelable, ou dépassement non régularisé à l'issue du délai de l'article L. 312-93. Regarder ensuite s'il y a eu un réaménagement contractuel, un plan ou une mesure de surendettement. Établir la date de l'événement retenu par le relevé du prêteur, ajouter deux ans et comparer à la date de l'assignation. Ne pas partir d'office d'une échéance impayée sans cette qualification. Pour l'emprunteur : si le délai est dépassé, soulever la forclusion en premier par prudence ; elle peut toutefois être proposée en tout état de cause (article 123), et une demande de délais déjà faite ne la fait pas perdre à elle seule ; si une pièce manque pour la calculer, demander l'historique complet du compte. Ne pas écrire que l'emprunteur reconnaît la dette ou son montant sans instruction de l'avocat. Pour le prêteur : assigner avant la date limite, devant le juge des contentieux de la protection.",
+   "doute": "Demander l'historique complet des paiements, le type de crédit (renouvelable ou non), la date du contrat, son montant, la date de la déchéance du terme, tout accord de réaménagement et toute décision de surendettement.",
+   "verifier": [
+    "L’événement de l’article R. 312-35 retenu, et sa date.",
+    "L’absence ou la date d’un réaménagement contractuel, d’un plan ou d’une mesure de surendettement."
+   ],
+   "version": "LEGIARTI000039347964",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Aucune correction supplémentaire sur les points demandés. Le premier réaménagement contractuel et les événements de plan ou de mesures de surendettement sont désormais correctement séparés ; le choix préalable de l’événement de R. 312-35 couvre aussi les dépassements de crédit renouvelable. La qualification précède bien le calcul, sans départ automatique depuis une échéance. Validation de cette rédaction pour le 4 janvier 2027 par anticipation, sur les textes publiés au 31 décembre 2026. Maintenir la vérification du régime temporel du contrat et de toutes les dates et pièces avant application à un dossier ; cet avis ne valide aucun décompte individuel et ne modifie pas le logiciel. Sources : Code de la consommation, art. R312-35 ; Code de la consommation, art. L312-4 ; Code de l’organisation judiciaire, art. L213-4-5 ; Code de procédure civile, art. 123 ; Code civil, art. 2220 ; Code civil, art. 2241"
+   }
   },
   {
    "id": "BAI-01",
@@ -7611,11 +7730,13 @@
    ],
    "exceptions": [
     "Accord de branche étendu fixant une autre durée minimale.",
-    "Demande écrite et motivée du salarié (contraintes personnelles, cumul d'activités).",
-    "Contrat d'une durée au plus égale à sept jours, remplacement d'un salarié absent, étudiant de moins de vingt-six ans.",
-    "Accord collectif portant les heures complémentaires jusqu'au tiers de la durée prévue."
+    "Aucune durée minimale pour un contrat d’au plus sept jours, un contrat à durée déterminée ou d’intérim conclu pour remplacer un salarié absent, ou certains cumuls avec un contrat d’insertion.",
+    "Durée inférieure à la demande écrite et motivée du salarié : contraintes personnelles ou cumul d’activités.",
+    "Étudiant de moins de vingt-six ans qui poursuit ses études : durée inférieure de droit, à sa demande, compatible avec ses études.",
+    "Répartition écrite entre les jours ou les semaines : non exigée pour les salariés des associations et entreprises d’aide à domicile et pour ceux qui relèvent d’un accord conclu en application de l’article L. 3121-44.",
+    "Accord collectif portant les heures complémentaires jusqu’au tiers de la durée prévue."
    ],
-   "regle": "Le contrat à temps partiel est écrit et mentionne la durée hebdomadaire ou mensuelle, sa répartition, les cas de modification et les limites des heures complémentaires. À défaut d'accord, la durée minimale est de vingt-quatre heures par semaine et les heures complémentaires ne peuvent dépasser le dixième de la durée prévue. Elles ne peuvent jamais porter la durée au niveau de la durée légale.",
+   "regle": "Le contrat à temps partiel est écrit et mentionne la durée hebdomadaire ou mensuelle, sa répartition, les cas de modification et les limites des heures complémentaires. À défaut d'accord, la durée minimale est de vingt-quatre heures par semaine et les heures complémentaires ne peuvent dépasser le dixième de la durée prévue. Elles ne peuvent jamais porter la durée au niveau de la durée légale ou, si elle est inférieure, de la durée fixée par la convention.",
    "articles": [
     [
      "Code du travail",
@@ -7632,12 +7753,28 @@
     [
      "Code du travail",
      "L3123-9"
+    ],
+    [
+     "Code du travail",
+     "L3123-31"
+    ],
+    [
+     "Code du travail",
+     "L3123-12"
+    ],
+    [
+     "Code du travail",
+     "L3123-24"
     ]
    ],
-   "conduite": "Vérifier la branche avant de fixer la durée. Annexer la demande écrite du salarié pour toute durée inférieure au minimum. Écrire la répartition entre les jours. En litige : à défaut d'écrit régulier, soutenir la présomption de temps plein (jurisprudence, à vérifier) et reconstituer les heures.",
+   "conduite": "Vérifier la branche avant de fixer la durée. Pour une durée inférieure au minimum, chercher d'abord si le contrat échappe à ce minimum ; n'exiger la demande écrite et motivée du salarié que s'il n'y échappe pas. Écrire la répartition entre les jours, puis une clause distincte qui dit dans quels cas cette répartition peut changer, de quelle façon, et avec quel délai de prévenance ; à défaut d'accord collectif, ce délai est de sept jours ouvrés. Sans cette clause, le refus du salarié n'est ni une faute ni un motif de licenciement. En litige : dire précisément quelle mention manque et chercher son régime de preuve ; ne pas déduire un temps plein de n'importe quelle irrégularité. Reconstituer les heures.",
    "doute": "Demander la convention collective, les plannings, les bulletins de paie et la situation personnelle du salarié.",
    "version": "LEGIARTI000033020080",
-   "valide": null
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Les corrections demandées sont intégrées : seuil conventionnel inférieur, exceptions au minimum, cas particuliers de répartition et abandon de la présomption générale de temps plein. Conserver la qualification concrète du contrat et de l’accord collectif avant le choix du minimum, du plafond et du préavis. La demande écrite et motivée pour contraintes personnelles ou cumul d’activités ne doit pas être confondue avec les régimes spécifiques, notamment la durée compatible avec les études fixée de droit à la demande de l’étudiant de moins de vingt-six ans. La validation ne réintroduit aucune présomption automatique pour toute irrégularité ; le régime probatoire d’une omission précise demeure à rechercher lorsque le dossier le nécessite. Sources : Code du travail, art. L3123-6 ; Code du travail, art. L3123-7 ; Code du travail, art. L3123-9 ; Code du travail, art. L3123-20 ; Code du travail, art. L3123-27 ; Code du travail, art. L3123-28 ; Code du travail, art. L3123-31 ; Code du travail, art. L3123-12 ; Code du travail, art. L3123-24"
+   }
   },
   {
    "id": "TRA-14",
@@ -9552,6 +9689,154 @@
    }
   },
   {
+   "id": "FAM-17",
+   "domaine": "Droit de la famille",
+   "titre": "Contester une filiation : tribunal judiciaire, avocat obligatoire, délai selon la possession d’état",
+   "niveau": "critique",
+   "travaux": [],
+   "si": [
+    "paternite|maternite|filiation|reconnaissance de (?:l )?enfant|(?:a |avoir |ai )reconnu (?:l |cet |son |mon |un )?enfant|test (?:adn|genetique)|expertise (?:genetique|biologique)|possession d etat",
+    "contest\\w*|annul\\w*|pas (?:le|son|mon) (?:pere|enfant|fils|fille)|n est pas (?:le|son|mon) (?:pere|enfant|fils|fille)|vrai pere|pere biologique|doute\\w*|adn|genetique|biologique"
+   ],
+   "conditions": [
+    "Une personne veut contester un lien de paternité ou de maternité déjà établi, ou se défend contre une telle action."
+   ],
+   "exceptions": [
+    "Demande limitée à la pension, à la résidence ou à l’autorité parentale, sans contester la filiation : juge aux affaires familiales.",
+    "Action du ministère public : règles propres (article 336 du Code civil).",
+    "Filiation établie par un jugement ou par une adoption : ce n’est pas cette action.",
+    "Élément étranger (nationalité de la mère, enfant né à l’étranger) : déterminer d’abord la loi applicable.",
+    "La suspension pendant la minorité est écrite pour le délai de dix ans de l’article 321. Ne pas prolonger pour ce motif le verrou de cinq ans de possession d’état : l’effet de la minorité sur les autres branches reste à qualifier par l’avocat."
+   ],
+   "regle": "La filiation relève de la compétence exclusive du tribunal judiciaire, et non du juge aux affaires familiales. L'avocat y est obligatoire. Trois règles de temps à ne pas confondre. 1° Possession d'état conforme au titre ayant duré au moins cinq ans depuis la naissance, ou la reconnaissance faite ensuite : nul ne peut plus contester, sauf le ministère public. 2° Possession d'état conforme au titre, plus courte : seuls l'enfant, l'un de ses père et mère ou celui qui se prétend le parent véritable peuvent agir, dans les cinq ans du jour où elle a cessé ou du décès du parent dont le lien est contesté. 3° Pas de possession d'état conforme : toute personne qui y a intérêt peut agir dans les dix ans du jour où la personne a été privée de l'état qu'elle réclame ou a commencé à jouir de l'état contesté ; à l'égard de l'enfant, ce délai de dix ans est suspendu pendant sa minorité.",
+   "articles": [
+    [
+     "Code de l'organisation judiciaire",
+     "R211-3-26"
+    ],
+    [
+     "Code civil",
+     "333"
+    ],
+    [
+     "Code civil",
+     "334"
+    ],
+    [
+     "Code civil",
+     "321"
+    ],
+    [
+     "Code civil",
+     "332"
+    ],
+    [
+     "Code de procédure civile",
+     "760"
+    ],
+    [
+     "Code de procédure civile",
+     "1149"
+    ]
+   ],
+   "avec": 3,
+   "conduite": "Saisir le tribunal judiciaire par avocat ; ne jamais orienter cette action vers le juge aux affaires familiales. Établir d'abord la possession d'état et sa durée : elle décide de la branche, de qui peut agir et jusqu'à quand. Dire la branche retenue et ses dates. Tant que la juridiction, la qualité pour agir ou le délai ne sont pas établis, ne donner aucune date limite comme définitive et laisser l'acte en brouillon. Expertise génétique, effets sur la contribution et incidence de la minorité hors de l'article 321 : à qualifier par l'avocat, sans affirmation.",
+   "doute": "Demander l'acte de naissance et la date de naissance de l'enfant, la date de la reconnaissance, la durée pendant laquelle l'enfant a été élevé comme tel et la date à laquelle cela a cessé.",
+   "verifier": [
+    "La date et le mode d’établissement de la filiation.",
+    "La réalité, la durée et la fin de la possession d’état."
+   ],
+   "version": "LEGIARTI000039013386",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Les corrections demandées sont intégrées : compétence et avocat, séparation des trois règles de temps, point de départ de 321 et date de naissance de l’enfant. Validation de cette rédaction dans son champ, pour le 4 janvier 2027 par anticipation au regard des textes publiés au 31 décembre 2026. La formule du tableau « suspension limitée à 321 » décrit ici le seul calcul validé ; elle ne doit pas être comprise comme affirmant que la minorité est sans effet sur toute autre prescription. L’effet de la minorité hors 321, l’expertise, les effets sur la contribution et l’élément étranger demeurent expressément réservés à l’avocat. En présence de ces questions déterminantes non résolues, la fiche ne doit produire aucune date limite définitive ni autoriser la finalisation. Cet avis ne modifie pas le logiciel. Sources : Code de l'organisation judiciaire, art. R211-3-26 ; Code de procédure civile, art. 760 ; Code civil, art. 321 ; Code civil, art. 333 ; Code civil, art. 334"
+   },
+   "bloque": true,
+   "suspend_doute": true,
+   "reserves": [
+    {
+     "si": [
+      "mineur\\w*|minorite|enfant de \\d+ (?:mois|ans)|ne\\w* (?:le|en) [^.;]{0,20}20(?:09|1\\d|2\\d)",
+      "possession d etat|cinq ans|\\b5 ans"
+     ],
+     "porte": "^(?!.*\\b(?:dix|10) ans)(?=.*(?:suspen\\w*|minorite))",
+     "texte": "Minorité de l’enfant : sa suspension n’est établie que pour le délai de dix ans de l’article 321. Son effet sur les autres délais n’est pas tranché.",
+     "faire": "qualifiez vous-même l’effet de la minorité avant de retenir une date limite",
+     "ecrire": "Saisis le tribunal judiciaire par avocat, jamais le juge aux affaires familiales. N’écris aucune date limite ; laisse l’effet de la minorité entre crochets."
+    },
+    {
+     "si": [
+      "nationalite (?!francaise)|double nationalite|ne\\w* a l etranger|loi (?:etrangere|applicable|personnelle)|droit international|ressortissant\\w*"
+     ],
+     "texte": "Élément étranger : la loi applicable à la filiation n’est pas déterminée par le logiciel.",
+     "faire": "déterminez d’abord la loi applicable ; les délais français ne sont pas retenus d’office",
+     "ecrire": "N’affirme ni la loi applicable ni un délai ; laisse ces points entre crochets."
+    },
+    {
+     "si": [
+      "expertise|\\badn\\b|test genetique"
+     ],
+     "porte": "(?!)",
+     "texte": "Expertise génétique et effets sur la contribution : à qualifier par l’avocat.",
+     "faire": "vérifiez les conditions de l’expertise et l’effet d’une annulation sur les sommes déjà versées",
+     "ecrire": "N’affirme rien sur la portée du test déjà fait ni sur le remboursement des sommes versées."
+    }
+   ]
+  },
+  {
+   "id": "FAM-18",
+   "domaine": "Droit de la famille",
+   "titre": "Accord des parents à homologuer : l’acte dit comment l’enfant a été informé de son droit à être entendu",
+   "niveau": "critique",
+   "travaux": [],
+   "si": [
+    "homologu\\w*|homologation|force executoire|formule executoire|convention (?:parentale|entre (?:les )?parents|de residence)|accord (?:parental|entre (?:les )?parents|des parents)",
+    "enfant\\w*|fils|fille\\w*|mineur\\w*|autorite parentale|residence alternee|droit de visite|pension alimentaire"
+   ],
+   "conditions": [
+    "Un accord doit être homologué par le juge ou recevoir la formule exécutoire du greffe.",
+    "Il concerne un enfant mineur capable de discernement, notamment pour l’exercice de l’autorité parentale."
+   ],
+   "exceptions": [
+    "Enfant sans discernement suffisant : dire pourquoi dans l’acte ; le texte ne fixe aucun âge.",
+    "Divorce par consentement mutuel sans juge : règles propres, l’enfant qui demande à être entendu impose de passer devant le juge (article 229-2 du Code civil, fiche FAM-05)."
+   ],
+   "regle": "Lorsque l'accord concerne un mineur capable de discernement, notamment sur les modalités d'exercice de l'autorité parentale, l'acte mentionne les conditions dans lesquelles le mineur a été informé de son droit à être entendu par le juge ou la personne désignée par lui et à être assisté par un avocat. À défaut, l'accord ne peut être ni homologué par le juge, ni revêtu de la formule exécutoire par le greffe.",
+   "articles": [
+    [
+     "Code de procédure civile",
+     "1541-2"
+    ],
+    [
+     "Code civil",
+     "388-1"
+    ],
+    [
+     "Code civil",
+     "373-2-7"
+    ],
+    [
+     "Code de procédure civile",
+     "338-1"
+    ]
+   ],
+   "avec": 2,
+   "conduite": "Qualifier d'abord le discernement de chaque enfant. Pour chaque enfant qui en est capable, écrire qui l'a informé, quand et comment, de son droit à être entendu et à être assisté par un avocat, et ce qu'il a répondu. Ne jamais inventer l'information ni la réponse. Un blanc signalé suffit pour préparer le brouillon, mais il ne vaut pas la mention : tant qu'il reste, l'accord n'est pas prêt à être homologué ni à recevoir la formule exécutoire. Si l'enfant demande à être entendu, le dire au juge.",
+   "doute": "Demander l'âge de chaque enfant, la date et la façon dont il a été informé, et sa réponse.",
+   "verifier": [
+    "Chaque enfant capable de discernement a été informé, par qui, quand et comment."
+   ],
+   "version": "LEGIARTI000051930500",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2027-01-01",
+    "perimetre": "Aucune correction supplémentaire sur les points demandés. La qualification du discernement, l’information sur les deux droits, l’interdiction de l’inventer et la distinction brouillon/acte prêt à homologuer sont correctement intégrées. Valider la consigne de ne pas finaliser ou transmettre comme prêt un accord auquel manque la mention effectivement requise, sous réserve du discernement de chaque enfant. L’audition est de droit si le mineur la demande ; ne pas inventer la réponse de l’enfant. Le régime distinct du divorce sans juge reste réservé comme dans la fiche. La validation documentaire n’opère elle-même aucune activation. Sources : Code de procédure civile, art. 1541-2 ; Code civil, art. 388-1 ; Code civil, art. 373-2-7 ; Code de procédure civile, art. 338-1 ; Code civil, art. 229-2"
+   },
+   "bloque": true,
+   "suspend_doute": true
+  },
+  {
    "id": "PRP-09",
    "domaine": "Procédure pénale",
    "titre": "Ordonnance pénale : opposition dans les quarante-cinq jours pour un délit, trente jours pour une contravention",
@@ -9656,6 +9941,57 @@
     "par": "Avocat auteur du logiciel (AUTHORS.md)",
     "date": "2026-12-31",
     "perimetre": "Aucune correction supplémentaire. Validation du mécanisme décrit ; le point de départ des six mois demeure expressément à qualifier avant tout calcul définitif. Sources : Code du travail, art. L1242-5 ; Code du travail, art. L1233-45"
+   }
+  },
+  {
+   "id": "TRA-21",
+   "domaine": "Droit du travail",
+   "titre": "Prestataire indépendant placé dans les conditions d’un salarié : risque de contrat de travail et de travail dissimulé",
+   "niveau": "critique",
+   "travaux": [],
+   "si": [
+    "auto.?entrepreneu\\w*|micro.?entrepreneu\\w*|micro.?entreprise|independant\\w*|freelance|prestataire|contrat de prestation|prestation de services?|sous.?trait\\w*",
+    "horaires? (?:impose|fixe|de)\\w*|planning|sous (?:l |son |notre |leur )?(?:autorite|direction|ordres?|responsabilite)|conges? (?:valide|accorde|a demander|sur accord)\\w*|exclusivite|temps plein|ancien(?:ne)? salarie\\w*|eviter (?:les |des )?(?:charges|cotisations|embauche)|sans (?:l )?embaucher|comme (?:un|une) salarie\\w*|materiel (?:fourni|de l entreprise)|chaque (?:jour|semaine|matin)|du lundi au vendredi|sanction\\w*"
+   ],
+   "conditions": [
+    "Une personne est présentée comme travailleur indépendant ou prestataire.",
+    "Des éléments du dossier la placent sous l’autorité du donneur d’ordre : horaires, ordres, contrôle, sanction, exclusivité de fait, moyens fournis, remplacement d’un poste salarié."
+   ],
+   "exceptions": [
+    "Conditions de travail définies exclusivement par la personne elle-même ou par le contrat avec son donneur d’ordre : elle est présumée indépendante (article L. 8221-6-1). Cette présomption n’exclut pas définitivement la requalification.",
+    "Travailler au profit d’une société ne suffit pas : la subordination suppose l’autorité de donner des ordres et des directives, d’en contrôler l’exécution et de sanctionner les manquements (Cass., 16 juin 2026, n° 24-85.224).",
+    "Le travail dissimulé suppose en plus une intention, et l’indemnité de six mois une rupture : trois preuves distinctes, aucune ne se déduit des autres."
+   ],
+   "regle": "La personne immatriculée est présumée ne pas être liée au donneur d'ordre par un contrat de travail. Un contrat de travail peut toutefois être établi lorsqu'elle fournit des prestations dans des conditions qui la placent dans un lien de subordination juridique permanente. La dissimulation d'emploi salarié est alors établie si le donneur d'ordre s'est soustrait intentionnellement, par ce moyen, à ses obligations d'employeur ; en cas de rupture, l'indemnité forfaitaire est de six mois de salaire.",
+   "articles": [
+    [
+     "Code du travail",
+     "L8221-6"
+    ],
+    [
+     "Code du travail",
+     "L8221-5"
+    ],
+    [
+     "Code du travail",
+     "L8223-1"
+    ],
+    [
+     "Code du travail",
+     "L8221-6-1"
+    ]
+   ],
+   "avec": 3,
+   "conduite": "Ne pas rédiger un contrat de prestation qui organise en réalité un emploi salarié. Dire à l'avocat, avec les faits du dossier, le risque de requalification, de rappel de cotisations, d'indemnité forfaitaire et de sanction pénale, et proposer deux voies : un contrat de travail, ou une prestation réellement autonome. Effacer une clause ne suffit pas si la réalité ne change pas. Le contrat demandé reste un brouillon tant que l'avocat n'a pas choisi.",
+   "doute": "Demander qui fixe les horaires et les tâches, qui fournit le matériel, si la personne a d'autres clients, si elle occupait auparavant le même poste comme salariée, et comment elle est payée.",
+   "verifier": [
+    "Les conditions réelles de travail : horaires, ordres, contrôle, moyens, autres clients."
+   ],
+   "version": "LEGIARTI000044056617",
+   "valide": {
+    "par": "Avocat auteur du logiciel (AUTHORS.md)",
+    "date": "2026-12-31",
+    "perimetre": "Validation du champ et de la précaution de ne pas livrer un contrat de prestation contredit par les conditions réelles. La subordination suppose l’autorité permettant de donner des ordres et directives, d’en contrôler l’exécution et de sanctionner les manquements ; une activité au profit d’une société ne suffit pas. La présomption de L. 8221-6-1 n’exclut pas définitivement la requalification. Garder distincts la preuve du contrat de travail, l’élément intentionnel de dissimulation et la condition de rupture pour l’indemnité de six mois. Aucun classement automatique en travail dissimulé. Sources : Code du travail, art. L8221-6 ; art. L8221-6-1 ; art. L8221-5 ; art. L8223-1 ; Cass., 16 juin 2026, n° 24-85.224"
    }
   },
   {

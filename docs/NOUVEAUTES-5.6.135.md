@@ -14,6 +14,23 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Produire › Modèles › Vos travaux fréquents** : vous lisez chaque fiche et vous y ajoutez les consignes de votre cabinet.
 - **Le mode Rapide lit maintenant les textes de loi** et relit l'écrit pour y chercher les confidences. Il est un peu plus long qu'avant.
 
+## Les questions de droit sont posées avant d'écrire
+
+- Avant de rédiger, l'IA dresse la liste des questions de droit de votre dossier : le bon tribunal, le délai pour agir, les mentions obligatoires, la règle qui protège votre client.
+- Le logiciel cherche ensuite les articles de chaque question dans la copie officielle de votre poste, puis les lit en entier. L'IA ne choisit que parmi des articles qui existent.
+- Une fois l'écrit prêt, chaque question est reprise. Si l'écrit l'oublie, il est corrigé une fois. S'il manque encore une réponse appuyée sur un texte lu, l'écrit est signalé incomplet et la question vous est montrée.
+- La recherche comprend maintenant le sens : une question sur la « prescription » trouve l'article qui parle de « forclusion ». Votre poste prépare cette recherche une seule fois, quand il est libre.
+
+## Une liste de contrôle pour chaque type d'acte
+
+- Vingt et un actes ont leur liste : assignation, conclusions, injonction de payer, contrat à durée déterminée ou à temps partiel, rupture conventionnelle, accord des parents, statuts, procès-verbal, congé, commandement de payer…
+- Chaque mention obligatoire est donnée à l'IA avant l'écriture, avec l'article qui l'impose. Puis le programme la cherche lui-même dans l'acte : l'IA ne se contrôle pas seule.
+- Une mention absente est écrite une fois. Si elle manque encore, le document Word attend votre décision. Un blanc « [À COMPLÉTER : …] » suffit pour un brouillon seulement : l'envoi est refusé tant qu'il en reste un.
+- La suspension n'a lieu que si l'article lu sur votre poste impose toujours cette mention. Sinon, vous êtes seulement prévenu.
+- Chaque contrôle reste dans son champ : tribunal judiciaire, appel ou procédure orale ; congé pour reprise ou pour vente ; société civile ou commerciale ; caution devant notaire ou avocat.
+- Ce que le programme ne sait pas vérifier est dit : pièces réellement jointes, minimum légal d'une indemnité, réalité d'une concession.
+- Cette liste n'est pas un contrôle complet de validité. Une mention présente n'est pas pour autant exacte : le contenu de l'acte reste à relire.
+
 ## Les pièges sont cherchés avant de rédiger
 
 - **ALJE, le moteur de réflexes juridiques.** Avant d'écrire, l'IA vérifie les pièges connus de votre dossier : prescription, tribunal compétent, mentions obligatoires, accord du conjoint, plafonds.
@@ -137,22 +154,26 @@ Cette règle valait pour le travail complet. Elle vaut maintenant pour tout envo
 
 ## Les premiers réflexes juridiques validés par un avocat
 
-- Soixante-six points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
+- Soixante-seize points de contrôle sont actifs. Les douze premiers : tribunal de commerce et défendeur non commerçant, compétence du conseil de prud'hommes, prêt de la société à son dirigeant, cession d'un bien commun, sommes accessoires réclamées à un particulier, congé du bailleur commercial, logement de la famille, transaction pour un mineur ou un majeur protégé, lettres entre avocats, délais de paiement entre professionnels, délais de grâce, remise de l'assignation au greffe.
 - Treize autres : débiteur en procédure collective (poursuites arrêtées, déclaration de créance, relevé de forclusion, paiement des dettes antérieures, contrats en cours, assignation par un créancier, intérêts), saisie sans titre exécutoire, contestation d'une saisie de compte, délai de recours, prescription entre professionnels, juridictions désignées pour les pratiques restrictives, les marques et le droit d'auteur.
 - Trois nouveaux : ordonnance de protection à signifier au défendeur dans les deux jours, paiement direct d'une pension alimentaire impayée, délai pour s'opposer à une ordonnance pénale.
 - Neuf autres : transaction (la renonciation ne vaut que pour le litige décrit), information avant une franchise ou une exclusivité, sous-traitance de données personnelles, fuite de données, barème du licenciement injustifié, affectation du résultat, opposition à une marque, départ du locataire d'un logement, droit de rétractation du consommateur.
 - Dix-neuf autres : juge du bail commercial et procédure sur mémoire, créanciers inscrits avant la résiliation du bail, lettre au locataire qui ne paie pas, congé d'un logement, embauche après un licenciement économique, contrat à durée déterminée, délais pour agir en droit du travail, tentative amiable avant procès, dispositif des conclusions, délais en appel, prescription d'une facture due par un particulier, actes qui interrompent la prescription, revendication d'un bien vendu avec réserve de propriété, vices cachés, agent commercial, prix de vente d'un fonds et créanciers, cession de droits d'auteur, création commandée à un indépendant.
 - Dix derniers : loyers impayés d'un logement et clause résolutoire, vote quand les parts sont démembrées, divorce par consentement mutuel, marque non exploitée, exceptions de procédure, loyer mensuel et garantie du commerçant, rupture conventionnelle, caution d'une personne physique, indemnités de licenciement, rupture ou forte baisse d'une relation commerciale.
+- Dix de plus : faux indépendant et risque de contrat de travail, injonction de payer, contestation d’une filiation, information de l’enfant dans l’accord des parents, avocat obligatoire ou non, mentions de l’assignation, contrat à temps partiel, bouton de commande et rétractation en ligne, délai du prêteur pour un crédit à la consommation, garantie légale de conformité.
+- **Filiation et accord des parents : ce qui n’est pas établi retient l’acte.** S’il manque une date de naissance ou l’information donnée à l’enfant, le brouillon reste possible, mais le document Word attend votre décision.
 - Même quand aucun de ces points ne concerne votre dossier, l'IA se pose les questions générales avant d'écrire : qui peut agir, quel délai court, quelles pièces se contredisent, quelle somme n'est pas justifiée.
 - Ils rappellent la règle avant la rédaction, puis vérifient l'acte. Les plus graves peuvent le suspendre.
 - Les autres restent sans effet tant qu'un avocat ne les a pas validés.
 
-## Trois contrôles qui évitent des erreurs dans un acte
+## Des contrôles qui évitent des erreurs dans un acte
 
 - **Un nom de famille n'est plus supposé.** Si aucune pièce ne donne celui d'un enfant ou d'un proche, l'acte laisse « [À COMPLÉTER : nom de famille] » et vous le signale.
 - **La date d'un fait passé n'est plus recalculée.** Un licenciement notifié le 18 juin garde sa date, même si un délai part de ce jour.
 - **Moins de fausses alertes.** Une date d'entrée en vigueur n'est plus prise pour une date limite. Un montant obtenu par un calcul (« 8 mois × 2 100 euros ») est montré avec son opération au lieu d'être dit introuvable. Le logiciel ne redemande plus ce que votre demande dit déjà : la forme de la société, la juridiction, la partie que vous défendez.
 - **Un calcul juste n'est plus modifié.** Le logiciel ne corrige un résultat que s'il a lu l'opération entière.
+- **Un vote rejeté n'est plus écrit comme une décision prise.** Le procès-verbal vous est signalé avant signature.
+- **Le courriel de votre client n'est plus produit comme pièce** quand vous demandez l'acte et une explication à part.
 
 ## Document créé pendant une coupure réseau
 
@@ -162,4 +183,6 @@ Si la connexion s'interrompait juste après le dépôt d'un nouveau document, un
 
 - Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.
 - Une loi parue depuis moins d'une semaine peut manquer.
-- L'IA peut encore se tromper. Un écrit se relit toujours avant de partir.
+- **L'IA se trompe encore souvent.** Sur vingt dossiers fictifs neufs, notés à l'aveugle le 1er janvier 2027, neuf réponses sur vingt étaient sans erreur grave. Neuf des onze réponses fautives n'en prévenaient pas.
+  Les causes : un article décisif jamais lu, un article mal appliqué, une instruction du client oubliée.
+- **L'absence d'alerte ne veut pas dire que l'écrit est juste.** Elle dit seulement que les contrôles du programme n'ont rien trouvé. Un écrit se relit toujours avant de partir.

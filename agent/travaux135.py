@@ -18,6 +18,7 @@ DONNEES = Path(__file__).resolve().parent / 'data' / 'travaux135.json'
 REGLAGE, CONSIGNES_MAX = 'travaux135:consignes', 4000
 REGLAGE_TRAMES, TRAME_MAX = 'travaux135:trames', 12000
 ARTICLES_MAX, PART = 24, .6           # articles lus d'office ; part de la place des textes de loi qu'ils peuvent prendre
+PART_QUESTIONS = .8                    # les questions du dossier sont posées : la recherche qui suit en mode complet garde le reste
 _VERBE = (r"(?:redig\w*|prepar\w*|ecri[srtv]\w*|dress\w*|etabli\w*|cre(?:e|er|es|ez|ation)\b|constitu\w*|fai[st]\b|faire|faites|realis\w*|produi\w*|genere\w*|redaction|propos\w*|modifi\w*|complet\w*|"
           r"met(?:s|tre|tez)\b|il me faut|je veux|je voudrais|j.ai besoin d|besoin d|assign\w*|recouvr\w*|lance[rz]?|relance[rz]?|approuv\w*|depos\w*|convoqu\w*|repon[ds]\w*|envoi\w*|envoy\w*|conclu(?:s|re|ez)\b)")
 _REPONSE = r"\brepon\w+ (?:a|au|aux) (?:(?:la|l.|le|les|leur|leurs|sa|ses|son|cette|ces|ce|cet) ?)?(?:\w+ ){0,2}?(?:%s)\b"
@@ -509,6 +510,20 @@ def cherches(desk, question, fixes, place, modele, pieces=()):
     return reunir(fixes, [d for d in trouves if not _hors_regime(d, nom)])
 
 
+def poser_questions(desk, question, pieces, appeler):
+    """Les questions de droit du dossier et leurs articles (``questions135``). Une panne ici n'arrête pas le travail : il se fait avec les listes préparées, comme avant."""
+    from . import questions135
+    try:
+        return questions135.preparer(desk, question, pieces, appeler)
+    except Exception as ex:   # noqa: BLE001 — aide à la recherche ; une pause ou un arrêt demandé, eux, remontent
+        from .arret5643 import STOP_CODES
+        from .common import Stop
+        if isinstance(ex, Stop) and (str(ex).split(':')[0] in STOP_CODES or appeler is None):
+            raise
+        desk.audit('questions135_echec', {'motif': str(ex).split(':')[0][:60] if isinstance(ex, Stop) else type(ex).__name__})
+        return []
+
+
 def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=None, appeler=None):
     """{'fiche', 'droit', 'avis', 'points', 'calculs', 'manque'} pour ce travail. Sans fiche reconnue, un mode rapide lit au moins les textes que la demande appelle."""
     from .fiabilite135 import appelle_du_droit
@@ -527,19 +542,29 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
     if len(reflexes or ()) > alje135.MAX:
         from .travail133 import trier_reflexes
         reflexes = trier_reflexes(appeler, question, pieces, reflexes)
+    decisifs = []
     if reflexes:
         # « avec » : combien d'articles du réflexe se lisent ensemble (le minimum d'une rupture conventionnelle est dans un autre article que la rupture)
         decisifs = [tuple(r['articles'][0]) for r in reflexes] + [tuple(a) for r in reflexes for a in r['articles'][1:r.get('avec', 1)]]
         refs = list(dict.fromkeys(decisifs[:REFLEXES_LUS] + refs + decisifs[REFLEXES_LUS:]))[:ARTICLES_MAX]
     if francais:      # l'article qui fait courir un délai du dossier passe avant tout
         refs = list(dict.fromkeys(echeances135.articles(question, pieces) + refs))[:ARTICLES_MAX]
-    lus = lire(desk, refs, question, pieces, int(place * PART), (f or {}).get('date') or 'contrat')
-    if rapide and francais and (f is None or f['id'] in RECHERCHE):
+    questions = poser_questions(desk, question, pieces, appeler) if francais and (f or appelle_du_droit(question)) else []
+    from .mentions135 import references as mentions_imposees
+    imposes = mentions_imposees(question, pieces) if francais else []      # les textes qui imposent une mention dans cet acte
+    refs = list(dict.fromkeys(imposes + refs))[:ARTICLES_MAX]
+    if questions:      # 5.6.135 : le premier texte de chaque question, ceux qui imposent une mention, celui de chaque règle validée, puis les autres textes des questions, puis les listes préparées pour ce type d'écrit
+        from .questions135 import references
+        cherchees = references(questions)
+        premiers = list(dict.fromkeys(q['articles'][0] for q in questions if q['articles']))
+        refs = list(dict.fromkeys(echeances135.articles(question, pieces) + premiers + imposes + decisifs[:REFLEXES_LUS] + cherchees + refs))[:ARTICLES_MAX + len(questions)]
+    lus = lire(desk, refs, question, pieces, int(place * (PART if not questions else PART_QUESTIONS if not rapide else 1)), (f or {}).get('date') or 'contrat')
+    if rapide and francais and not questions and (f is None or f['id'] in RECHERCHE):
         lus = cherches(desk, question, lus, int(place * PART), modele, pieces)
     if not f:
-        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'modele': None, 'points': [], 'calculs': [], 'manque': [], 'reflexes': reflexes}
+        return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'modele': None, 'points': [], 'calculs': [], 'manque': [], 'reflexes': reflexes, 'questions': questions, 'mentions': francais}
     attendus, modele_suivi = points(f, contexte, lus), trame(f, question, contexte, trame_du_cabinet(desk, f['id']), lus) if francais else ''
-    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi, suivi['controles'] if suivi and modele_suivi == suivi['texte'] else ()), 'trame': modele_suivi, 'modele': suivi, 'points': attendus, 'manque': manquants(f, contexte, question), 'reflexes': reflexes,
+    return {'fiche': f, 'droit': lus, 'avis': avis(f, attendus, consignes(desk, f['id']), modele_suivi, suivi['controles'] if suivi and modele_suivi == suivi['texte'] else ()), 'trame': modele_suivi, 'modele': suivi, 'points': attendus, 'manque': manquants(f, contexte, question), 'reflexes': reflexes, 'questions': questions, 'mentions': francais,
             'calculs': (calculs_comptes(question, pieces, lus) if f['id'] == 'approbation_comptes' else []) + echeances_dites(f, question, pieces, lus)}
 
 

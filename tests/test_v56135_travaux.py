@@ -332,7 +332,8 @@ class Reglage(unittest.TestCase):
 
     def test_demande_sans_verbe(self):
         for q, qui, quoi in (('Lettre à Me Poncelet : on accorde l’échéancier.', True, 'correspondance'), ('Projet de lettre à Me Hautecoeur, avocate de la mère : ton apaisé.', True, 'correspondance'),
-                             ('Mets en demeure la société Galetas de payer.', True, 'mise_en_demeure'), ('Courriel à mon client : le jugement est rendu.', False, 'correspondance'),
+                             ('Mets en demeure la société Galetas de payer.', True, 'mise_en_demeure'), ('Mets la société Galetas en demeure sous huit jours et, à défaut, assignation.', True, 'mise_en_demeure'),
+                             ('Courriel à mon client : le jugement est rendu.', False, 'correspondance'),
                              ('Lettre de l’adversaire du 3 mars : que veut-il ?', False, None), ('Mon client veut faire appel. Quel est le dernier jour ? Donne-moi le calcul.', False, 'delais'),
                              ('Rédige l’appel de mon client.', True, None)):
             self.assertEqual((C.pour_un_tiers(q), (T.reconnaitre(q) or {}).get('id')), (qui, quoi), q)

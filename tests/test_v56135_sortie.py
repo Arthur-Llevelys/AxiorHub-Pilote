@@ -102,6 +102,14 @@ class Bordereau(unittest.TestCase):
         self.assertIn('Voir pièce n° 2.', t)
         self.assertIn('| 2 | Lettre', t)
 
+    def test_la_fiche_de_rendez_vous_du_cabinet_ne_se_produit_pas(self):
+        fiche = {'titre': 'Fiche de rendez-vous, 17 novembre 2026', 'texte': 'Cliente : Mme Rose Lambert, infirmière.'}
+        t, partis = S.pieces('Bordereau des pièces\n\n1. Fiche de rendez-vous du 17 novembre 2026 indiquant l’état civil.\n2. Copie du bail du 1er septembre 2025.', [fiche, {'titre': 'Bail du 1er septembre 2025', 'texte': 'Bail.'}], ASSIGNER)
+        self.assertEqual(len(partis), 1)
+        self.assertNotIn('Fiche', t)
+        self.assertIn('1. Copie du bail', t)
+        self.assertFalse(S.confiee({'titre': 'Fiche de rendez-vous médical du 3 mai 2026', 'texte': 'Service de radiologie.'}))
+
     def test_par_le_passage_obligatoire(self):
         v = passer(ACTE, ASSIGNER, [], DOSSIER)
         self.assertNotIn('Courriel de Mme Lambert', v['texte'])

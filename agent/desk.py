@@ -179,6 +179,7 @@ JOBS |= {'banc_note56126'}   # 5.6.126 (lot BQ) : banc noté avec le modèle loc
 JOBS |= {'revue56117_remplir'}   # 5.6.117 (lot B, B3) : remplissage de la revue des documents par le modèle configuré (droits de la personne relus, jamais d'envoi)
 JOBS |= {'legi56126_telecharger'}   # 5.6.126 (lot BK) : copie locale des codes (données ouvertes LEGI), lancée par l'administrateur
 USER_JOBS |= {'legi56126_telecharger'}
+JOBS |= {'sens135_codes'}   # 5.6.135 : empreintes des articles des codes, calculées sur ce poste
 JOBS |= {'jurisprudence56128_telecharger'}   # 5.6.128 (P5) : décisions et conventions collectives hors ligne (DILA), lancées par l'administrateur
 USER_JOBS |= {'jurisprudence56128_telecharger'}
 JOBS |= {'essai_connecteur134'}   # 5.6.134 (J134-09) : l'IA choisie sait-elle se servir de cette source ? (aucune donnée de client)
@@ -1303,6 +1304,9 @@ class Desk:
         if kind=='legi56126_telecharger':   # 5.6.126 (lot BK)
             from .legi56126 import job as _legi
             return _legi(self,args)
+        if kind=='sens135_codes':   # 5.6.135 : empreintes des articles, pour la recherche par le sens
+            from .sens135 import job as _sens135
+            return _sens135(self,args)
         if kind=='jurisprudence56128_telecharger':   # 5.6.128 (P5)
             from .jurisprudence56128 import job as _jurisprudence
             return _jurisprudence(self,args)
@@ -2320,6 +2324,8 @@ def worker(c,worker_id='1'):
                         try:   # 5.6.135 (LOI-1) : codes officiels, une vérification par semaine une fois installés
                             from .ecran_codes135 import tick as _codes135
                             _codes135(desk)
+                            from .sens135 import tick as _sens135   # empreintes des articles : seulement ce qui manque, la file libre
+                            _sens135(desk)
                         except Exception:   # noqa: BLE001 — jamais bloquant pour la file
                             pass
                         try:   # 5.6.134 (lot AZ) : conduite des dossiers (événements reçus, étapes à préparer)

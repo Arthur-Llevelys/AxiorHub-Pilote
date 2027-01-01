@@ -1620,6 +1620,10 @@
    [
     "Que peut-il demander au garage ?",
     "M. A. a acheté une voiture d'occasion en mars, la boîte de vitesses est cassée depuis juin."
+   ],
+   [
+    "Le vendeur refuse toute prise en charge",
+    "Mme A. a acheté une montre connectée il y a trois ans, avec un service de cinq ans ; elle ne synchronise plus."
    ]
   ],
   "non": [
@@ -4534,6 +4538,98 @@
    [
     "Procès-verbal d'approbation des comptes",
     "Trois associés en pleine propriété."
+   ]
+  ]
+ },
+ "FAM-17": {
+  "oui": [
+   [
+    "Consultation pour M. A, qui veut contester sa paternité",
+    "Il a reconnu l'enfant en 2021. Un test ADN fait à l'étranger l'exclut."
+   ],
+   [
+    "Le mari n'est pas le père de l'enfant, que peut-il faire ?",
+    "La filiation est établie par la présomption de paternité ; il doute depuis 2025."
+   ]
+  ],
+  "non": [
+   [
+    "Demande de baisse de pension alimentaire",
+    "Le père a perdu son emploi, l'enfant vit chez sa mère."
+   ],
+   [
+    "Rédige un bail commercial",
+    "Local de 80 m²."
+   ]
+  ]
+ },
+ "FAM-18": {
+  "oui": [
+   [
+    "Convention entre les parents à faire homologuer",
+    "Deux enfants de 9 et 14 ans, résidence alternée."
+   ],
+   [
+    "Requête en homologation de l'accord parental",
+    "Fille de 13 ans, pension de 200 euros."
+   ]
+  ],
+  "non": [
+   [
+    "Homologue la transaction entre deux sociétés",
+    "Litige sur une livraison."
+   ],
+   [
+    "Assignation en paiement d'un loyer",
+    "Trois mois impayés."
+   ]
+  ]
+ },
+ "CSO-14": {
+  "oui": [
+   [
+    "Conclusions pour l'emprunteur assigné par la banque",
+    "Prêt personnel de 12 000 euros, première échéance impayée en mars 2024, assignation en novembre 2026."
+   ],
+   [
+    "L'organisme réclame le solde du crédit renouvelable",
+    "Mensualités impayées depuis 2023, il menace d'assigner en paiement."
+   ],
+   [
+    "Conclusions pour l’emprunteur",
+    "Crédit renouvelable, plafond dépassé en janvier 2024, plan de surendettement adopté en juin 2024, assignation en décembre 2026."
+   ]
+  ],
+  "non": [
+   [
+    "Mise en demeure d'un client professionnel",
+    "Trois factures de marchandises impayées."
+   ],
+   [
+    "Rédige une clause de non-concurrence",
+    "Commercial, deux ans."
+   ]
+  ]
+ },
+ "TRA-21": {
+  "oui": [
+   [
+    "Contrat de prestation avec un auto-entrepreneur",
+    "Il travaillera du lundi au vendredi, sur planning, avec le matériel de l'entreprise."
+   ],
+   [
+    "Rédige un contrat de freelance pour notre ancienne salariée",
+    "Horaires fixes, congés à demander, pour éviter les charges."
+   ]
+  ],
+  "non": [
+   [
+    "Contrat de prestation informatique entre deux sociétés",
+    "Création d'un site, livraison en mars, prix forfaitaire."
+   ],
+   [
+    "Congé donné au locataire",
+    "Logement meublé."
    ]
   ]
  }

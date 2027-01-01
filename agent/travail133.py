@@ -372,6 +372,7 @@ def _dire_constats(constats):
     """Ce que le programme a vu (controles134), dit à l'IA qui corrige."""
     phrases = {'secret': '« %s » ne figure que dans les notes confidentielles : retire cette information du document.', 'note': 'Une note interne est restée dans le document : retire-la.',
                'condition': 'Le client a posé une condition, à reprendre avec l’accord : « %s »', 'jour': '« %s » : cette date est un %s.',
+               'heures': '« %s » est faux : entre ces heures, il y a %s. Corrige la durée et retire tout ce qui en était déduit.',
                'duree': '« %s » : le compte est de %s. Garde celui que fixe la règle.', 'total': 'Le total « %s » n’est pas la somme de la colonne : %s.',
                'report': '« %s » est un %s.', 'delai': '« %s » : le programme trouve %s. Reprends la durée et le départ dans la pièce, puis la date juste.',
                'minimum': '« %s » : le programme trouve %s. Écris-le nettement, sans « à vérifier ».', 'penalite': 'Pénalités « %s » : elles partent du lendemain de l’échéance, le %s.',
@@ -384,6 +385,8 @@ def _dire_constats(constats):
                'legale': 'L’indemnité légale de licenciement est mal calculée : le programme trouve %s. L’ancienneté court jusqu’à la fin du préavis, même non exécuté. Écris ce calcul et refais le total.',
                'forfait': 'Montant laissé en blanc : %s. Écris ce montant à la place de « à déterminer », avec l’article ; n’en réclame qu’une par facture vraiment payée en retard.',
                'citation': 'Le passage « %s » est présenté comme recopié d’une pièce et n’y figure pas : recopie la clause mot pour mot, ou enlève les guillemets et résume-la.',
+               'vote': '« %s » : le vote rejette cette résolution, mais le texte la dit décidée. Écris : « Il est proposé à l’assemblée de… », les voix, puis « La résolution est rejetée ».',
+               'depot': '« %s » : les comptes ne sont pas approuvés, le délai de dépôt n’a donc pas commencé. Retire ces dates et cette résolution, ou soumets-la à une nouvelle consultation.',
                'mot': '« %s » n’est pas un mot français.'}
     return [phrases[s] % tuple((a, b)[:phrases[s].count('%s')]) for s, a, b in constats if s in phrases]
 
@@ -611,6 +614,12 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
         pieces, classees, consignes = N.separer(_objet(appeler(SYSTEME, N.invite(consigne, liste[:N.MAX_PHRASES]), N.SCHEMA)), pieces, liste, consigne)
         avis = regles(genre) + (fiche or {}).get('avis', '') + N.avis(consignes)
     avis += J.pour_rediger(N.points_du_redacteur(points, classees) if classees is not pieces else points, consigne)
+    from . import questions135 as Q5
+    questions = Q5.lier((fiche or {}).get('questions') or [], textes)      # 5.6.135 : les questions de droit du dossier, et les textes lus pour chacune
+    avis += Q5.pour_rediger(questions)
+    from . import mentions135 as M5
+    if fiche is not None and (fiche.get('mentions') is not False):      # la liste de contrôle de l'acte demandé, avec l'article qui impose chaque mention
+        avis += M5.pour_rediger(consigne, pieces)
     if re.search(r"\b(?:ma|notre) cliente\b", consigne, re.I) and not re.search(r"\b(?:mon|notre) client\b", consigne, re.I):
         avis += '\n\nL’avocat parle de sa cliente : écris « ma cliente » et « elle », jamais « mon client » ni « il ».'
     preuves = []
@@ -682,6 +691,7 @@ def rediger(appeler, consigne, pieces, exigences=None, reprise=True, calculs=Non
     rendu = {'texte': texte, 'exigences': exigences, 'calculs': calculs, 'analyse': analyse, 'controle': {}, 'a_verifier': absents, 'constats': constats, 'repris': False, 'refaits': refaits,
              'methode': methode, 'autre_ia': controler is not None, 'ecartes': ecartes, 'contradictions': [], 'grille': preuves, 'classees': classees}
     _reflexes_apres(rendu, points, appeler, consigne, pieces, relire, chez_nous, toutes_lues)
+    _oublis_apres(rendu, questions, fiche is not None and fiche.get('mentions') is not False, appeler, consigne, pieces, relire, {d['id'] for d in textes or ()})
     if not exigences or not controle_ia or not rendu['texte']:   # liste illisible : le document est rendu, le contrôle des faits reste fait et le statut dit ce qui manque
         if textes is not None and controle_ia and texte:
             comparer_citations(rendu, textes, juge, relire, None, pieces)
@@ -786,6 +796,27 @@ def _reflexes_apres(rendu, points, appeler, consigne, pieces, relire, chez_nous=
     if neuf['texte'] != rendu['texte']:
         rendu.update({k: neuf[k] for k in ('texte', 'a_verifier', 'constats')}, repris=True, refaits=rendu['refaits'] + neuf['refaits'])
         controler([p for p in a_voir if p['applique'] is False])
+
+
+def _oublis_apres(rendu, questions, mentions, appeler, consigne, pieces, relire, textes):
+    """Chaque question de droit du dossier a-t-elle sa réponse, appuyée sur un texte lu ? Chaque mention que la loi impose est-elle dans l'acte ? Les oublis des deux listes sont écrits en une seule reprise ;
+    le programme cherche ensuite la réponse dans le texte rendu. Ce qui reste ouvert est dit ; une mention encore absente suspend l'acte (``fiabilite135``)."""
+    from . import mentions135 as M5, questions135 as Q5
+    if not rendu['texte'] or not (questions or mentions):
+        return
+    suivi = []
+    if questions:
+        projet = ' %s ' % _simple(rendu['texte'])
+        suivi = Q5.lire_controle(_objet(appeler(SYSTEME, Q5.invite_controle(_cadre(consigne, pieces), questions, _borner(rendu['texte'])), Q5.SCHEMA)), questions, lambda x: _fondee(x, projet), textes)
+        Q5.deja_dites(suivi, rendu['texte'])
+    lignes = Q5.a_reprendre(suivi) + (M5.a_reprendre(M5.manquantes(consigne, rendu['texte'], pieces)) if mentions else [])
+    if lignes:
+        neuf, _ = passe(rendu, appeler(*invite_reprise(consigne, pieces, [], rendu['texte'], {}, (), rendu['calculs'], (), lignes), SCHEMA_REPRISE), relire, None, [], ('date', 'montant'))
+        if neuf['texte'] != rendu['texte']:
+            rendu.update({k: neuf[k] for k in ('texte', 'a_verifier', 'constats')}, repris=True, refaits=rendu['refaits'] + neuf['refaits'])
+            Q5.deja_dites(suivi, rendu['texte'])
+    if questions:
+        rendu['questions'] = suivi
 
 
 def comparer_citations(rendu, textes, juge, relire, controler, pieces=()):

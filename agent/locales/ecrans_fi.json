@@ -31162,5 +31162,16 @@
 "un écrit du client donne une instruction, une limite ou un refus": "asiakkaan kirjoittama teksti sisältää ohjeen, rajan tai kiellon",
 "la demande, exécutée telle quelle, ferait le contraire": "pyyntö sellaisenaan toteutettuna tekisi päinvastoin",
 "aucun écrit plus récent du client ne la change": "mikään asiakkaan uudempi kirjoitus ei muuta sitä",
-"gardez au dossier l’accord écrit du client qui remplace sa consigne": "säilytä asiakirjoissa asiakkaan kirjallinen suostumus, joka korvaa hänen ohjeensa"
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "säilytä asiakirjoissa asiakkaan kirjallinen suostumus, joka korvaa hänen ohjeensa",
+"« %s » : le vote rejette cette résolution, mais le texte la dit décidée. À corriger avant signature.": "”%s”: äänestys hylkää tämän päätöksen, mutta teksti esittää sen tehtynä. Korjaa ennen allekirjoitusta.",
+"Comptes non approuvés : le délai de dépôt n’a pas commencé. Phrase à revoir : « %s »": "Tilinpäätöstä ei ole hyväksytty: ilmoitusaika ei ole alkanut. Tarkistettava lause: ”%s”",
+"des questions de droit restent sans réponse appuyée sur un texte lu": "joihinkin oikeuskysymyksiin ei ole luettuun säädökseen perustuvaa vastausta",
+"Question de droit sans réponse dans le document : %s. Texte lu : %s.": "Oikeuskysymys, johon asiakirja ei vastaa: %s. Luettu säädös: %s.",
+"Question de droit à vérifier : %s. Texte lu : %s.": "Tarkistettava oikeuskysymys: %s. Luettu säädös: %s.",
+"Question de droit sans texte trouvé : %s. À rechercher avant d’employer ce document.": "Oikeuskysymys, johon ei löytynyt säädöstä: %s. Selvitä ennen asiakirjan käyttöä.",
+"Préparation de la recherche dans les codes": "Säädöskokoelmien haun valmistelu",
+"Cette mention obligatoire est absente de l’acte.": "Tämä pakollinen maininta puuttuu asiakirjasta.",
+"Cette mention semble absente de l’acte. Le texte de loi n’a pas pu être confirmé sur ce poste : vérifiez-le avant de conclure.": "Tämä maininta näyttää puuttuvan asiakirjasta. Lakitekstiä ei voitu vahvistaa tällä tietokoneella: tarkista se ennen johtopäätöstä.",
+"« %s » : entre ces heures, il y a %s.": "”%s”: näiden kellonaikojen välissä on %s.",
+"À vérifier vous-même dans cet acte : %s.": "Tarkista tämä itse tästä asiakirjasta: %s."
 }

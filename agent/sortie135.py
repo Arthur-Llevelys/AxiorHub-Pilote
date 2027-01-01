@@ -12,7 +12,8 @@ RAISONS = {'piece': 'message confidentiel du client à son avocat, ou note du ca
 _ENTETE_A = re.compile(r"^\W*(?:[àa]|to|destinataires?) ?:[^\n]*\b(?:cabinet|avocate?s?|ma[iî]tre|conseil)\b", re.I | re.M)
 _SALUT = re.compile(r"^\W*(?:(?:bonjour|bonsoir|cher|ch[èe]re),? )?ma[iî]tre(?: [A-ZÀ-Þ][\w'’\-]+){0,2}\s*[,:!.]?\s*$|^\W*(?:bonjour|bonsoir|cher|ch[èe]re),? ma[iî]tre\s*[,:!.]", re.I | re.M)      # salut seul sur sa ligne, ou suivi du message
 _NOTE_CABINET = re.compile(r"^\W*(?:notre|mon|ma) cliente? ?:|^\W*en face ?:", re.I | re.M)
-_TITRE_CABINET = re.compile(r"\bfiches? d[’'](?:entretien|appel)\b(?! (?:pr[ée]alable|annuel|professionnel|d[’'][ée]valuation))", re.I)
+_TITRE_CABINET = re.compile(r"\bfiches? d[’'](?:entretien|appel)\b(?! (?:pr[ée]alable|annuel|professionnel|d[’'][ée]valuation))"
+                            r"|\bfiches? (?:de|du) (?:(?:premier|1er) )?(?:rendez[- ]vous|r\.?d\.?v\b)(?! (?:m[ée]dical|chez|[àa] l[’']h[ôo]pital|du chantier|de chantier))", re.I)
 _VENU_D_AILLEURS = re.compile(r"\badvers\w+|\bconfr[èe]re\b|\bcons[oœ]e?ur\b|\bofficiel\w*\b|\bhuissier|\bcommissaire de justice\b|\bgreffe\b|\bexpert\b|\bdu cabinet\b", re.I)
 _DE = re.compile(r"^\W*(?:de|from|exp[ée]diteur) ?: *([^<\n(]+)", re.I | re.M)
 
@@ -87,8 +88,8 @@ def _designe(texte, confidentielles, autres):
     return None
 
 
-def pieces(texte, dossier, consigne=''):
-    """(texte sans les pièces confidentielles, retraits). Un numéro retiré ne laisse ni trou dans le bordereau ni renvoi vers une autre pièce."""
+def pieces(texte, dossier, consigne='', corps=True):
+    """(texte sans les pièces confidentielles, retraits). Un numéro retiré ne laisse ni trou dans le bordereau ni renvoi vers une autre pièce. ``corps`` : False, le bordereau seulement."""
     from .controles134 import _INTERNE
     ecartees = [p for p in dossier if p.get('reservee') or confiee(p, consigne) or _INTERNE.search(str(p.get('titre') or ''))]
     autres = [p for p in dossier if p not in ecartees and not p.get('ouverte')]
@@ -101,23 +102,35 @@ def pieces(texte, dossier, consigne=''):
         m = _LIGNE_PIECE.match(ligne) if bordereau is not None else None
         if m:
             numeros[i] = int(m['n'])
-    retires = {i for i in range(len(lignes)) if bordereau is not None and i > bordereau and _designe(lignes[i], ecartees, autres)}
+    fin = len(lignes)
+    if bordereau is not None and not corps:      # l'explication demandée par l'avocat suit souvent le bordereau : la liste s'arrête au premier titre, trait, ou paragraphe qui n'est pas une pièce
+        vue = False
+        for i in range(bordereau + 1, len(lignes)):
+            element = bool(re.match(r"^\s*(?:[-*•|]|P?\d{1,2}\s*[—–:.)\-]|\**\s*pi[èe]ce\b)", lignes[i], re.I)) and not re.match(r'^\s*(?:-{3,}|\*{3,})\s*$', lignes[i])
+            if lignes[i].strip() and not element and (vue or lignes[i].lstrip().startswith(('#', '---', '***'))):
+                fin = i
+                break
+            vue = vue or element
+    numeros = {i: k for i, k in numeros.items() if i < fin}
+    retires = {i for i in range(len(lignes)) if bordereau is not None and bordereau < i < fin and _designe(lignes[i], ecartees, autres)}
     if retires:
         partis = [{'passage': ' '.join(lignes[i].split())[:400], 'raison': RAISONS['piece'], 'source': str(_designe(lignes[i], ecartees, autres).get('titre') or '')[:120]} for i in sorted(retires)]
         restants = [n for i, n in sorted(numeros.items()) if i not in retires]
         partants = {numeros[i] for i in retires if i in numeros}
         suivi = sorted(numeros.values()) == list(range(1, len(numeros) + 1))
         neuf = {n: k for k, n in enumerate(restants, 1)} if suivi else {n: n for n in restants}
-        corps = []
+        gardees = []
         for i, ligne in enumerate(lignes):
             if i in retires:
                 continue
             m = _LIGNE_PIECE.match(ligne) if i in numeros else None
-            corps.append(m['tete'] + str(neuf.get(int(m['n']), int(m['n']))) + m['sep'] + m['nom'] if m else _renvois(ligne, partants, neuf))
-        texte = re.sub(r'\n{3,}', '\n\n', '\n'.join(corps))
+            gardees.append(m['tete'] + str(neuf.get(int(m['n']), int(m['n']))) + m['sep'] + m['nom'] if m else _renvois(ligne, partants, neuf))
+        texte = re.sub(r'\n{3,}', '\n\n', '\n'.join(gardees))
     # dans le corps : « par courriel du 22 décembre 2026 à son conseil, elle… »
     from .fiabilite135 import _positions, _sans
     enlever = []
+    if not corps:
+        return texte, partis
     for a, b, phrase in _positions(texte):
         p = _designe(phrase, ecartees, autres)
         if p:
@@ -221,9 +234,9 @@ def remarques(texte, consigne=''):
 def controler(texte, dossier, consigne):
     """(texte qui peut sortir, retraits)."""
     from .controles134 import _NOTE_DEMANDEE
-    if _NOTE_DEMANDEE.search(str(consigne)):      # une note séparée est demandée dans le même travail : elle parle à l'avocat, et de tout
-        return texte, []
     from .fiabilite135 import pour_le_client
+    if _NOTE_DEMANDEE.search(str(consigne)):      # une note séparée est demandée dans le même travail : elle parle à l'avocat, et de tout ; mais le bordereau, lui, part avec l'acte
+        return (texte, []) if pour_le_client(consigne) else pieces(texte, dossier, consigne, corps=False)
     out, au_client = [], pour_le_client(consigne)
     for etape in (lambda t: (t, []) if au_client else pieces(t, dossier, consigne), lambda t: personnes(t, consigne), lambda t: remarques(t, consigne)):
         texte, partis = etape(texte)

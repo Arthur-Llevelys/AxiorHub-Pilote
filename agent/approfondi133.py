@@ -58,14 +58,15 @@ MESSAGES = {
 LIGNES_A_VERIFIER = 15
 GENRES_DROIT = ('question', 'acte', 'regle')      # les autres travaux restent dans les pièces
 PART_DROIT = .35                                  # part des caractères disponibles pour les textes de loi et décisions
+PART_DROIT_LARGE = .6                              # … quand les pièces sont courtes et que rien d'autre n'est cherché ensuite
 MOTIFS = {'texte_vide': 'aucun texte rendu', 'texte_coupe': 'texte coupé', 'liste_absente': 'liste des points attendus absente', 'controle_partiel': 'des points n’ont pas pu être vérifiés',
           'points_restants': 'des points restent à corriger', 'source_insuffisante': 'une source ne suffit pas à trancher', 'sans_texte': 'aucun texte de loi lu', 'anomalies': 'des éléments restent à vérifier',
           'elements_ecartes': 'trop de points pour tout contrôler', 'mode_rapide': 'mode Rapide', 'regard_absent': 'la seconde lecture n’a pas abouti',
-          'contradictions': 'des contrôles se contredisent', 'controle_perime': 'le texte a changé depuis le contrôle', 'citations': 'des textes cités restent à vérifier'}
+          'contradictions': 'des contrôles se contredisent', 'controle_perime': 'le texte a changé depuis le contrôle', 'citations': 'des textes cités restent à vérifier', 'questions': 'des questions de droit restent sans réponse appuyée sur un texte lu'}
 # Codes d'une réflexion sans fin : une seconde tentative plus courte, puis une rédaction sans réflexion. Un texte coupé n'est jamais rendu.
 SANS_FIN = ('generation_ia_incomplete', 'reponse_ia_vide', 'boucle_ia', 'generation_ia_delai_depasse')
 CONSTATS = {'lettre_absente': 'La lettre demandée manque : seule la note a été écrite. Relancez, ou demandez la lettre seule.', 'secret': '« %s » ne figure que dans vos notes confidentielles : à retirer si le document part à un tiers.', 'note': 'Une note interne est restée dans le document : à retirer avant envoi.',
-            'condition': 'Le client a posé une condition, absente du texte : « %s »', 'jour': '« %s » : cette date est un %s.', 'duree': '« %s » : %s. À choisir selon la règle applicable.',
+            'condition': 'Le client a posé une condition, absente du texte : « %s »', 'jour': '« %s » : cette date est un %s.', 'heures': '« %s » : entre ces heures, il y a %s.', 'duree': '« %s » : %s. À choisir selon la règle applicable.',
             'total': 'Total « %s » : la somme de la colonne est %s.', 'liste': 'Total « %s » : la somme de la liste est %s.', 'double': '« %s » a deux valeurs dans le texte : %s.',
             'citation': 'Passage cité introuvable dans les pièces : « %s »', 'report': 'Report à corriger : « %s » est un %s.',
             'ferme': 'Échéance le « %s » : %s. Vérifiez la règle de report.', 'delai': 'Délai à recompter : « %s ». Le calcul donne %s.',
@@ -78,6 +79,8 @@ CONSTATS = {'lettre_absente': 'La lettre demandée manque : seule la note a ét�
             'forfait': 'Montant laissé en blanc : %s.',
             'effectif': '« %s » : le minimum est plus bas si l’employeur a moins de onze salariés (article L. 1235-3 du code du travail). Vérifiez l’effectif.',
             'confidence': '« %s » vient seulement de vos notes confidentielles : vérifiez que le client veut l’écrire.',
+            'vote': '« %s » : le vote rejette cette résolution, mais le texte la dit décidée. À corriger avant signature.',
+            'depot': 'Comptes non approuvés : le délai de dépôt n’a pas commencé. Phrase à revoir : « %s »',
             'confie': 'Cette phrase reprend une confidence : « %s »', 'mot': 'Mot étranger dans le texte : « %s ».'}
 CITATIONS = {'corrigee': 'Phrase corrigée d’après le texte de %s, qui dit : « %s ».', 'contraire': '%s : le texte cité ne dit pas cela. Phrase : « %s ». Le texte : « %s ».',
              'approximative': '%s : la phrase oublie une condition du texte. Phrase : « %s ». Le texte : « %s ».', 'non_lue': '%s : texte cité mais non lu à la source. Vérifiez-le avant de l’employer.',
@@ -346,7 +349,7 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     droit, suite_droit, douteux = [], [], []
     from . import travaux135
     from .fiabilite135 import appelle_du_droit
-    travail = travaux135.preparer(desk, question, lues, matter, libre * PART_DROIT, rapide=not plan['controle'], modele=modele, appeler=appeler)      # 5.6.135 : fiche du travail, et ses textes lus dans tous les modes
+    travail = travaux135.preparer(desk, question, lues, matter, place_du_droit(libre, lues, not plan['controle']), rapide=not plan['controle'], modele=modele, appeler=appeler)      # 5.6.135 : fiche du travail, et ses textes lus dans tous les modes
     if plan['controle'] and appelle_du_droit(question):      # 5.6.135 (P0-03) : une révision de contrat aussi suppose des textes
         with M.pendant(plan, reflechir=False):
             droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre, travail['droit'])
@@ -378,8 +381,8 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
     if genre(question) == 'acte':
         from .citations134 import sans_numeros_internes
         r['texte'] = sans_numeros_internes(r['texte'])
-    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in dossier] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + reserve + travaux135.ligne_manque(travail, tr) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, dossier),
-            'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues], 'alje': r.get('alje') or []},
+    return {'contradicteur134': opposees, 'grille134': r.get('grille') or [], 'answer': r['texte'], 'source_ids': [p['source'] for p in dossier] + [d['id'] for d in droit], 'limits': avis_sans_texte(r) + questions_ouvertes(r, droit) + reserve + travaux135.ligne_manque(travail, tr) + nuisibles + points_a_verifier(r) + suite_droit + [tr('Pièces lues :') + ' ' + ' ; '.join('%s = %s' % x for x in noms.items()) + '.'] + non_lues(desk, index, matter, sources, dossier),
+            'controle135': {'classees': [{k: p.get(k) for k in ('titre', 'texte', 'ouverte', 'reservee')} for p in r.get('classees') or ()] if any(p.get('reservee') or p.get('ouverte') for p in r.get('classees') or ()) else [], 'textes': droit, 'verdicts': r.get('citations') or [], 'constats': r.get('constats') or [], 'pieces': [{k: p[k] for k in ('titre', 'texte')} for p in lues], 'alje': r.get('alje') or [], 'francais': travail['mentions']},
             'proposed_actions': [], 'droit134': [{'id': d['id'], 'kind': 'droit', 'title': d['titre'], 'reference': d['reference'], 'excerpt': d['texte'], 'url': d['url']} for d in droit],
             'calculs133': r['calculs'], 'statut134': phrase_statut(r['statut'], rapide=not plan['controle'])}
 
@@ -389,6 +392,12 @@ def _visibles(dossier, separe, consigne=''):
     from .cloison135 import partager
     numeros = {p['source']: p['id'] for p in dossier}      # une pièce écartée faute de place ne revient pas par ses phrases ouvertes
     return partager(dossier, consigne)[1] + [{**p, 'id': numeros[p['source']]} for p in separe['visibles'] if p.get('ouverte') and p['source'] in numeros]
+
+
+def place_du_droit(libre, lues, rapide):
+    """Caractères pour les textes de loi. Des pièces courtes laissent leur place aux textes, sans jamais descendre sous la part habituelle ; en mode complet, le reste sert aux décisions."""
+    part = libre * PART_DROIT
+    return max(part, min(libre * PART_DROIT_LARGE, libre - sum(len(p['texte']) for p in lues))) if rapide else part
 
 
 def textes_de_loi(desk, modele, question, lues, matter, libre, fixes=()):
@@ -520,6 +529,12 @@ def avis_sans_texte(r):
     return [tr(MESSAGES['sans_texte'])] if r.get('sans_texte') else []
 
 
+def questions_ouvertes(r, droit):
+    """Les questions de droit du dossier que le document laisse ouvertes, en tête des points à vérifier."""
+    from .questions135 import lignes
+    return lignes(r.get('questions'), {d['id']: d['reference'] or d['titre'] for d in droit}, tr)
+
+
 def en_tete(texte, limites):
     """(texte de la discussion, limites) : l'avis passe avant la réponse. Jamais dans le document Word, qui peut partir à un tiers."""
     avis = tr(MESSAGES['sans_texte'])
@@ -532,7 +547,7 @@ _SOMME_ECRITE = re.compile(r'\d[\d \u00a0\u202f.]*(?:,\d{1,2})? ?(?:€|euros?\b
 def points_a_verifier(r):
     from .verifs134 import origine_date, origine_montant
     out = lignes_citations(r) + divergences(r) + [tr(CONTRADICTIONS[x['sorte']]) % (x['passage'][:140], x['autre'][:200] or tr('à relire')) for x in r.get('contradictions') or ()]
-    grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition', 'citation'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
+    grave = {'lettre_absente', 'secret', 'note', 'confie', 'confidence', 'ferme', 'report', 'delai', 'minimum', 'condition', 'citation', 'vote', 'depot'}      # ce qui ferait perdre un droit ou trahirait le client passe avant le reste
     from .alje135 import tranche      # une règle établie dit que ces sommes ne sont pas dues : les avoir écartées n'est pas un abandon
     constats = sorted((x for x in r.get('constats') or () if not (x[0] == 'abandon' and tranche(r.get('alje') or (), r'penalit|indemnite forfaitaire'))), key=lambda x: x[0] not in grave)
     out += [tr(CONSTATS[s]) % (a, b)[:CONSTATS[s].count('%s')] for s, a, b in constats if s in grave]

@@ -194,7 +194,10 @@ def qualifier(reponse, reflexes, textes, fondee, demande=''):
         out.append({'id': r['id'], 'reflexe': r, 'etat': etat, 'extrait': extrait if fondee(extrait) else '', 'application': _court(x.get('application'), 500),
                     'demande_contraire': etat == 'reuni' and len(heurte.split()) >= 2 and heurte in demande, 'a_confirmer': _court(x.get('a_confirmer'), 160) if r.get('verifier') else '', 'texte_change': neuf,
                     'applique': None})
+    from .actes135 import heures_fausses
     for x in (reponse.get('autres') or [])[:AUTRES_MAX]:
+        if isinstance(x, dict) and heures_fausses(str(x.get('probleme') or '').rstrip(' .') + ', ' + str(x.get('extrait') or '')):
+            continue      # le problème repose sur un écart d'heures mal compté
         if isinstance(x, dict) and x.get('probleme') and fondee(x.get('extrait')) and not normative(_court(x['probleme'], 400)):      # une règle que personne n'a lue ne passe pas par cette porte
             mots = _mots(x['extrait'])
             if any(len(mots & _mots(p['extrait'])) >= .8 * min(len(mots), len(_mots(p['extrait'])) or 1) for p in out if p['extrait']):
@@ -325,6 +328,11 @@ def alertes(points, question=''):
             continue
         source = ' ; '.join(_nom(a) for a in r['articles'][:2])
         out += [{'niveau': 'a_verifier', 'a_qualifier': True, 'reserve': True, 'titre': r['titre'], 'passage': p['extrait'], 'probleme': x['texte'], 'regle': r['regle'], 'source': source, 'proposition': x['faire'], 'bloque': False} for x in p.get('reserves') or ()]
+        if r.get('suspend_doute') and (p['etat'] == 'incertain' or p.get('a_confirmer')) and not p['demande_contraire'] and p['applique'] is not False:      # la filiation, l'accord des parents : ce qui n'est pas établi retient le document, jusqu'à la décision de l'avocat
+            ecartee = r['id'] in maintenues
+            out.append({'id': r['id'], 'maintenu': ecartee, 'a_qualifier': True, 'conditions': r.get('conditions') or [], 'niveau': 'critique', 'titre': r['titre'], 'passage': p['extrait'], 'probleme': CHANGE if p.get('texte_change') else p['application'], 'regle': r['regle'],
+                        'source': source, 'suivie': False, 'a_confirmer': p.get('a_confirmer') or '', 'proposition': r['doute'], 'bloque': bool(r.get('bloque')) and not ecartee})
+            continue
         if p['etat'] == 'incertain':
             chiffre = r['niveau'] == 'majeur' and _chiffres(question) & _chiffres(p['application'])      # « 90 jours » demandés, et la règle en parle : le projet a pu s'en écarter, l'avocat doit le savoir
             if not p.get('reservee') and (chiffre or r['niveau'] == 'critique'):      # un doute sur le reste ne dérange pas l'avocat
@@ -332,7 +340,8 @@ def alertes(points, question=''):
             continue
         if not p['demande_contraire'] and (p['applique'] is True or r['niveau'] == 'mineur'):
             continue
-        faute, ecartee = p['demande_contraire'] or p['applique'] is False, r['id'] in maintenues
+        respectee = re.search(r'(?<!ne )\brespect(?:e|ent)\b|\best conforme|\breste sous le plafond', norme(p['application'])) and not re.search(r'\bne respect|\bnon conforme|\bdepass|\bexced|\bmais\b|\bcependant\b|\btoutefois\b', norme(p['application']))      # l'IA dit elle-même que la règle est respectée : un rappel, pas une faute
+        faute, ecartee = p['demande_contraire'] or p['applique'] is False and not respectee, r['id'] in maintenues
         suivie = p['applique'] is True
         out.append({'id': r['id'], 'maintenu': ecartee, 'conditions': r.get('conditions') or [], 'niveau': r['niveau'] if faute else 'a_verifier', 'titre': r['titre'], 'passage': p.get('passage') or p['extrait'], 'probleme': p['application'], 'regle': r['regle'], 'source': source,
                     'suivie': suivie, 'a_confirmer': p.get('a_confirmer') or '', 'proposition': p.get('correction') or r['conduite'], 'bloque': bool(faute and r.get('bloque') and not ecartee and not (confirme and suivie))})
@@ -361,10 +370,14 @@ def ecartees(points, tr=lambda x: x):
     return [tr('Règles graves examinées puis écartées, avec ce qui manquerait au dossier : %s.') % ' ; '.join(vues[:8])] if vues else []
 
 
+ABSENTE = 'Cette mention obligatoire est absente de l’acte.'
+NON_CONFIRMEE = 'Cette mention semble absente de l’acte. Le texte de loi n’a pas pu être confirmé sur ce poste : vérifiez-le avant de conclure.'
+
+
 def lignes(liste, tr=lambda x: x):
     out = []
     for a in liste:
-        corps = [x for x in (tr(a['titre']) if a['titre'] in (ARBITRAGE, CLIENT) else a['titre'], tr(a['probleme']) if a['probleme'] == CHANGE else a['probleme'], a['source'] and a['source'][0].upper() + a['source'][1:], a['passage'] and tr('Passage : « %s »') % a['passage'],
+        corps = [x for x in (tr(a['titre']) if a['titre'] in (ARBITRAGE, CLIENT) else a['titre'], tr(a['probleme']) if a['probleme'] in (CHANGE, ABSENTE, NON_CONFIRMEE) else a['probleme'], a['source'] and a['source'][0].upper() + a['source'][1:], a['passage'] and tr('Passage : « %s »') % a['passage'],
                              tr(SUIVIE) if a.get('suivie') else a['proposition'] and tr('À faire : %s') % (tr(a['proposition']) if a['proposition'] in (ARBITRER, DOUTE_CLIENT) else a['proposition']), a.get('a_confirmer') and tr('À confirmer : %s') % a['a_confirmer']) if x]
         out.append('%s — %s' % (tr(LIBELLES['maintenu' if a.get('maintenu') else 'a_qualifier' if a.get('a_qualifier') else a['niveau']]), ' '.join(x.rstrip('.') + '.' for x in corps)))
     return ([tr(SUSPENDU)] if any(a['bloque'] for a in liste) else []) + out

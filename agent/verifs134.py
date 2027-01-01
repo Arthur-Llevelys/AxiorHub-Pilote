@@ -519,12 +519,53 @@ def bareme_renomme(texte, reference):
     return '\n'.join(out), faits
 
 
+_APRES_TABLEAU = re.compile(r"\btotal\b[^|.;:\n\d]{0,60}:?\s*(%s)\s*(?:€|euros?)" % K._NOMBRE, re.I)
+
+
+def total_hors_tableau(texte, reference=''):
+    """(texte, [(écrit, juste)]) : trois factures au tableau, puis un « total » dont un chiffre est faux ; et le total général qui l'a repris. Vu : 5 688,80 € écrits pour 5 668,80 €.
+    Le total n'est changé que s'il est absent des pièces et voisin (5 %) de la somme d'une colonne ; le total général, que s'il contient exactement ce faux total."""
+    from itertools import combinations
+    nu, connus = re.sub(r'\*\*|__', '', str(texte or '')), {K._nombre(n) for n in re.findall(K._NOMBRE, reference)}
+    faits = []
+    for t in re.finditer(r'(?:^[ \t]*\|.*(?:\n|\Z)){3,}', nu, re.M):
+        lignes = [[c.strip() for c in x.strip().strip('|').split('|')] for x in t[0].strip().split('\n')]
+        corps = [x for x in lignes[1:] if not all(re.fullmatch(r':?-+:?|', c) for c in x)]
+        if len(corps) < 2 or any(re.search(r'\b(?:sous-)?total|\bavoir|acompte|vers[ée]|pay[ée]|d[ée]du', ' '.join(x), re.I) for x in corps):
+            continue
+        sommes = []
+        for i in range(len(corps[0])):
+            v = [re.fullmatch(r'\W*(%s)\s*(?:€|euros?)\W*' % K._NOMBRE, x[i], re.I) if i < len(x) else None for x in corps]
+            if all(v):
+                sommes.append(sum(K._nombre(m[1]) for m in v))
+        m = _APRES_TABLEAU.search(nu, t.end(), t.end() + 500)
+        if not m or not sommes:
+            continue
+        dit = K._nombre(m[1])
+        juste = min(sommes, key=lambda x: abs(x - dit))
+        if dit != juste and dit not in connus and abs(dit - juste) * 20 <= juste and len([x for x in sommes if abs(x - dit) * 20 <= x]) == 1:
+            faits.append((m[1], juste))
+            autres = {K._nombre(x) for x in re.findall(r'(%s)\s*(?:€|euros?)' % K._NOMBRE, nu)}
+            petits = sorted((x for x in autres if 0 < x < dit and x != juste), reverse=True)[:14]
+            for x in dict.fromkeys(re.findall(r'(%s)\s*(?:€|euros?)' % K._NOMBRE, nu)):
+                n = K._nombre(x)
+                if n > dit and n not in connus and any(sum(c) == n - dit for k in (1, 2, 3) for c in combinations(petits, k)):
+                    faits.append((x, n - dit + juste))
+    out = []
+    for dit, v in faits:
+        neuf = re.sub(r'(?<![\d,.])%s(?!\d|[,.]\d|[ \u00a0\u202f]\d{3})' % re.escape(dit), K.montant(v), texte)
+        if neuf != texte:
+            texte, out = neuf, out + [(dit, K.montant(v))]
+    return texte, out
+
+
 def refaire(texte, reference=''):
     """Tout ce que le programme corrige seul : opérations, jours ouvrables, nom d'une somme."""
     texte, faits = K.refaire(texte, reference)
     texte, jours = ouvrables_refaits(texte)
     texte, noms = bareme_renomme(texte, reference)
-    return texte, faits + jours + noms
+    texte, totaux = total_hors_tableau(texte, reference)
+    return texte, faits + jours + noms + totaux
 
 
 # ------------------------------------------------------------------------------------------------ droits abandonnés sans que le client l'ait voulu

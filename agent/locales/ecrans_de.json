@@ -31162,5 +31162,16 @@
 "un écrit du client donne une instruction, une limite ou un refus": "ein Schreiben des Mandanten enthält eine Weisung, eine Grenze oder eine Ablehnung",
 "la demande, exécutée telle quelle, ferait le contraire": "die Anfrage würde, unverändert ausgeführt, das Gegenteil bewirken",
 "aucun écrit plus récent du client ne la change": "kein neueres Schreiben des Mandanten ändert sie",
-"gardez au dossier l’accord écrit du client qui remplace sa consigne": "bewahren Sie die schriftliche Zustimmung des Mandanten, die seine Weisung ersetzt, in der Akte auf"
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "bewahren Sie die schriftliche Zustimmung des Mandanten, die seine Weisung ersetzt, in der Akte auf",
+"« %s » : le vote rejette cette résolution, mais le texte la dit décidée. À corriger avant signature.": "„%s“: Die Abstimmung lehnt diesen Beschluss ab, der Text stellt ihn aber als gefasst dar. Vor der Unterschrift berichtigen.",
+"Comptes non approuvés : le délai de dépôt n’a pas commencé. Phrase à revoir : « %s »": "Jahresabschluss nicht genehmigt: Die Einreichungsfrist läuft noch nicht. Zu prüfender Satz: „%s“",
+"des questions de droit restent sans réponse appuyée sur un texte lu": "einige Rechtsfragen haben keine Antwort, die sich auf einen gelesenen Text stützt",
+"Question de droit sans réponse dans le document : %s. Texte lu : %s.": "Rechtsfrage im Dokument nicht beantwortet: %s. Gelesener Text: %s.",
+"Question de droit à vérifier : %s. Texte lu : %s.": "Zu prüfende Rechtsfrage: %s. Gelesener Text: %s.",
+"Question de droit sans texte trouvé : %s. À rechercher avant d’employer ce document.": "Rechtsfrage ohne gefundenen Text: %s. Vor Verwendung dieses Dokuments recherchieren.",
+"Préparation de la recherche dans les codes": "Vorbereitung der Suche in den Gesetzbüchern",
+"Cette mention obligatoire est absente de l’acte.": "Diese Pflichtangabe fehlt im Schriftstück.",
+"Cette mention semble absente de l’acte. Le texte de loi n’a pas pu être confirmé sur ce poste : vérifiez-le avant de conclure.": "Diese Angabe scheint im Schriftstück zu fehlen. Der Gesetzestext konnte auf diesem Computer nicht bestätigt werden: Prüfen Sie ihn, bevor Sie daraus schließen.",
+"« %s » : entre ces heures, il y a %s.": "„%s“: Zwischen diesen Uhrzeiten liegen %s.",
+"À vérifier vous-même dans cet acte : %s.": "Prüfen Sie dies in diesem Schriftstück selbst: %s."
 }

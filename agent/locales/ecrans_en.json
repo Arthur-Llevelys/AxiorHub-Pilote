@@ -31162,5 +31162,16 @@
 "un écrit du client donne une instruction, une limite ou un refus": "a document written by the client gives an instruction, a limit or a refusal",
 "la demande, exécutée telle quelle, ferait le contraire": "the request, carried out as it stands, would do the opposite",
 "aucun écrit plus récent du client ne la change": "no later document from the client changes it",
-"gardez au dossier l’accord écrit du client qui remplace sa consigne": "keep on file the client’s written agreement replacing the instruction"
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "keep on file the client’s written agreement replacing the instruction",
+"« %s » : le vote rejette cette résolution, mais le texte la dit décidée. À corriger avant signature.": "“%s”: the vote rejects this resolution, but the text says it was adopted. Correct before signature.",
+"Comptes non approuvés : le délai de dépôt n’a pas commencé. Phrase à revoir : « %s »": "Accounts not approved: the filing period has not started. Sentence to review: “%s”",
+"des questions de droit restent sans réponse appuyée sur un texte lu": "some legal questions have no answer supported by a text that was read",
+"Question de droit sans réponse dans le document : %s. Texte lu : %s.": "Legal question not answered in the document: %s. Text read: %s.",
+"Question de droit à vérifier : %s. Texte lu : %s.": "Legal question to check: %s. Text read: %s.",
+"Question de droit sans texte trouvé : %s. À rechercher avant d’employer ce document.": "Legal question with no text found: %s. Research it before using this document.",
+"Préparation de la recherche dans les codes": "Preparing search in the codes",
+"Cette mention obligatoire est absente de l’acte.": "This mandatory statement is missing from the document.",
+"Cette mention semble absente de l’acte. Le texte de loi n’a pas pu être confirmé sur ce poste : vérifiez-le avant de conclure.": "This statement seems to be missing from the document. The legal text could not be confirmed on this computer: check it before concluding.",
+"« %s » : entre ces heures, il y a %s.": "“%s”: there are %s between these times.",
+"À vérifier vous-même dans cet acte : %s.": "Check this yourself in this document: %s."
 }

@@ -31162,5 +31162,16 @@
 "un écrit du client donne une instruction, une limite ou un refus": "un escrito del cliente da una instrucción, un límite o una negativa",
 "la demande, exécutée telle quelle, ferait le contraire": "la petición, ejecutada tal cual, haría lo contrario",
 "aucun écrit plus récent du client ne la change": "ningún escrito posterior del cliente la modifica",
-"gardez au dossier l’accord écrit du client qui remplace sa consigne": "conserve en el expediente el acuerdo escrito del cliente que sustituye su instrucción"
+"gardez au dossier l’accord écrit du client qui remplace sa consigne": "conserve en el expediente el acuerdo escrito del cliente que sustituye su instrucción",
+"« %s » : le vote rejette cette résolution, mais le texte la dit décidée. À corriger avant signature.": "«%s»: la votación rechaza esta resolución, pero el texto la da por adoptada. Corregir antes de firmar.",
+"Comptes non approuvés : le délai de dépôt n’a pas commencé. Phrase à revoir : « %s »": "Cuentas no aprobadas: el plazo de depósito no ha empezado. Frase por revisar: «%s»",
+"des questions de droit restent sans réponse appuyée sur un texte lu": "algunas cuestiones jurídicas no tienen respuesta basada en un texto leído",
+"Question de droit sans réponse dans le document : %s. Texte lu : %s.": "Cuestión jurídica sin respuesta en el documento: %s. Texto leído: %s.",
+"Question de droit à vérifier : %s. Texte lu : %s.": "Cuestión jurídica por verificar: %s. Texto leído: %s.",
+"Question de droit sans texte trouvé : %s. À rechercher avant d’employer ce document.": "Cuestión jurídica sin texto encontrado: %s. Investigar antes de usar este documento.",
+"Préparation de la recherche dans les codes": "Preparación de la búsqueda en los códigos",
+"Cette mention obligatoire est absente de l’acte.": "Esta mención obligatoria falta en el documento.",
+"Cette mention semble absente de l’acte. Le texte de loi n’a pas pu être confirmé sur ce poste : vérifiez-le avant de conclure.": "Esta mención parece faltar en el documento. El texto legal no se ha podido confirmar en este equipo: compruébelo antes de concluir.",
+"« %s » : entre ces heures, il y a %s.": "«%s»: entre estas horas hay %s.",
+"À vérifier vous-même dans cet acte : %s.": "Compruebe usted mismo en este escrito: %s."
 }

@@ -306,7 +306,8 @@ _ECRIRE = re.compile(r"\b(?:r[ée]dig|[ée]cri|pr[ée]par|draft|writ|entw|verfas
 # « Écris au confrère », « relance la société », « dis à la partie adverse que… » : un écrit qui part, sans le mot « lettre »
 _NOUS = r"(?:moi|nous|(?:mon|ma|mes) (?!confr[èe]re|cons[oœ]e?ur)|notre |nos |la question|cette question|le cabinet|l[’']avocate?\b(?!\s+(?:advers|d[’']en face|oppos|de la (?:partie|soci|salari|d[ée]fen)|du (?:salari|bailleur|locataire|d[ée]biteur|cr[ée]ancier|vendeur|d[ée]fendeur|demandeur)))|client\w*|mandant\w*|partir|propos|jour|fin\b|suite\b|d[ée]but|analyse|recherche|travail|calcul|mission|traitement|r[ée]daction|comparaison|ce sujet|cela|[çc]a\b|toutes? les questions?)"
 _ADRESSE = re.compile(r"(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:peux-tu |pouvez-vous |merci de |il faut |tu peux )?(?:[ée]cri(?:s|re|vez)|r[ée]pon(?:ds|dre|dez)|di(?:s|re|tes)|annonce[rz]?|demande[rz]?|propose[rz]?|notifie[rz]?|signifie[rz]?|transmet\w*|adresse[rz]?|envoie|envoye[rz]) (?:[^.;:!?\n«»\x22]{0,40}? )?"
-                      r"(?:au|aux|[àa]) (?!(?:la |le |l[’']|les )?%s|(?:v[ée]rifier|confirmer|pr[ée]ciser|compl[ée]ter|relire|corriger|trancher|[ée]tablir|faire|voir|prendre|partir|savoir|jour)\b)|(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:relance[rz]?|informe[rz]?|pr[ée]vien\w*|avise[rz]?|somme[rz]?|met(?:s|tre|tez) en demeure) (?!(?:la |le |l[’']|les )?%s)" % (_NOUS, _NOUS), re.I)
+                      r"(?:au|aux|[àa]) (?!(?:la |le |l[’']|les )?%s|(?:v[ée]rifier|confirmer|pr[ée]ciser|compl[ée]ter|relire|corriger|trancher|[ée]tablir|faire|voir|prendre|partir|savoir|jour)\b)|(?:^|[.;:!?\n,]\s*|\bet |\bpuis )(?:relance[rz]?|informe[rz]?|pr[ée]vien\w*|avise[rz]?|somme[rz]?|met(?:s|tre|tez) en demeure) (?!(?:la |le |l[’']|les )?%s)"
+                      r"|(?:^|[.;:!?\n,]\s*|\bet |\bpuis )met(?:s|tez)(?:-(?:le|la|les))?\b(?! (?:moi|nous)\b)[^.;:?!\n]{0,70}? en demeure\b" % (_NOUS, _NOUS), re.I)      # « mets la société X en demeure »
 # « Lettre à Me X : on accepte l'échéancier », « Projet de lettre au bailleur » : la demande sans verbe est aussi une demande
 _SANS_VERBE = re.compile(r"^\W*(?:(?:une?|le|la|petite?|bref|br[èe]ve) )*(?:(?:projet|brouillon|[ée]bauche) (?:de |d[’']))?(?:(?:lettre|courrier|courriel|e-?mail|mail|message|r[ée]ponse|mise en demeure|sommation)\b(?: (?!(?:de|du|des|re[çc]ue?|dat[ée]e?)\b)[\w-]+){0,3}? "
                          r"(?:au|aux|[àa]|pour) (?!(?:la |le |l[’']|les )?%s)|(?:assignation|requ[êe]te|conclusions|protocole)\b[^.;:?!\n]{0,40}? (?:au|aux|[àa]|pour|contre|devant|en|entre) )" % _NOUS, re.I)
@@ -341,7 +342,10 @@ def pour_un_tiers(consigne):
 
 def lettre(consigne):
     """Un courrier qui part à un tiers ; un acte adressé au juge n'en est pas un."""
-    return bool(pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure", str(consigne)[:600], re.I) and not re.search(r"assignation|conclusions|requ[êe]te", str(consigne)[:600], re.I))
+    q = str(consigne)[:600]
+    if re.search(r"\bmises? en demeure\b|\bmet(?:s|tez)\b[^.;:?!\n]{0,70}\ben demeure\b", q, re.I):
+        q = re.sub(r"(?:à défaut|faute de|sous peine)[^.;\n]*", ' ', q, flags=re.I)      # la suite annoncée n'est pas l'écrit demandé
+    return bool(pour_un_tiers(consigne) and re.search(r"\blettres?\b|\bcourriers?\b|\bcourriel|mise en demeure|\bmet(?:s|tez)\b[^.;:?!\n]{0,70}\ben demeure\b", q, re.I) and not re.search(r"assignation|conclusions|requ[êe]te", q, re.I))
 
 
 # une lettre commence par une adresse ou finit par une formule ; sans l'une ni l'autre, seule la note au cabinet a été écrite
@@ -453,6 +457,9 @@ def relire(texte, pieces=(), consigne=''):
     out += [('total', a, b) for a, b in totaux(texte)]
     out += [('liste', a, b) for a, b in V.totaux_listes(texte)]
     out += [('double', a, b) for a, b in V.totaux_doubles(texte)]
+    from .actes135 import heures_fausses, votes_contredits
+    out += votes_contredits(texte)
+    out += [('heures', a, b) for a, b in heures_fausses(texte)]
     out += [('mot', x, '') for x in mots_etrangers(texte, reference)]
     return out
 
@@ -473,6 +480,8 @@ def statut(r):
         motifs.append('points_restants')
     if any(e == 'insuffisant' for e, _ in controle.values()) or r.get('sources_non_verifiees'):
         motifs.append('source_insuffisante')
+    if any(x['etat'] in ('oubliee', 'non_verifiee', 'sans_texte') for x in r.get('questions') or ()):
+        motifs.append('questions')              # une question de droit du dossier n'a pas de réponse appuyée sur un texte lu
     if r.get('sans_texte'):
         motifs.append('sans_texte')             # une règle de droit écrite de mémoire n'est pas contrôlée
     if r.get('a_verifier') or r.get('constats') or r.get('divergences'):

@@ -1,7 +1,7 @@
 {"_": "Les dix travaux les plus fréquents du cabinet (5.6.135, décision du 2026-12-29). Chaque article a été lu dans la base LEGI du 2026-12-28 ; seul son texte, relu au moment du travail, compte. « si » : motif cherché dans la demande et les pièces. « jour » : version en vigueur aujourd'hui ; « contrat » : version à la date utile du dossier.",
  "travaux": [
   {"id": "mise_en_demeure", "titre": "Mise en demeure et recouvrement d’un impayé",
-   "reconnaitre": ["mises? en demeure", "met(?:s|tez) en demeure", "requetes? (?:en |aux fins d.)injonction de payer", "sommations? de payer", "relances? (?:d.impay|de paiement|pour impay)", "injonctions? de payer", "recouvr\\w+", "(?:facture|loyer|somme|creance)s? impayee?s?"], "modele": "Mise en demeure", "date": "jour",
+   "reconnaitre": ["mises? en demeure", "met(?:s|tez) (?:[^.;:?!]{1,60} )?en demeure", "requetes? (?:en |aux fins d.)injonction de payer", "sommations? de payer", "relances? (?:d.impay|de paiement|pour impay)", "injonctions? de payer", "recouvr\\w+", "(?:facture|loyer|somme|creance)s? impayee?s?"], "modele": "Mise en demeure", "date": "jour",
    "plan": ["Parties et références du dossier", "Faits : contrat ou commande, prestation livrée, factures", "Décompte : une ligne par facture, puis le total", "Demande de payer, avec une date limite et le moyen de paiement", "Suites en cas de silence"],
    "points": [
     {"point": "chaque facture avec son numéro, sa date, son échéance et son montant TTC ; avoirs et acomptes déduits ; total exact"},

@@ -33,7 +33,7 @@ REGLAGES = 'repartiteur56127:reglages'
 DEFAUTS = {'actif': True, 'nuit_debut': '20:00', 'nuit_fin': '07:00', 'inactivite_min': 15, 'plafond_nuit_min': 360,
            'plafond_creux_min': 45, 'secteur': True, 'liberer_min': 15, 'veille_moteur': False}
 BORNES = {'inactivite_min': (5, 240), 'plafond_nuit_min': (15, 720), 'plafond_creux_min': (5, 240), 'liberer_min': (2, 240)}
-LOURDS = frozenset({'revue_nuit56126', 'index_all', 'memory_all', 'precedents56126_index', 'fiche_dossier5627', 'digest_pieces5632'})
+LOURDS = frozenset({'revue_nuit56126', 'index_all', 'memory_all', 'precedents56126_index', 'fiche_dossier5627', 'digest_pieces5632', 'sens135_codes'})
 REPORT_SECONDES = 600                  # un travail lourd repoussé est réexaminé dix minutes plus tard
 DUREES_MAX = 20                        # étapes de fond mesurées pour l'estimation de l'attente
 F_DEMANDE = 'rp56127-derniere-demande'
@@ -48,6 +48,7 @@ CREATE INDEX IF NOT EXISTS repartiteur56127_lourds_cle ON repartiteur56127_lourd
 CREATE TABLE IF NOT EXISTS repartiteur56127_repousses(job_id INTEGER PRIMARY KEY, kind TEXT NOT NULL, raison TEXT NOT NULL, le TEXT NOT NULL);'''
 LIBELLES = {'revue_nuit56126': 'Revue nocturne des dossiers', 'index_all': 'Index de recherche de tous les documents',
             'memory_all': 'Mémoire de tous les dossiers', 'precedents56126_index': 'Index des actes du cabinet',
+            'sens135_codes': 'Préparation de la recherche dans les codes',
             'fiche_dossier5627': 'Fiche de dossier', 'digest_pieces5632': 'Résumé des pièces'}
 RAISONS = {'nuit': 'nuit', 'creux': 'temps mort', 'batterie': 'le poste fonctionne sur batterie', 'maj': 'une mise à jour est en cours',
            'plafond': 'plafond du créneau atteint', 'avocat': 'l’avocat travaille', 'inactif': 'répartiteur désactivé'}

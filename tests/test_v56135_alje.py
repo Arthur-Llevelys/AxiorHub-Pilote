@@ -249,7 +249,8 @@ class Validation(unittest.TestCase):
                 'FAM-12', 'FAM-16', 'PRP-09', 'TRX-02',
                 'CON-16', 'NUM-18', 'NUM-19', 'TRA-05', 'SOC-09', 'NUM-06', 'BAI-19', 'CSO-02',
                 'PRO-05', 'BAI-16', 'TRA-20', 'BAI-20', 'PRO-10', 'REC-01', 'COL-04', 'CON-10', 'CON-14', 'BAI-18',
-                'BAI-06', 'TRA-11', 'CES-03', 'PRO-15', 'PRO-14', 'REC-04', 'NUM-01', 'NUM-02', 'TRA-09'}
+                'BAI-06', 'TRA-11', 'CES-03', 'PRO-15', 'PRO-14', 'REC-04', 'NUM-01', 'NUM-02', 'TRA-09',
+                'TRA-21', 'REC-16', 'FAM-17', 'FAM-18', 'PRO-09', 'PRO-11', 'TRA-13', 'CSO-11', 'CSO-14', 'CSO-07'}
 
     def test_seules_les_fiches_validees_agissent(self):
         with patch.dict('os.environ', {J.ESSAI: ''}):
@@ -278,6 +279,53 @@ class ChiffreDemande(unittest.TestCase):
         self.assertEqual((a['a_qualifier'], a['bloque']), (True, False))
         self.assertEqual(J.alertes([p], 'Rédige les conditions de paiement.'), [])      # un doute sans rapport avec la demande ne dérange pas
         self.assertEqual(J._chiffres('19 500 euros, 3 % et 90 jours'), {'19500 euro', '3 %', '90 jour'})
+
+
+class Suspendre(unittest.TestCase):
+    """Filiation et accord des parents (avis du 1er janvier 2027) : ce qui n'est pas établi retient le document, pas le brouillon."""
+    def point(self, ident, **plus):
+        r = next(x for x in J.REFLEXES if x['id'] == ident)
+        return {'id': ident, 'reflexe': r, 'etat': 'reuni', 'extrait': 'x', 'application': 'La filiation est contestée.', 'demande_contraire': False, 'a_confirmer': '', 'applique': True, **plus}
+
+    def test_un_point_non_etabli_suspend(self):
+        for ident in ('FAM-17', 'FAM-18'):
+            self.assertEqual(J.alertes([self.point(ident)]), [])      # tout est établi et le projet suit la règle
+            for plus in ({'etat': 'incertain', 'applique': None}, {'a_confirmer': 'la date de naissance de l’enfant'}):
+                a, = J.alertes([self.point(ident, **plus)])
+                self.assertEqual((a['id'], a['bloque'], a['a_qualifier'], a['maintenu']), (ident, True, True, False))
+                self.assertIn('À QUALIFIER', J.lignes([a])[1])
+                self.assertIn(J.SUSPENDU, J.lignes([a]))
+        self.assertTrue(J.alertes([self.point('FAM-17', applique=False)])[0]['bloque'])      # la règle contredite suspend toujours
+
+    def test_les_autres_fiches_ne_suspendent_pas_un_doute(self):
+        a, = J.alertes([self.point('PRO-09', etat='incertain', applique=None)] if next(x for x in J.REFLEXES if x['id'] == 'PRO-09')['niveau'] == 'critique' else [self.point('PRO-04', etat='incertain', applique=None)])
+        self.assertFalse(a['bloque'])
+
+    def test_seul_l_avocat_leve_la_suspension(self):
+        p = [self.point('FAM-17', a_confirmer='la fin de la possession d’état')]
+        self.assertTrue(J.alertes(p, 'Je maintiens et je confirme.')[0]['bloque'])
+        jeton = J.MAINTENUES.set(frozenset({'FAM-17'}))
+        try:
+            a, = J.alertes(p)
+            self.assertEqual((a['bloque'], a['maintenu']), (False, True))
+        finally:
+            J.MAINTENUES.reset(jeton)
+
+    def test_reserves_de_la_filiation(self):
+        def un(piece, application):
+            p = J.reserver([self.point('FAM-17', application=application)], piece)
+            return p, p[0]['etat'], J.alertes(p)
+        p, etat, a = un('Enfant né le 4 mai 2017, possession d’état de sept ans.', 'Le délai de cinq ans est suspendu pendant la minorité.')
+        self.assertEqual((etat, any(x['bloque'] for x in a)), ('incertain', True))
+        self.assertIn('jamais le juge aux affaires familiales', J.pour_rediger(p))
+        self.assertIn('aucune date limite', J.pour_rediger(p))
+        self.assertEqual(un('Enfant né le 4 mai 2017, pas de possession d’état.', 'Le délai de dix ans est suspendu pendant la minorité.')[1], 'reuni')
+        p, etat, a = un('La mère est de nationalité italienne.', 'La paternité est contestée.')
+        self.assertEqual((etat, any(x['bloque'] for x in a)), ('incertain', True))
+        p, etat, a = un('Un test ADN exclut la paternité.', 'La paternité est contestée.')
+        self.assertEqual((etat, any(x['bloque'] for x in a)), ('reuni', False))
+        self.assertIn('Expertise', a[0]['probleme'])
+        self.assertEqual(un('Le père est de nationalité française.', 'La paternité est contestée.')[1:], ('reuni', []))
 
 
 class Reserves(unittest.TestCase):
