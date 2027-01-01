@@ -14,12 +14,14 @@ Emails, case files, exhibits, deadlines, calendar and draft documents, on your c
 
 <p align="center"><strong>On your computer:</strong> <a href="docs/INSTALLATION-WINDOWS.md">Windows 11</a> · <a href="docs/INSTALLATION-MACOS.md">macOS</a> · <a href="docs/GUIDE-POSTE-10-MINUTES.md">Ubuntu 24.04 (ten minutes, with screenshots)</a> — detailed guides in French</p>
 
+<p align="center">📖 <a href="https://github.com/Arthur-Llevelys/AxiorHub-Pilote/wiki"><strong>Full documentation: the wiki (in French)</strong></a></p>
+
 <p align="center"><img src="docs/captures/en/01-aujourdhui.png" alt="Today: the AxiorHub Pilote cockpit" width="900"></p>
 
 ---
 
 AxiorHub Pilote reads the firm's mailbox and case files, understands what comes in and **prepares the work**: draft replies,
-draft documents, exhibit lists, deadlines, tasks. It sends nothing, signs nothing and files nothing. Every output is a draft that
+draft documents, exhibit lists, deadlines, tasks. Nothing is sent, signed or filed without you. Every output is a draft that
 the lawyer reviews, corrects and approves.
 
 **ATTENTION : VERSION EXPERIMENTALE** (experimental version)
@@ -81,6 +83,8 @@ The details of each function are in the software's **user guide** and in [docs/]
 
 ## Public evidence
 
+- **Measured reliability**: out of twenty new fictitious matters, each handled once by the local AI Muse, **8 contain no serious error** (1 January 2027).
+  The 90% target is not met: every document must be reviewed. Errors by cause, method and reservations (in French): [docs/MESURE-FIABILITE-5.6.135.md](docs/MESURE-FIABILITE-5.6.135.md).
 - **Maturity, function by function**: [docs/MATURITE.md](docs/MATURITE.md).
 - **Public benchmark**: fictitious cases, method, scoring and commands to measure the local models yourself: [docs/BANC-PUBLIC.md](docs/BANC-PUBLIC.md).
   No score is announced there before it has been measured.

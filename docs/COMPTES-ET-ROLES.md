@@ -64,7 +64,8 @@ une réponse *403 Accès refusé*.
 
 ## Premier compte
 
-Après l'installation, ouvrez `https://agent.votre-cabinet.fr/signup` : **le premier compte créé est administrateur**.
+Après l'installation, ouvrez `https://agent.votre-cabinet.fr/signup` et saisissez le code privé écrit sur le serveur (fichier
+`auth/bootstrap-token` du volume de données) : **le premier compte créé est administrateur**.
 Les inscriptions publiques sont ensuite fermées.
 
 `AXIORHUB_ALLOW_SIGNUP=true` rouvre la page d'inscription, mais un compte ainsi créé reste **inactif**, avec le rôle

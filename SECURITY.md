@@ -20,8 +20,10 @@ cas courants ; il ne dispense pas d'une relecture.
 
 ## Principes
 
-- Rien ne part sans validation humaine : AxiorHub Pilote dépose des brouillons et des projets, il n'envoie ni ne dépose rien.
-- Une IA non locale ne reçoit que des textes pseudonymisés.
+- Rien ne part sans validation humaine : AxiorHub Pilote dépose des brouillons et des projets. L'envoi d'un courriel est désactivé au
+  départ, puis demande votre clic ; seuls le message d'absence et les publications que vous avez validées partent à l'heure prévue.
+- Une IA non locale ne reçoit que des textes pseudonymisés. Une connexion Claude est soumise à la même règle, sauf si un administrateur
+  la lève : l'écran et le journal indiquent alors « en clair ».
 - Les services n'écoutent que sur `127.0.0.1` ; le frontal HTTPS est seul exposé.
 
 ## Double authentification et accès

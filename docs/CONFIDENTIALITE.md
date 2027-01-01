@@ -6,18 +6,19 @@ AxiorHub Pilote est conçu pour un cabinet d'avocats : le secret professionnel c
 
 | Donnée | Emplacement |
 |---|---|
-| Courriels | messagerie du cabinet (IMAP) ; AxiorHub Pilote lit et dépose des brouillons, il n'envoie rien |
-| Dossiers et pièces | Nextcloud du cabinet (WebDAV) |
-| Agenda et tâches | Nextcloud (CalDAV, Deck) |
+| Courriels | messagerie du cabinet (IMAP) ; AxiorHub Pilote lit et dépose des brouillons ; un envoi demande votre clic et un réglage désactivé au départ (seule exception : le message d'absence que vous programmez) |
+| Dossiers et pièces | un dossier de votre ordinateur, ou le stockage relié (Nextcloud, autre nuage) |
+| Agenda et tâches | agenda local, ou agenda relié (Nextcloud, Google, Microsoft, CalDAV) |
 | Analyses, index, règles de style, journaux | base SQLite locale (`/data` en Docker, `/var/lib/axiorhub-mail-agent` en installation système) |
 | Mots de passe et clés | fichiers secrets locaux (droits 600), jamais dans la configuration ni dans les journaux |
 
-**Aucune donnée n'est transmise à l'auteur du logiciel.** Il n'y a ni télémétrie ni compte en ligne. Les mises à jour
-distantes sont désactivées tant que vous ne les configurez pas, et elles sont vérifiées par signature.
+**Aucune donnée n'est transmise à l'auteur du logiciel.** Il n'y a ni télémétrie ni compte en ligne. Une nouvelle
+version est cherchée sur GitHub et installée la nuit, sauf si vous décochez cette case (Paramètres › Confort et maintenance › Mises à
+jour) ; sa signature est vérifiée avant l'installation, et aucune donnée du cabinet n'est envoyée.
 
 ## Intelligence artificielle
 
-- **Locale (par défaut)** : Ollama sur votre serveur ou votre réseau. Rien ne sort.
+- **Locale (par défaut)** : Ollama ou le moteur local, sur votre poste, votre serveur ou votre réseau. Rien ne sort.
 - **Externe (sur option)** : Anthropic, OpenAI, Mistral ou un service compatible. Activation par un administrateur,
   avec consentement explicite. Chaque texte envoyé est **pseudonymisé de façon réversible** :
   - noms de personnes et de sociétés, adresses, téléphones, courriels, IBAN, dates de naissance, numéros (sécurité
@@ -25,7 +26,7 @@ distantes sont désactivées tant que vous ne les configurez pas, et elles sont 
     `[SOCIETE_1]`…), à partir de ce que le cabinet connaît (clients, correspondants, parties) et de motifs ;
   - la table de correspondance reste en mémoire sur le serveur, le temps de la requête ; la réponse est ré-identifiée
     localement ;
-  - un **aperçu** (*Paramètres › IA externe*) montre exactement ce qui part ;
+  - un **aperçu** (*Paramètres › Modèles d'IA*) montre exactement ce qui part ;
   - aucun appel à un fournisseur non local ne contourne cette étape.
   
   Limite : une pseudonymisation n'est pas une anonymisation ; un détail factuel peut encore permettre une

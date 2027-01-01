@@ -17,6 +17,10 @@ Mesures prises par « Configurer l'IA locale » (mémoire vive, mémoire de la c
 
 Sans carte graphique, un modèle tourne sur le processeur : il marche, plus lentement.
 
+**Depuis la 5.6.127, le choix conseillé est Gemma 4 26B** avec 32 Go de mémoire vive et une carte de 8 Go. **Depuis la 5.6.134, Muse Glimmer 1.5 30B** est conseillé pour le droit, les délais,
+les calculs et les actes, à partir de 16 Go de mémoire graphique. Le tableau ci-dessus donne les seuils de « Configurer l'IA locale ». Détail :
+[réglages de l'IA](https://github.com/Arthur-Llevelys/AxiorHub-Pilote/wiki/R%C3%A9glages-de-l'IA).
+
 ## Quand la machine ne suffit pas
 
 Pour la rédaction longue et l'analyse fine, si le modèle local ne suffit pas :

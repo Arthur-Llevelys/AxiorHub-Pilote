@@ -10,17 +10,17 @@ Rien ne quitte votre poste : l’intelligence artificielle, la voix et les donn�
 | Ubuntu 24.04 et un compte avec `sudo` | installation du paquet | toute autre version récente d’Ubuntu ou de Debian convient en général |
 | Une boîte de courriel IMAP (identifiant, mot de passe d’application) | lecture des courriels, brouillons dans votre dossier Brouillons | l’agent travaille alors seulement sur les dossiers |
 | Vos dossiers : dossier synchronisé par le client Nextcloud, partage monté, ou Nextcloud par WebDAV | pièces, actes, projets déposés | un simple dossier local suffit pour essayer |
-| Ollama avec un modèle de 8 milliards de paramètres (`qwen3:8b`) | rédaction, analyse, contrôle | sur ce poste (GPU conseillé) ou sur une machine du cabinet |
+| Ollama avec un modèle adapté à votre machine (`gemma4:26b` avec 32 Go de mémoire et une carte graphique ; `qwen3.5:9b` sur un poste plus léger) | rédaction, analyse, contrôle | sur ce poste (GPU conseillé) ou sur une machine du cabinet |
 | Facultatif : Kokoro (voix de qualité) ; sinon eSpeak NG, installé avec le paquet | lecture du briefing et des réponses | la lecture reste disponible avec eSpeak |
 | Facultatif : la dictée sur le poste (moteur fourni avec le paquet ; modèle de 60 à 574 Mo téléchargé depuis Paramètres › Voix) | vous parlez, AxiorHub écrit, sans service extérieur | voir [DICTEE-POSTE.md](DICTEE-POSTE.md) ; sans elle, tout se saisit au clavier |
 
-Comptez dix minutes pour l’installation et le premier lancement, plus le temps de téléchargement du modèle Ollama (environ 5 Go).
+Comptez dix minutes pour l’installation et le premier lancement, plus le temps de téléchargement du modèle Ollama (environ 18 Go pour `gemma4:26b`, 7 Go pour `qwen3.5:9b`).
 
 ## 1. Installer Ollama et un modèle (3 minutes, hors téléchargement)
 
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
-ollama pull qwen3:8b
+ollama pull gemma4:26b   # ou : ollama pull qwen3.5:9b
 ```
 
 Si Ollama tourne déjà sur une autre machine du cabinet (par exemple `192.168.1.115`), vous indiquerez son adresse à l’étape 4 ;
@@ -55,7 +55,7 @@ Si la fenêtre n’apparaît pas, le terminal indique l’adresse à ouvrir dans
 L’assistant demande, dans l’ordre : la messagerie IMAP, l’emplacement des dossiers (dossier local ou Nextcloud), l’adresse
 d’Ollama et le modèle. Chaque rubrique a un bouton de test ; rien n’est enregistré tant que le test n’est pas passé.
 
-Ces réglages restent modifiables ensuite dans **Paramètres**, page unique à six rubriques :
+Ces réglages restent modifiables ensuite dans **Paramètres**, page unique, rangée par rubriques (l’image montre une version plus ancienne) :
 
 ![Paramètres : rubrique Connexions](captures/poste-parametres.png)
 
@@ -128,6 +128,6 @@ systemctl --user enable --now axiorhub-pilote
 | Test Ollama en échec | Ollama arrêté, modèle absent, adresse hors du réseau privé | `ollama list` ; l’adresse doit être locale ou sur le réseau du cabinet (10.x, 172.16–31.x, 192.168.x) |
 | La dictée ne démarre pas | modèle non installé, ou bibliothèque `libgomp1` absente | Paramètres › Voix › Dictée sur ce poste › « Vérifier le moteur » ; `sudo apt install libgomp1` ; voir [DICTEE-POSTE.md](DICTEE-POSTE.md) |
 | Pas de voix | eSpeak absent ou Kokoro arrêté | `espeak-ng` est fourni par le paquet ; Kokoro : conteneur Docker sur `127.0.0.1:8880`, voir la documentation |
-| Rien n’est produit | automatismes en pause ou messagerie non testée | Aujourd’hui › « Pause des automatismes » doit être inactif ; Paramètres › Connexions › Tester IMAP |
+| Rien n’est produit | automatismes en pause ou messagerie non testée | Aujourd’hui : si le bouton dit « IA en pause — reprendre », cliquez dessus ; Paramètres › Connexions › Tester IMAP |
 
 Les captures de ce guide proviennent de l’aperçu de démonstration avec des données fictives ; l’apparence est celle de la fenêtre de l’application.

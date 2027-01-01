@@ -104,7 +104,7 @@ sudo nano /opt/axiorhub-src/deploy/vps/.env
 | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `ONLYOFFICE_JWT_SECRET`, `AXIORHUB_INTERNAL_API_TOKEN` | secrets techniques | générés ; ne pas modifier après l'installation |
 | `AXIORHUB_PUBLIC_URL` | adresse publique d'AxiorHub Pilote | remplie par le script |
 | `AXIORHUB_ALLOW_SIGNUP` | inscriptions publiques | laisser `false` |
-| `AXIORHUB_OLLAMA_MODEL` | modèle d'IA locale | par exemple `qwen3:8b` ; plus gros si le serveur le permet |
+| `AXIORHUB_OLLAMA_MODEL` | modèle d'IA locale | par exemple `qwen3.5:9b` ; plus gros si le serveur le permet |
 | `AXIORHUB_SMTP_*` | envoi des liens « mot de passe oublié » | facultatif : mêmes valeurs que votre messagerie |
 | `AXIORHUB_SOURCE_URL` | adresse du code source affichée dans « À propos » | à remplir si vous modifiez le logiciel (licence AGPL) |
 | `COMPOSE_PROFILES` | `ollama` pour démarrer l'IA locale | vide sinon |
@@ -163,7 +163,7 @@ IA locale : après avoir mis `COMPOSE_PROFILES=ollama` dans `.env` et relancé `
 
 ```bash
 cd /opt/axiorhub-src/deploy/vps
-sudo docker compose --env-file .env exec ollama ollama pull qwen3:8b
+sudo docker compose --env-file .env exec ollama ollama pull qwen3.5:9b
 ```
 
 ## Étape 11 — Mettre en route

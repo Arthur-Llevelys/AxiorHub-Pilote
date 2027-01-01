@@ -14,12 +14,14 @@ Correos, expedientes, documentos, plazos, agenda y proyectos de escritos, en su 
 
 <p align="center"><strong>En su ordenador:</strong> <a href="docs/INSTALLATION-WINDOWS.md">Windows 11</a> · <a href="docs/INSTALLATION-MACOS.md">macOS</a> · <a href="docs/GUIDE-POSTE-10-MINUTES.md">Ubuntu 24.04 (diez minutos, con capturas)</a> — guías detalladas en francés</p>
 
+<p align="center">📖 <a href="https://github.com/Arthur-Llevelys/AxiorHub-Pilote/wiki"><strong>Documentación completa: el wiki (en francés)</strong></a></p>
+
 <p align="center"><img src="docs/captures/es/01-aujourdhui.png" alt="Hoy: el puesto de pilotaje de AxiorHub Pilote" width="900"></p>
 
 ---
 
 AxiorHub Pilote lee el correo y los expedientes del despacho, entiende lo que llega y **prepara el trabajo**: borradores de respuesta,
-proyectos de escritos, índices de documentos, plazos, tareas. No envía nada, no firma nada y no presenta nada. Cada resultado es un
+proyectos de escritos, índices de documentos, plazos, tareas. Nada se envía, se firma ni se presenta sin usted. Cada resultado es un
 borrador o un proyecto que el abogado revisa, corrige y valida.
 
 **ATTENTION : VERSION EXPERIMENTALE** (versión experimental)
@@ -81,6 +83,8 @@ El detalle de cada función está en la **guía de uso** del programa y en [docs
 
 ## Pruebas públicas
 
+- **Fiabilidad medida**: de veinte expedientes ficticios nuevos, tratados una sola vez por la IA local Muse, **8 no contienen ningún error grave** (1 de enero de 2027).
+  El objetivo del 90 % no se alcanza: todo escrito debe revisarse. Errores por causa, método y reservas (en francés): [docs/MESURE-FIABILITE-5.6.135.md](docs/MESURE-FIABILITE-5.6.135.md).
 - **Madurez, función por función**: [docs/MATURITE.md](docs/MATURITE.md).
 - **Banco público**: casos ficticios, método, puntuación y comandos para medir usted mismo los modelos locales: [docs/BANC-PUBLIC.md](docs/BANC-PUBLIC.md).
   No se anuncia ninguna puntuación antes de haberla medido.

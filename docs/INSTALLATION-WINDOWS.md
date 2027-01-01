@@ -31,8 +31,8 @@ Python n'est pas nécessaire : il est inclus dans l'application.
    ```
 
 3. Double-cliquez sur l'installateur. L'application n'étant pas signée par un éditeur, Windows SmartScreen peut afficher
-   « Windows a protégé votre ordinateur » : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. (Signature
-   de code prévue en 5.6.128, activée dès qu'un certificat est fourni : `docs/SIGNATURE-EDITEURS.md`.)
+   « Windows a protégé votre ordinateur » : cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. (La signature
+   de code est prête dans les outils de construction ; elle servira dès qu'un certificat sera fourni : `docs/SIGNATURE-EDITEURS.md`.)
 4. Choisissez les raccourcis (menu Démarrer, Bureau, lancement à l'ouverture de session) puis **Installer**.
 
 L'installation se fait pour l'utilisateur courant, sans droits d'administrateur :

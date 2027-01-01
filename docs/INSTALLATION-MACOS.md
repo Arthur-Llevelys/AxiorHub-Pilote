@@ -32,7 +32,7 @@ Apple » ou « Intel »).
 2. Vérifiez l'empreinte dans le Terminal ; elle doit être identique au contenu du fichier `.sha256` :
 
    ```sh
-   shasum -a 256 ~/Downloads/AxiorHub-Pilote-5.6.117-macos-arm64.dmg
+   shasum -a 256 ~/Downloads/AxiorHub-Pilote-5.6.135-macos-arm64.dmg
    ```
 
 3. Ouvrez l'image disque et glissez **AxiorHub Pilote** sur **Applications**. Si vous ouvrez l'application directement depuis
@@ -70,7 +70,7 @@ L'installation se fait pour l'utilisateur courant :
 Installation sans fenêtre, par exemple pour un déploiement sur plusieurs Mac (depuis l'image disque montée) :
 
 ```sh
-"/Volumes/AxiorHub Pilote 5.6.117/AxiorHub Pilote.app/Contents/MacOS/AxiorHub Pilote" --installer
+"/Volumes/AxiorHub Pilote 5.6.135/AxiorHub Pilote.app/Contents/MacOS/AxiorHub Pilote" --installer
 /Applications/AxiorHub\ Pilote.app/Contents/MacOS/AxiorHub\ Pilote --demarrage-session activer
 ```
 
@@ -103,8 +103,8 @@ l'application par défaut (Aperçu) ; « Afficher dans le dossier » ouvre le Fi
 Ce qui n'existe pas encore sous macOS, et le dit à l'écran :
 
 - **Open WebUI installé sur ce poste** (Paramètres › Open WebUI) : utilisez l'Open WebUI du cabinet ;
-- **moteur de dictée intégré** et **Tesseract/Poppler inclus** : installez Tesseract et Poppler par Homebrew (tableau ci-dessus) ;
-  la dictée de macOS reste utilisable.
+- **moteur de dictée Whisper** : la dictée par défaut, TinyASR, fonctionne dans la page sans rien installer (français et allemand) ;
+- **Tesseract/Poppler inclus** : installez-les par Homebrew (tableau ci-dessus).
 
 Quitter (bouton **Quitter** ou Cmd-Q dans la petite fenêtre) arrête l'application et ses services, sauf s'ils ont été lancés à
 l'ouverture de session : ils continuent alors, et la fenêtre se ferme seulement.

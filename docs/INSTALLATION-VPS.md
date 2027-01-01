@@ -57,7 +57,8 @@ Le script peut être relancé sans risque : un `.env` existant et ses secrets so
    - créez les comptes des membres du cabinet ;
    - créez un compte technique **`axiorhub`**, partagez-lui le dossier des dossiers clients (par exemple `/Dossiers`) et
      les agendas utiles ; dans *Paramètres personnels → Sécurité*, créez un **mot de passe d'application**.
-2. Ouvrez `https://agent.…/signup` et créez le **premier compte : il devient administrateur**. Les inscriptions publiques
+2. Ouvrez `https://agent.…/signup`, saisissez le code privé lu sur le serveur (`sudo cat deploy/vps/data/axiorhub/auth/bootstrap-token`) et créez le
+   **premier compte : il devient administrateur**. Les inscriptions publiques
    sont ensuite fermées ; les autres comptes se créent dans **Comptes**.
 3. L'**assistant d'installation** s'ouvre :
    - **Cabinet** : nom de l'avocat, ville, adresse, téléphone, courriel, spécialité. Ces informations alimentent la

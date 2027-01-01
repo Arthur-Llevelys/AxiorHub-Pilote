@@ -14,12 +14,14 @@ E-Mails, Akten, Anlagen, Fristen, Kalender und Schriftsatzentwürfe, auf Ihrem C
 
 <p align="center"><strong>Auf Ihrem Computer:</strong> <a href="docs/INSTALLATION-WINDOWS.md">Windows 11</a> · <a href="docs/INSTALLATION-MACOS.md">macOS</a> · <a href="docs/GUIDE-POSTE-10-MINUTES.md">Ubuntu 24.04 (zehn Minuten, mit Bildschirmfotos)</a> — ausführliche Anleitungen auf Französisch</p>
 
+<p align="center">📖 <a href="https://github.com/Arthur-Llevelys/AxiorHub-Pilote/wiki"><strong>Vollständige Dokumentation: das Wiki (auf Französisch)</strong></a></p>
+
 <p align="center"><img src="docs/captures/de/01-aujourdhui.png" alt="Heute: das Cockpit von AxiorHub Pilote" width="900"></p>
 
 ---
 
 AxiorHub Pilote liest das Postfach und die Akten der Kanzlei, versteht, was eingeht, und **bereitet die Arbeit vor**: Antwortentwürfe,
-Schriftsatzentwürfe, Anlagenverzeichnisse, Fristen, Aufgaben. Es versendet nichts, unterschreibt nichts und reicht nichts ein. Jedes
+Schriftsatzentwürfe, Anlagenverzeichnisse, Fristen, Aufgaben. Ohne Sie wird nichts versendet, unterschrieben oder eingereicht. Jedes
 Ergebnis ist ein Entwurf, den der Rechtsanwalt prüft, korrigiert und freigibt.
 
 **ATTENTION : VERSION EXPERIMENTALE** (experimentelle Version)
@@ -81,6 +83,8 @@ Die Einzelheiten jeder Funktion stehen im **Benutzerhandbuch** der Software und 
 
 ## Öffentliche Nachweise
 
+- **Gemessene Zuverlässigkeit**: Von zwanzig neuen fiktiven Akten, die die lokale KI Muse je einmal bearbeitet hat, sind **8 ohne schweren Fehler** (1. Januar 2027).
+  Das Ziel von 90 % ist nicht erreicht: Jedes Schriftstück muss geprüft werden. Fehler nach Ursache, Methode und Vorbehalte (auf Französisch): [docs/MESURE-FIABILITE-5.6.135.md](docs/MESURE-FIABILITE-5.6.135.md).
 - **Reifegrad, Funktion für Funktion**: [docs/MATURITE.md](docs/MATURITE.md).
 - **Öffentlicher Prüfstand**: fiktive Fälle, Methode, Bewertung und Befehle, um die lokalen Modelle selbst zu messen: [docs/BANC-PUBLIC.md](docs/BANC-PUBLIC.md).
   Dort wird kein Ergebnis angekündigt, bevor es gemessen wurde.

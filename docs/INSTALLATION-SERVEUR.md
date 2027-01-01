@@ -1,14 +1,14 @@
 # Installation système (sans Docker) et mise à jour
 
 Ce mode installe AxiorHub Pilote comme service système sur un serveur Ubuntu/Debian qui héberge déjà Nextcloud, Roundcube et
-Apache. Pour un serveur neuf, préférez le [VPS clé en main](INSTALLATION-VPS.md).
+Apache. Pour un serveur neuf, préférez le [serveur minimal](SERVEUR-MINIMAL.md) (AxiorHub seul) ou le [VPS clé en main](INSTALLATION-VPS.md).
 
 ## 1. Construire l'archive vérifiée
 
 Depuis une copie du dépôt :
 
 ```bash
-python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.6.tar.gz
+python3 scripts/build-release.py /tmp/axiorhub-mail-agent-5.6.135.tar.gz
 ```
 
 L'archive contient un manifeste `MANIFEST.sha256` ; l'installateur refuse toute archive modifiée.
@@ -16,11 +16,11 @@ L'archive contient un manifeste `MANIFEST.sha256` ; l'installateur refuse toute 
 ## 2. Installer ou mettre à jour
 
 ```bash
-cd /tmp && tar -xzf axiorhub-mail-agent-5.6.6.tar.gz && cd axiorhub-mail-agent-5.6.6
+cd /tmp && tar -xzf axiorhub-mail-agent-5.6.135.tar.gz && cd axiorhub-mail-agent-5.6.135
 sudo bash install.sh
 ```
 
-- **Serveur neuf** : le code est copié dans `/opt/axiorhub-mail-agent/releases/5.6.6`, la configuration dans
+- **Serveur neuf** : le code est copié dans `/opt/axiorhub-mail-agent/releases/5.6.135`, la configuration dans
   `/etc/axiorhub-mail-agent/` (secrets en 600), l'état dans `/var/lib/axiorhub-mail-agent/`, et les services systemd
   `axiorhub-mail-*` sont installés.
 - **Mise à jour** (depuis 3.5.0 ou plus récent, sans passer par les versions intermédiaires) : les fichiers sont

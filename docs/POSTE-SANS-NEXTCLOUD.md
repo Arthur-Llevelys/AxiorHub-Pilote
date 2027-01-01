@@ -10,7 +10,7 @@ un avocat seul (voir « Sécurité, dite franchement » dans le README).
 | --- | --- | --- | --- |
 | Vos dossiers (pièces, projets, documents produits) | `Documents\AxiorHub - Dossiers` | `~/Documents/AxiorHub - Dossiers` | `~/Documents/AxiorHub - Dossiers` |
 | Configuration, mémoire des dossiers, état | `%LOCALAPPDATA%\AxiorHub Pilote\donnees` | `~/Library/Application Support/AxiorHub Pilote/donnees` | `~/.local/share/axiorhub-pilote` |
-| Journaux | `%LOCALAPPDATA%\AxiorHub Pilote\journaux` | `~/Library/Logs/AxiorHub Pilote` | `~/.local/share/axiorhub-pilote` |
+| Journaux | `%LOCALAPPDATA%\AxiorHub Pilote\journaux` | `~/Library/Logs/AxiorHub Pilote` | `~/.local/state/axiorhub-pilote` |
 | Clé du coffre des secrets | fichier privé du compte | trousseau de session | fichier privé du compte |
 
 Le dossier « AxiorHub - Dossiers » est créé au premier lancement si aucun stockage n'est réglé ; vous pouvez en désigner un autre dans
@@ -32,7 +32,7 @@ Paramètres › Documents et stockage (par exemple un dossier déjà synchronis�
 | --- | --- |
 | Partage de documents avec un client par lien | Envoyer la pièce par courriel (brouillon préparé) ; espace client du serveur si vous en avez un |
 | Édition à plusieurs en même temps | Une personne à la fois ; plusieurs postes reliés se synchronisent sans serveur (5.6.120) |
-| Accès depuis l'extérieur | Accès à distance au poste allumé (Paramètres › Accès à distance, à venir) |
+| Accès depuis l'extérieur | Accès à distance au poste allumé (Paramètres › Accès à distance) |
 | Agenda partagé du serveur | Agenda local, ou agenda de votre messagerie (Google, Microsoft, CalDAV) |
 
 Rien de vos dossiers ne quitte le poste sans votre réglage : l'IA locale travaille sur le poste ; une IA externe, si vous la

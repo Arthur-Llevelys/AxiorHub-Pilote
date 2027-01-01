@@ -24,7 +24,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - **Plus de lois sont cherchées par le sens** : en plus des grands codes, la loi de 1989 sur les loyers, la copropriété, l'informatique et libertés, la commande publique, les assurances, l'urbanisme, la sécurité sociale…
 - **Seconde lecture.** Une fois les premiers articles choisis, l'IA regarde autour : la sanction, l'exception, l'article suivant. Elle ajoute ceux que votre dossier appelle.
 - **Bail meublé ou bail mobilité** : leurs articles propres sont lus d'office. Un article général auquel un autre déroge le signale (« exception : voir article 25-6 »), et la relecture ne vous demande plus d'appliquer la règle générale à sa place.
-- **La jurisprudence officielle peut être installée sur votre poste**, à côté des codes (Paramètres › Recherche) : les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel, soit environ 300 Mo à télécharger et 2 Go sur le disque. Elle est mise à jour chaque semaine, avec les codes.
+- **La jurisprudence officielle peut être installée sur votre poste**, à côté des codes (Paramètres › Recherche juridique et veille) : les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel, soit environ 300 Mo à télécharger et 2 Go sur le disque. Elle est mise à jour chaque semaine, avec les codes.
   L'IA y cherche les arrêts qui répondent aux questions de droit du dossier, sans clé, sans abonnement et sans rien envoyer. Elle choisit dans une liste d'arrêts réels : elle ne peut pas en inventer un. Le travail indique les arrêts lus.
   Un arrêt trop long pour être lu en entier est donné par son sommaire officiel : lisez-le avant de le citer. Dans un courriel ou une réponse rapide, l'IA reçoit le sommaire d'un arrêt seulement s'il applique l'article lu et répond de près à la question.
 - **Vos sources juridiques complètent cette copie**, dans tous les modes, si vous les avez activées et autorisées (page Sources juridiques) : arrêts inédits, cours d'appel, tribunaux. Seule la question de droit part, sans nom ni fait du dossier.
@@ -76,7 +76,7 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 
 ## Le droit est lu avant d'être écrit
 
-- **Les codes officiels sur votre poste.** Paramètres › Recherche juridique › Codes officiels : un bouton télécharge les codes, lois et décrets en vigueur, depuis la source officielle (DILA). C'est gratuit.
+- **Les codes officiels sur votre poste.** Paramètres › Recherche juridique et veille › Codes officiels : un bouton télécharge les codes, lois et décrets en vigueur, depuis la source officielle (DILA). C'est gratuit.
   Le téléchargement fait 1,3 Go ; il faut 12 Go libres pendant l'installation. La mise à jour se fait ensuite chaque semaine, et la recherche marche sans Internet.
 - **Sans texte lu, plus de règle ni de date limite.** L'IA dit ce que montrent vos pièces et ce qui reste à vérifier. Avant, elle répondait de mémoire avec un avertissement.
 - **L'article est nommé dans la réponse** : la discussion affichait parfois un repère interne, comme « (L1) ». Elle écrit maintenant l'article et son code, ou le titre de la pièce.
@@ -170,7 +170,7 @@ Elles sont livrées avec le logiciel, dans Aujourd'hui › Mes routines | Mes ag
 
 ## Le travail complet avec une IA externe
 
-- **Mêmes étapes et mêmes contrôles qu'avec une IA locale**, si vous fixez une dépense maximale par travail dans Paramètres › Intelligence juridique. Sans montant, aucun travail complet ne part vers un service payant.
+- **Mêmes étapes et mêmes contrôles qu'avec une IA locale**, si vous fixez une dépense maximale par travail dans Paramètres › Modèles d'IA › Intelligence juridique et performances. Sans montant, aucun travail complet ne part vers un service payant.
 - Le coût estimé est annoncé avant de commencer. Le plafond est vérifié avant chaque envoi ; s'il est atteint, le travail s'arrête et aucun texte non contrôlé n'est rendu.
 - **Vos notes confidentielles restent au cabinet.** Une IA locale les trie d'abord ; sans IA locale, elles restent toutes ici. Un dernier contrôle bloque tout message qui en contiendrait une phrase. Ce qui a été gardé vous est montré.
 - Un travail confié à une IA locale reste local : il ne passe plus à un service externe en secours.
@@ -220,9 +220,10 @@ Si la connexion s'interrompait juste après le dépôt d'un nouveau document, un
 - Les codes installés ne contiennent ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.
 - La jurisprudence installée ne contient pas les arrêts inédits, ni ceux des cours d'appel, des tribunaux ou du Conseil d'État. Qu'un arrêt n'y soit pas ne prouve pas qu'il n'existe pas. Le programme ne sait pas dire si un arrêt a été abandonné depuis : vérifiez qu'il fait toujours autorité.
 - Une loi parue depuis moins d'une semaine peut manquer.
-- **L'IA se trompe encore souvent.** Les trois dernières séries de vingt dossiers fictifs neufs, écrits par d'autres que les auteurs des réglages et notés à l'aveugle par des IA, pas par un avocat : 14, 10, puis 9 réponses sur 20
-  sans erreur grave (30 et 31 décembre 2026, 1er janvier 2027). Le 1er janvier, neuf des onze réponses fautives n'en prévenaient pas. Ces dossiers ne sont pas de même difficulté : n'y lisez ni progrès ni recul.
-  La version publiée contient en plus la seconde lecture des textes, la jurisprudence sur le poste et la relecture contradictoire. Leur effet sur les erreurs n'était pas mesuré à la publication : une nouvelle série de vingt dossiers est en cours.
+- **L'IA se trompe encore souvent.** Les quatre dernières séries de vingt dossiers fictifs neufs, écrits et notés à l'aveugle par des IA, pas par un avocat, donnent 14, 10, 9 puis 8 réponses sur 20
+  sans erreur grave (30 et 31 décembre 2026, 1er janvier 2027). La dernière série mesure la version publiée : onze des douze réponses fautives contiennent une erreur grave sans avertissement précis.
+  La seconde lecture des textes, la jurisprudence sur le poste et la relecture contradictoire n'apportent aucun gain constaté. Les séries ne sont pas de même difficulté : n'y lisez ni progrès ni recul.
+  Détail, causes et réserves : [MESURE-FIABILITE-5.6.135.md](MESURE-FIABILITE-5.6.135.md).
 - **Les erreurs rencontrées** : un article décisif jamais lu ; un article lu mais mal appliqué ; une date limite ou un tribunal faux ; une somme mal calculée ; une instruction du client oubliée ; une confidence passée dans un écrit.
 - **Un travail complet est long** : souvent 10 à 30 minutes par écrit avec Muse, selon votre carte graphique.
 - **L'absence d'alerte ne veut pas dire que l'écrit est juste.** Elle dit seulement que les contrôles du programme n'ont rien trouvé. Un écrit se relit toujours avant de partir.

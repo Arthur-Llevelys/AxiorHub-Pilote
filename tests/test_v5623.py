@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Guide(unittest.TestCase):
     def test_guide_is_complete_and_its_captures_exist(self):
         guide = (ROOT / 'docs' / 'GUIDE-POSTE-10-MINUTES.md').read_text(encoding='utf-8')
-        for needle in ('sudo apt install ./axiorhub-pilote-poste_', 'ollama pull qwen3:8b', 'systemctl --user enable --now axiorhub-pilote',
+        for needle in ('sudo apt install ./axiorhub-pilote-poste_', 'ollama pull gemma4:26b', 'systemctl --user enable --now axiorhub-pilote',
                        'axiorhub-pilote --print-password', '~/.local/share/axiorhub-pilote', 'Rien n’est envoyé ni signé', 'données fictives'):
             self.assertIn(needle, guide, needle)
         images = re.findall(r'!\[[^\]]*\]\((captures/[^)]+)\)', guide)

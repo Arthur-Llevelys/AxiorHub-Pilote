@@ -14,12 +14,14 @@ Courriels, dossiers, pièces, échéances, agenda et projets d'actes, sur votre 
 
 <p align="center"><strong>Sur votre poste :</strong> <a href="docs/INSTALLATION-WINDOWS.md">Windows 11</a> · <a href="docs/INSTALLATION-MACOS.md">macOS</a> · <a href="docs/GUIDE-POSTE-10-MINUTES.md">Ubuntu 24.04 (dix minutes, avec captures)</a></p>
 
+<p align="center">📖 <a href="https://github.com/Arthur-Llevelys/AxiorHub-Pilote/wiki"><strong>Documentation complète : le wiki</strong></a></p>
+
 <p align="center"><img src="docs/captures/fr/01-aujourdhui.png" alt="Aujourd'hui : le poste de pilotage d'AxiorHub Pilote" width="900"></p>
 
 ---
 
 AxiorHub Pilote lit la messagerie et les dossiers du cabinet, comprend ce qui arrive et **prépare le travail** : brouillons de réponse,
-projets d'actes, bordereaux de pièces, échéances, tâches. Il n'envoie rien, ne signe rien et ne dépose rien. Chaque production est un
+projets d'actes, bordereaux de pièces, échéances, tâches. Rien ne part, ne se signe ni ne se dépose sans vous. Chaque production est un
 brouillon ou un projet que l'avocat relit, corrige et valide.
 
 **ATTENTION : VERSION EXPERIMENTALE**
@@ -81,6 +83,8 @@ Le détail de chaque fonction est dans le **guide d'utilisation** du logiciel et
 
 ## Preuves publiques
 
+- **Fiabilité mesurée** : sur vingt dossiers fictifs neufs, traités une seule fois par l'IA locale Muse, **8 sont sans erreur grave** (1er janvier 2027).
+  L'objectif de 90 % n'est pas atteint : tout écrit se relit. Erreurs par cause, méthode et réserves : [docs/MESURE-FIABILITE-5.6.135.md](docs/MESURE-FIABILITE-5.6.135.md).
 - **Maturité, fonction par fonction** : [docs/MATURITE.md](docs/MATURITE.md).
 - **Banc public** : cas fictifs, méthode, notation et commandes pour mesurer vous-même les modèles locaux : [docs/BANC-PUBLIC.md](docs/BANC-PUBLIC.md).
   Aucun score n'y est annoncé avant d'avoir été mesuré.
