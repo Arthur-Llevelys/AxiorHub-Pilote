@@ -310,6 +310,26 @@ def autour(config, legitext, num, jour='', limite=8):
         db.close()
 
 
+def derogations(config, legitext, num, jour='', limite=3, db=None):
+    """[article] du même texte qui commence par écarter celui-ci : « Par dérogation à l'article 22, le dépôt de garantie est limité à deux mois » (logement meublé). Aucune IA.
+    La règle générale lue seule est une règle fausse pour qui relève du régime spécial."""
+    jour, ferme, db = _jour(jour), db is None, db or L.ouvrir(config)
+    try:
+        if not L.cherchable(db):
+            return []
+        n, out = re.escape(L.cle_numero(num)), []
+        for (rang,) in db.execute('SELECT rowid FROM mots WHERE mots MATCH ? ORDER BY bm25(mots) LIMIT 400', ('texte : (NEAR("derogation" %s, 14) OR NEAR("par exception" %s, 14))' % (_expression(num), _expression(num)),)).fetchall():
+            v = db.execute('SELECT * FROM articles WHERE id=? AND legitext=? AND debut<=? AND fin>?', ('LEGIARTI%012d' % rang, legitext, jour, jour)).fetchone()
+            if v and L.cle_numero(v['num']) != L.cle_numero(num) and re.search(r"par (?:d[ée]rogation|exception) (?:[àa]|aux?) [^.;]{0,60}?(?<![\d-])%s(?![\d-]*\d)" % n, re.sub(r'([LRDA])\.? ?\*?(?=\d)', r'\1', v['texte']), re.I):
+                out.append(L._rendre(db, v))
+                if len(out) >= limite:
+                    break
+        return out
+    finally:
+        if ferme:
+            db.close()
+
+
 def _deroge(texte, num):
     """Une même phrase porte la dérogation et le numéro."""
     n = re.escape(L.cle_numero(num))

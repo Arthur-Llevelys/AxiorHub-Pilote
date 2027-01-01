@@ -37,13 +37,15 @@ TEXTE_MAX = 400_000
 _FICHIER = re.compile(r'((?:JURITEXT|CETATEXT|CONSTEXT|KALICONT)\d{12})\.xml$')
 _IDENT = re.compile(r'(?:JURITEXT|CETATEXT|CONSTEXT|KALICONT)\d{12}')
 EXPORT_EXCLUES = tuple((t, 'Copie locale de décisions et de conventions publiques (open data de la DILA), recalculable par un nouveau téléchargement ; '
-                            'aucune donnée propre au cabinet.') for t in ('decisions', 'numeros', 'conventions', 'meta'))   # 5.6.128 (P5)
+                            'aucune donnée propre au cabinet.') for t in ('decisions', 'numeros', 'conventions', 'meta', 'resumes', 'applique', 'mots_resumes'))   # 5.6.128 (P5)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY, corpus TEXT NOT NULL, juridiction TEXT NOT NULL, formation TEXT NOT NULL,
     date TEXT NOT NULL, titre TEXT NOT NULL, solution TEXT NOT NULL, ecli TEXT NOT NULL, texte TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS numeros(numero TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(numero, id));
 CREATE TABLE IF NOT EXISTS conventions(id TEXT PRIMARY KEY, idcc TEXT NOT NULL, titre TEXT NOT NULL, etat TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS decisions_corpus ON decisions(corpus);
+CREATE INDEX IF NOT EXISTS numeros_id ON numeros(id);
 CREATE INDEX IF NOT EXISTS conventions_idcc ON conventions(idcc);
 CREATE TABLE IF NOT EXISTS meta(cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
 '''
@@ -57,6 +59,8 @@ def ouvrir(config):
     db = sqlite3.connect(str(chemin(config)))
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    from .juris135 import SCHEMA as RECHERCHE   # 5.6.135 : sommaires, articles appliqués et index des mots
+    db.executescript(RECHERCHE)
     return db
 
 
@@ -119,10 +123,12 @@ def lire_decision(xml_octets, corpus):
     ecli = _t(racine, './/ECLI', './/META_JURI/ECLI')
     if ecli:
         numeros.add(ecli)
-    return {'id': ident, 'corpus': corpus, 'juridiction': _t(racine, './/JURIDICTION') or CORPUS[corpus]['juridiction'],
+    from .juris135 import lire
+    texte = _texte(racine.find('.//BLOC_TEXTUEL/CONTENU'))[:TEXTE_MAX]
+    return {'fiche': lire(racine, corpus, texte), 'id': ident, 'corpus': corpus, 'juridiction': _t(racine, './/JURIDICTION') or CORPUS[corpus]['juridiction'],
             'formation': _t(racine, './/FORMATION'), 'date': _t(racine, './/DATE_DEC')[:10], 'titre': _t(racine, './/TITRE')[:500],
             'solution': _t(racine, './/SOLUTION')[:200], 'ecli': ecli, 'numeros': sorted(numeros),
-            'texte': _texte(racine.find('.//BLOC_TEXTUEL/CONTENU'))[:TEXTE_MAX]}
+            'texte': texte}
 
 
 def lire_convention(xml_octets):
@@ -143,6 +149,7 @@ def importer(config, flux, corpus, nom=''):
     listes de suppression des archives de mise à jour. Rend ``{'ajoutes', 'retires'}``."""
     if corpus not in CORPUS:
         raise Stop('corpus_inconnu')
+    from . import juris135
     prefixe = CORPUS[corpus]['prefixe']
     db = ouvrir(config)
     ajoutes = retires = 0
@@ -173,9 +180,13 @@ def importer(config, flux, corpus, nom=''):
                                    (d['id'], corpus, d['juridiction'], d['formation'], d['date'], d['titre'], d['solution'], d['ecli'], d['texte']))
                         db.execute('DELETE FROM numeros WHERE id=?', (d['id'],))
                         db.executemany('INSERT OR IGNORE INTO numeros(numero, id) VALUES(?, ?)', [(numero_cle(n), d['id']) for n in d['numeros'] if numero_cle(n)])
+                        juris135.poser(db, d['id'], d['date'], d['fiche'])
                         ajoutes += 1
                 if ajoutes and ajoutes % 2000 == 0:
                     db.commit()
+        if corpus != 'KALI':
+            juris135.indexer(db)
+            db.execute('INSERT OR REPLACE INTO meta(cle, valeur) VALUES(?, ?)', ('recherche:' + corpus, '1'))
         db.execute('INSERT OR REPLACE INTO meta(cle, valeur) VALUES(?, ?)', ('importe_le:' + corpus, datetime.now(timezone.utc).isoformat(timespec='seconds')))
         if nom:
             db.execute('INSERT OR REPLACE INTO meta(cle, valeur) VALUES(?, ?)', ('archive:' + corpus, str(nom)[:200]))
@@ -191,6 +202,8 @@ def importer(config, flux, corpus, nom=''):
 def _retirer(db, ident):
     n = db.execute('DELETE FROM decisions WHERE id=?', (ident,)).rowcount + db.execute('DELETE FROM conventions WHERE id=?', (ident,)).rowcount
     db.execute('DELETE FROM numeros WHERE id=?', (ident,))
+    from .juris135 import oter
+    oter(db, ident)
     return n
 
 
@@ -229,6 +242,8 @@ def telecharger(desk, corpus, ouvrir_url=None):
     db = ouvrir(desk.c)
     try:
         r = db.execute('SELECT valeur FROM meta WHERE cle=?', ('archive:' + corpus,)).fetchone()
+        if corpus != 'KALI' and db.execute('SELECT 1 FROM meta WHERE cle=?', ('recherche:' + corpus,)).fetchone() is None:
+            r = None      # 5.6.135 : copie d'une version antérieure, sans sommaires : reprise depuis l'archive complète pour être cherchable
     finally:
         db.close()
     m = re.search(r'(\d{8}-\d{6})', r[0]) if r else None

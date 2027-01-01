@@ -67,7 +67,8 @@ class Bandeau(carbon.Base):
         self.assertIn('/static/v56118-routines.js', ligne)
         self.assertIn('>Lancer</button>', detail)
         self.assertNotIn('r52-meta', ligne)                                            # objectif, dernier passage, portée : dans « Détail »
-        self.assertIn('<summary>Détail</summary>', detail)
+        self.assertLessEqual(ligne.count('<li class="r99-routine'), web5652.LIGNES_BANDEAU)      # 5.6.135 : deux lignes au plus ; « Détail (+n) » dit combien de routines actives restent
+        self.assertRegex(detail, r'<summary>Détail(?:&nbsp;\(\+\d+\))?</summary>')
         for commande in ('m5652/routine/activer', 'Modifier', 'id="c5614-pause"', 'Réglages', 'r52-card'):
             self.assertIn(commande, detail)
 

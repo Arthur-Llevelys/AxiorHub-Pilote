@@ -7,6 +7,7 @@ de l'avocat, qui ne dit pas le droit. Désormais :
 3. ``choisir``   : l'IA désigne, parmi ces articles seulement, ceux à lire en entier ;
 4. ``controler`` : dans le document rendu, chaque question a une réponse, appuyée sur un texte lu. Sinon la question est reprise, puis montrée à l'avocat, et le travail est dit incomplet.
 L'IA ne fait entrer aucun texte : elle choisit parmi des articles que la base a rendus. Rien ne sort du poste."""
+from itertools import zip_longest
 import re
 
 MAX, CANDIDATS, PAR_QUESTION, DEBUT = 10, 12, 3, 130
@@ -113,6 +114,112 @@ def lire_choix(reponse, groupes, articles):
     return {i: out.get(i, g['tous'][:2]) for i, g in enumerate(groupes, 1)}
 
 
+# ------------------------------------------------------------------------------------------------ autour des textes choisis : la sanction, l'exception, le régime propre
+AUTOUR, AJOUTES, NOUVELLES, LISTE = 110, 14, 4, 6       # articles montrés autour de ceux déjà choisis ; ajoutés au plus ; questions nouvelles ; articles cités par un même texte
+_SANCTION = re.compile(r"nullit|\bnul\b|\bnulle\b|non [ée]crite|puni|amende|sanction|d[ée]ch[ée]ance|[àa] d[ée]faut|d[ée]rogation|exception|toutefois|ne s.applique|au plus tard|d[ée]lai", re.I)
+
+
+def voisinage(config, refs, jour, maximum=AUTOUR):
+    """[article] autour de ``refs`` [(code, numéro)] : ceux qui citent un article retenu (souvent sa sanction), ceux auxquels il renvoie, ceux de sa section, puis les numéros voisins.
+    Mesuré le 2027-01-01 : « licenciement nul d'une femme enceinte » était lu, « l'indemnité due en cas de nullité », écrit ailleurs et qui le cite, ne l'était pas."""
+    from . import droit135 as D, legi56126 as L
+    import json
+    db, out, vus, files = L.ouvrir(config), [], set(), []
+    try:
+        ici = []
+        for code, num in refs:
+            ident = L.texte_de(db, code)
+            v = L.version(db, ident, num, jour) if ident else None
+            if v and not v.get('erreur'):
+                ici.append(v)
+                vus.add((v['legitext'], v['num']))
+        for v in ici:
+            f = db.execute('SELECT plan, renvois FROM fiches WHERE id=?', (v['id'],)).fetchone()
+            cite, cites = [], []
+            if L.cherchable(db):
+                n = ' '.join(re.findall(r'[a-z0-9]+', re.sub(r'^([lrda])(?=\d)', r'\1 ', _norme_num(v['num']))))
+                forme = '"%s"' % n if re.match(r'[a-z]', n) else '"article %s" OR "articles %s"' % (n, n)
+                for (rang,) in db.execute('SELECT rowid FROM mots WHERE mots MATCH ? ORDER BY bm25(mots) LIMIT 400', ('texte : (%s)' % forme,)).fetchall():
+                    a = db.execute("SELECT * FROM articles WHERE id=? AND legitext=? AND debut<=? AND fin>? AND texte<>''", ('LEGIARTI%012d' % rang, v['legitext'], jour, jour)).fetchone()
+                    if a and a['num'] != v['num'] and re.search(r'(?<![\d-])%s(?![\d-]*\d)' % re.escape(_norme_num(v['num'])), _norme_num(a['texte'])):
+                        cite.append(dict(a))
+                serie = re.match(r'([lrda]\d+(?:-\d+)*)-(\d+)$', _norme_num(v['num']))      # « des articles L. 1225-1 à L. 1225-28 » : L. 1225-4 y est, sans être écrit
+                for (rang,) in db.execute('SELECT rowid FROM mots WHERE mots MATCH ? ORDER BY bm25(mots) LIMIT 400', ('texte : "%s"' % ' '.join(re.findall(r'[a-z]|\d+', serie[1])),)).fetchall() if serie else ():
+                    a = db.execute("SELECT * FROM articles WHERE id=? AND legitext=? AND debut<=? AND fin>? AND texte<>''", ('LEGIARTI%012d' % rang, v['legitext'], jour, jour)).fetchone()
+                    if a and a['num'] != v['num'] and any(int(x) <= int(serie[2]) <= int(y) for x, y in re.findall(r'%s-(\d+) [àa] %s-(\d+)(?![\d-]*\d)' % (re.escape(serie[1]), re.escape(serie[1])), _norme_num(a['texte']))):
+                        cite.append(dict(a))
+            for cid, n in json.loads((f and f['renvois']) or '[]'):
+                a = L.version(db, cid, n, jour)
+                if a and not a.get('erreur') and a['texte'] and a['debut'] <= jour < a['fin']:
+                    cites.append(a)
+            proches = []
+            if f and f['plan']:
+                proches = [dict(r) for r in db.execute("SELECT a.* FROM fiches f JOIN articles a ON a.id=f.id WHERE f.plan=? AND a.legitext=? AND a.debut<=? AND a.fin>? AND a.texte<>''", (f['plan'], v['legitext'], jour, jour))]
+                proches.sort(key=lambda a: _ecart(D, a['num'], v['num']))
+            suite = [a for a in (_suivant(db, v, pas, jour) for pas in (1, -1, 2, -2, 3)) if a]
+            cite.sort(key=lambda a: (not _SANCTION.search(a['texte']), len(a['texte'])))
+            files.append([x for groupe in zip_longest(cite[:LISTE], suite, cites[:LISTE], proches[:12]) for x in groupe if x])
+        for rang in zip_longest(*files):      # à tour de rôle : un article très cité ne prend pas toute la place
+            for a in rang:
+                if a and (a['legitext'], a['num']) not in vus and len(out) < maximum:
+                    vus.add((a['legitext'], a['num']))
+                    out.append(L._rendre(db, db.execute('SELECT * FROM articles WHERE id=?', (a['id'],)).fetchone()))
+    finally:
+        db.close()
+    return out
+
+
+def _norme_num(texte):
+    """« L. 1225-4 » et « L1225-4 » : la même suite de lettres, sans rien perdre du reste du texte."""
+    return re.sub(r'\b([lrda])\.? ?\*?(?=\d)', r'\1', str(texte).lower())
+
+
+def _ecart(D, a, b):
+    x, y = D._ordre(a), D._ordre(b)
+    return [abs(i - j) for i, j in zip_longest(x, y, fillvalue=0)]
+
+
+def _suivant(db, v, pas, jour):
+    """L'article dont le dernier nombre suit ou précède : 252 et 254, L221-9 et L221-10."""
+    m = re.match(r'(.*?)(\d+)$', v['num'])
+    if not m or int(m[2]) + pas < 1:
+        return None
+    from . import legi56126 as L
+    a = L.version(db, v['legitext'], '%s%d' % (m[1], int(m[2]) + pas), jour)
+    return a if a and not a.get('erreur') and a['texte'] and a['debut'] <= jour < a['fin'] else None
+
+
+def invite_autour(cadre, retenus, proches):
+    lignes = ['[%d] %s, %s — %s : %s' % (i, a['num'], a['code'], str(a.get('plan') or '').split(' > ')[-1][-60:], ' '.join(a['texte'].split())[:150]) for i, a in enumerate(proches, 1)]
+    return ('%s\n\nTRAVAIL AVANT RÉDACTION. N’écris pas le document demandé. Ces articles seront lus en entier : %s.\n'
+            'Voici ceux qui les entourent dans les codes : ils les citent, les complètent ou les suivent (début du texte seulement).\n\n%s\n\n'
+            'Il reste souvent à lire : la sanction de la règle (nullité, amende, indemnité), son exception, le régime propre à cette situation, le délai, la forme, la suite de la procédure.\n'
+            'Réponds en deux parties, rien d’autre :\n'
+            '1. Une ligne « ajouter : 3, 17, 24 » : les numéros entre crochets des articles à lire aussi pour CE dossier, %d au plus, le plus utile d’abord. « ajouter : aucun » s’il ne manque rien.\n'
+            '2. Si une règle décisive pour ce dossier n’est ni dans la première liste ni dans la seconde, %d lignes au plus sous cette forme : nom du code ou de la loi | question | règle que tu t’attends à lire. Aucun numéro d’article.'
+            % (cadre, ' ; '.join('%s, %s' % (n, c) for c, n in retenus), '\n'.join(lignes), AJOUTES, NOUVELLES))
+
+
+def lire_autour(reponse, proches):
+    """([article], [(code, question, règle)])."""
+    m = re.search(r'ajouter\W{0,6}\s*:?\s*([^\n]*)', str(reponse or ''), re.I)
+    numeros = list(dict.fromkeys(int(x) for x in re.findall(r'\d+', m[1]) if 1 <= int(x) <= len(proches))) if m else []
+    return [proches[i - 1] for i in numeros[:AJOUTES]], lire(str(reponse or ''))[:NOUVELLES]
+
+
+def completer(config, cadre, retenus, appeler, systeme, jour):
+    """Seconde lecture : [{'code', 'question', 'articles'}] à ajouter. Une question nouvelle prend les articles trouvés les plus proches, sans autre appel."""
+    proches = voisinage(config, retenus, jour)
+    if not proches:
+        return []
+    ajouts, neuves = lire_autour(appeler(systeme, invite_autour(cadre, retenus, proches), None), proches)
+    out = [{'code': '', 'question': '', 'articles': [(a['code'], a['num']) for a in ajouts]}] if ajouts else []
+    if neuves:
+        groupes, articles = candidats(config, neuves, jour, par=PAR_QUESTION)
+        out += [{'code': g['code'], 'question': g['question'], 'articles': [(articles[n]['code'], articles[n]['num']) for n in g['tous'][:PAR_QUESTION]]} for g in groupes if g['tous']]
+    return out
+
+
 def preparer(desk, consigne, pieces, appeler, systeme='', jour=''):
     """[{'code', 'question', 'articles': [(code, numéro)]}]. [] sans copie locale, sans IA, ou si l'IA ne pose aucune question : le travail continue comme avant, et rien n'est dit « vérifié »."""
     from .legi56126 import etat
@@ -127,6 +234,16 @@ def preparer(desk, consigne, pieces, appeler, systeme='', jour=''):
     groupes, articles = candidats(desk.c, questions, jour or _aujourdhui())
     choix = lire_choix(appeler(systeme or SYSTEME, invite_choix(cadre, groupes, articles), None), groupes, articles) if articles else {}
     return [{'code': g['code'], 'question': g['question'], 'articles': [(articles[n]['code'], articles[n]['num']) for n in choix.get(i, ())]} for i, g in enumerate(groupes, 1)]
+
+
+def autour(desk, consigne, pieces, refs, appeler, systeme='', jour=''):
+    """La seconde lecture, pour le travail en cours : [{'code', 'question', 'articles'}] à ajouter à ``refs``. [] sans copie locale, sans IA ou sans article déjà choisi."""
+    from .legi56126 import etat
+    from .travail133 import SYSTEME, _cadre
+    if appeler is None or not refs or not etat(desk.c)['articles']:
+        return []
+    from .fiabilite135 import _aujourdhui
+    return completer(desk.c, _cadre(consigne, pieces), refs, appeler, systeme or SYSTEME, jour or _aujourdhui())
 
 
 def references(questions):

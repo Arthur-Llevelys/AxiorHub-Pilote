@@ -833,7 +833,7 @@ def _relecture(rendu, chez_nous, appeler, consigne, toutes, pieces, relire, oppo
     etablies = Z.lire_tri(_propre(ia(SYSTEME, Z.invite_tri(cadre, _borner(texte), critiques, lus), None)), critiques, lus, corpus, _simple, _fondee) if critiques else []
     visibles = consigne + '\n' + '\n'.join('%s\n%s' % (p['titre'], p['texte']) for p in pieces)
     connu = consigne + '\n' + texte + '\n' + '\n'.join(str(p['texte']) for p in vues)
-    a_ecrire = [o for o in etablies if not Z.date_neuve(o, connu) and Z.transmissible(o, visibles, lus, tout_visible)]
+    a_ecrire = [o for o in etablies if not Z.date_neuve(o, connu) and not o.get('exception') and Z.transmissible(o, visibles, lus, tout_visible)]
     if a_ecrire:
         neuf, _ = passe(rendu, appeler(*invite_reprise(consigne, pieces, [], texte, {}, (), rendu['calculs'], (), Z.a_reprendre(a_ecrire)), SCHEMA_REPRISE), relire, None, [], ('date', 'montant', 'article'))
         if neuf['texte'] != texte:

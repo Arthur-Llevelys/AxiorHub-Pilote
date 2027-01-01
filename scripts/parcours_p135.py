@@ -19,7 +19,7 @@ def p135c_codes(banc, s):
     ouvrir()
     dit = p.locator('#codes135').inner_text()
     verifier('ni règle ni date limite' in dit and '1,3 Go' in dit and '12 Go' in dit, 'P135c : conséquence ou taille absente : %s' % dit[:200])
-    verifier(p.locator('#codes135 button').count() == 1, 'P135c : un seul geste attendu avant l’installation')
+    verifier(p.locator('#codes135 button').count() == 2 and 'Installer la jurisprudence' in dit and '300 Mo' in dit, 'P135c : deux installations attendues, chacune avec sa taille : %s' % dit[-400:])
     s.capture(sortie / 'P135c-absents.png')
     p.set_viewport_size({'width': 380, 'height': 820})
     p.wait_for_timeout(300)
@@ -28,21 +28,30 @@ def p135c_codes(banc, s):
     s.capture(sortie / 'P135c-380.png')
     p.set_viewport_size({'width': 1280, 'height': 900})
     with p.expect_response(lambda r: r.url.endswith('m5636/codes'), timeout=20000 * facteur()) as recu:
-        p.locator('#codes135 button').click()
+        p.locator('#codes135 button').first.click()
     verifier(recu.value.status == 200, 'P135c : lancement refusé (%s) %s' % (recu.value.status, recu.value.text()[:200]))
     p.wait_for_timeout(2000 * facteur())      # la page se recharge d'elle-même
     ouvrir()
-    verifier('Installation en cours' in p.locator('#codes135').inner_text() and not p.locator('#codes135 button').count(), 'P135c : installation non signalée, ou relançable')
+    verifier('Installation en cours' in p.locator('#codes135').inner_text() and p.locator('#codes135 button').count() == 1, 'P135c : installation non signalée, ou relançable')
+    with p.expect_response(lambda r: r.url.endswith('m5636/codes'), timeout=20000 * facteur()) as recu:
+        p.locator('#codes135 button').click()
+    verifier(recu.value.status == 200, 'P135c : jurisprudence refusée (%s) %s' % (recu.value.status, recu.value.text()[:200]))
+    p.wait_for_timeout(2000 * facteur())
+    ouvrir()
+    verifier(p.locator('#codes135').inner_text().count('Installation en cours') == 2 and not p.locator('#codes135 button').count(), 'P135c : jurisprudence non signalée, ou relançable')
     with banc.desk() as d:
         verifier(d.db.execute("SELECT COUNT(*) FROM jobs WHERE kind='legi56126_telecharger'").fetchone()[0] == 1, 'P135c : une seule installation attendue')
-        d.db.execute("DELETE FROM jobs WHERE kind='legi56126_telecharger'")
+        verifier(d.db.execute("SELECT COUNT(*) FROM jobs WHERE kind='jurisprudence56128_telecharger'").fetchone()[0] == 2, 'P135c : deux corpus attendus')
+        d.db.execute("DELETE FROM jobs WHERE kind IN ('legi56126_telecharger','jurisprudence56128_telecharger')")
         d.db.commit()
     pret = {'articles': 1186435, 'codes': ['LEGITEXT000006070721'], 'textes': 60904, 'importe_le': '2026-12-29', 'au': '2020-01-06', 'cherchable': True}
-    with patch('agent.legi56126.etat', return_value=pret):
+    arrets = {'corpus': {'CASS': {'nombre': 145408, 'importe_le': '2027-01-01'}, 'CONSTIT': {'nombre': 7423, 'importe_le': '2027-01-01'}}, 'place_libre_go': 200}
+    with patch('agent.legi56126.etat', return_value=pret), patch('agent.juris135.cherchable', return_value=True), patch('agent.jurisprudence56128.etat', return_value=arrets):
         ouvrir()
         dit = p.locator('#codes135').inner_text()
         verifier('06/01/2020' in dit and 'plus d’une semaine' in dit and '1 186 435' in dit.replace('\u202f', ' ').replace('\xa0', ' '), 'P135c : date ou ancienneté absente : %s' % dit[:300])
-        verifier(p.locator('#codes135 button').count() == 2, 'P135c : « Mettre à jour » et la mise à jour hebdomadaire attendus')
+        verifier(p.locator('#codes135 button').count() == 3, 'P135c : « Mettre à jour » (codes, jurisprudence) et la mise à jour hebdomadaire attendus')
+        verifier('152 831' in dit.replace('\u202f', ' ').replace('\xa0', ' ') and 'Un arrêt absent peut exister' in dit, 'P135c : nombre ou limite de la jurisprudence absents : %s' % dit[-400:])
         s.capture(sortie / 'P135c-installes.png')
         _sombre(banc, s, 'P135c-sombre.png')
     s.propre('Codes officiels')

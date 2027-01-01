@@ -31320,5 +31320,20 @@
 "Ouvrez un espace du cabinet": "Avaa toimiston tila",
 "Dossier analysé : Scanner (automatique)": "Analysoitava kansio: skanneri (automaattinen)",
 "Dossier à analyser enregistré.": "Analysoitava kansio tallennettu.",
-" Date calculée par l’IA, non vérifiée : refaites le calcul.": " Tekoälyn laskema päivä, ei tarkistettu: laske uudelleen."
+" Date calculée par l’IA, non vérifiée : refaites le calcul.": " Tekoälyn laskema päivä, ei tarkistettu: laske uudelleen.",
+"Jurisprudence non consultée : aucune source juridique n’est active et autorisée pour les analyses (page Sources juridiques).": "Oikeuskäytäntöä ei haettu: mikään oikeudellinen lähde ei ole käytössä ja sallittu analyyseihin (Oikeudelliset lähteet -sivu).",
+"Aucune décision lue en entier pour ce dossier dans les sources interrogées : jurisprudence à rechercher.": "Yhtään ratkaisua ei luettu kokonaan tähän asiaan haetuista lähteistä: oikeuskäytäntö on vielä haettava.",
+"La recherche de jurisprudence n’a pas abouti : elle reste à faire.": "Oikeuskäytännön haku ei onnistunut: se on vielä tehtävä.",
+"Jurisprudence lue :": "Luettu oikeuskäytäntö:",
+"Articles appliqués par ces décisions, lus aussi :": "Näissä ratkaisuissa sovelletut säännökset, myös luettu:",
+" L’article %s déroge à ce texte : vérifiez lequel s’applique à ce dossier.": " Säännös %s poikkeaa tästä tekstistä: tarkista, kumpaa tähän asiaan sovelletaan.",
+"Jurisprudence non consultée : ni arrêts sur ce poste, ni source active et autorisée pour les analyses (page Sources juridiques).": "Oikeuskäytäntöä ei haettu: tällä koneella ei ole ratkaisuja eikä analyyseihin sallittua lähdettä ole käytössä (Oikeuslähteet-sivu).",
+"Aucun arrêt publié au Bulletin ne répond à ces questions dans la copie de votre poste. Les arrêts inédits et ceux des cours d’appel n’y sont pas.": "Mikään Bulletinissa julkaistu ratkaisu ei vastaa näihin kysymyksiin koneesi kopiossa. Julkaisemattomat ja muutoksenhakutuomioistuinten ratkaisut eivät sisälly siihen.",
+"Jurisprudence officielle": "Virallinen oikeuskäytäntö",
+"Décisions :": "Ratkaisuja:",
+"L’IA y cherche les arrêts qui tranchent votre question, même sans Internet.": "Tekoäly etsii siitä kysymyksesi ratkaisevat tuomiot, myös ilman internetiä.",
+"Cette copie contient les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel. Un arrêt absent peut exister : inédits et cours d’appel viennent de vos sources juridiques.": "Tämä kopio sisältää Cour de cassationin julkaistut ratkaisut ja Conseil constitutionnelin päätökset. Puuttuva ratkaisu voi silti olla olemassa: julkaisemattomat ja muutoksenhakutuomioistuinten ratkaisut tulevat oikeuslähteistäsi.",
+"Installez les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel : l’IA les lira avant de répondre, sans clé ni abonnement.": "Asenna Cour de cassationin julkaistut ratkaisut ja Conseil constitutionnelin päätökset: tekoäly lukee ne ennen vastaamista, ilman avainta tai tilausta.",
+"Téléchargement d’environ # Mo, gratuit, depuis la source officielle (DILA). Il faut # Go libres.": "Ilmainen noin # Mt:n lataus virallisesta lähteestä (DILA). Vapaata tilaa tarvitaan # Gt.",
+"Installer la jurisprudence": "Asenna oikeuskäytäntö"
 }

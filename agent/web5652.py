@@ -8,6 +8,7 @@ import re
 
 from .common import Stop, load_matters, matter_display
 
+LIGNES_BANDEAU = 4      # routines actives montrées dans le bandeau d'Aujourd'hui (deux lignes sur un écran large)
 WRITE_ROUTES = ('routine/creer', 'routine/modifier', 'routine/activer', 'routine/dupliquer', 'routine/supprimer', 'routine/lancer', 'routine/agendas135', 'routine/dossier135')
 READ_ROUTES = ('routines', 'routine/apercu', 'routine/historique', 'operation/fiche')
 DECIDE_ROUTES = ('file/decider',)   # 5.6.53 (F08) : décision de relecture = droit « valider », pas une lecture
@@ -300,6 +301,8 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
     from .agents56121 import monter_cartes as _ag121; _ag121(desk, prefix, owner, role, compact, cards, strip)   # 5.6.121 (lot AG) : agents créés en une phrase ou depuis la galerie
     if compact:   # 5.6.118 : le bandeau replié ne montre que les routines actives (les autres restent dans « Détail », avec leur état)
         strip = [li for li in strip if 'r99-pause' not in li.split('>', 1)[0]]
+        propres = {li for li in strip if 'class="r99-routine">' not in li}      # routines sur message, agents : d'abord, elles ont quelque chose à dire ; puis l'ordre habituel
+        suite, strip = len(strip) - LIGNES_BANDEAU, sorted(strip, key=lambda li: li not in propres)[:LIGNES_BANDEAU]      # 5.6.135 : deux routines livrées de plus : le bandeau garde deux lignes, le reste est dans « Détail », qui le dit
     paused = bool(desk.settings('missions567:pause', False))
     add = ''
     if role in ('administrateur', 'avocat'):
@@ -310,12 +313,13 @@ def routines_block(desk, auth, prefix, role=None, compact=False, formulaires_dif
     if compact:
         return ('<section class="c5614-routines r52 r99-bandeau" id="c5614-routines" aria-label="Mes routines | Mes agents IA"><div class="r99-ligne">'
                 '<h2 class="r99-titre">Mes routines | Mes agents IA</h2><ul class="r99-liste">%s</ul></div>'
-                '<details class="r99-detail"><summary>Détail</summary><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'
+                '<details class="r99-detail"><summary>Détail%s</summary><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'
                 '<div class="c5614-side">%s<button type="button" class="ax-btn %s" id="c5614-pause" data-paused="%s" aria-pressed="%s">%s</button>'
                 '<a class="ax-btn ghost" href="%s">Réglages</a></div></div><div class="c5614-bar r52-cards">%s</div><!--r99-detail--></details>'
                 '<p id="c5614-routines-status" role="status" class="c530-sr"></p></section>') % (
             (''.join(strip) + ('<script defer src="%s/static/v56118-routines.js"></script>' % e(prefix, quote=True) if strip else ''))
             or '<li class="r99-vide">Aucune routine active.</li>',
+            '&nbsp;(+%d)' % suite if suite > 0 else '',
             add, 'warn' if paused else 'ghost', '1' if paused else '0', 'true' if paused else 'false', 'IA en pause — reprendre' if paused else 'Pause de l’IA',
             e(prefix + '/aujourdhui?vue=essentiel', quote=True), ''.join(cards) or '<p class="ax-muted">Aucune routine.</p>')
     return ('<section class="c5614-routines r52" id="c5614-routines" aria-label="Mes routines | Mes agents IA"><div class="r52-top"><h2 class="r52-title">Mes routines | Mes agents IA</h2>'

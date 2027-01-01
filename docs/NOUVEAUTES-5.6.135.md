@@ -21,6 +21,15 @@ ni payé sans vous, sauf le message d'absence et les publications que vous avez 
 - Une fois l'écrit prêt, chaque question est reprise. Si l'écrit l'oublie, il est corrigé une fois. S'il manque encore une réponse appuyée sur un texte lu, l'écrit est signalé incomplet et la question vous est montrée.
 - La recherche comprend maintenant le sens : une question sur la « prescription » trouve l'article qui parle de « forclusion ». Votre poste prépare cette recherche une seule fois, quand il est libre.
 
+- **Plus de lois sont cherchées par le sens** : en plus des grands codes, la loi de 1989 sur les loyers, la copropriété, l'informatique et libertés, la commande publique, les assurances, l'urbanisme, la sécurité sociale…
+- **Seconde lecture.** Une fois les premiers articles choisis, l'IA regarde autour : la sanction, l'exception, l'article suivant. Elle ajoute ceux que votre dossier appelle.
+- **Bail meublé ou bail mobilité** : leurs articles propres sont lus d'office. Un article général auquel un autre déroge le signale (« exception : voir article 25-6 »), et la relecture ne vous demande plus d'appliquer la règle générale à sa place.
+- **La jurisprudence officielle peut être installée sur votre poste**, à côté des codes (Paramètres › Recherche) : les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel, soit environ 300 Mo à télécharger et 2 Go sur le disque. Elle est mise à jour chaque semaine, avec les codes.
+  L'IA y cherche les arrêts qui répondent aux questions de droit du dossier, sans clé, sans abonnement et sans rien envoyer. Elle choisit dans une liste d'arrêts réels : elle ne peut pas en inventer un. Le travail indique les arrêts lus.
+  Un arrêt trop long pour être lu en entier est donné par son sommaire officiel : lisez-le avant de le citer. Dans un courriel ou une réponse rapide, l'IA reçoit le sommaire d'un arrêt seulement s'il applique l'article lu et répond de près à la question.
+- **Vos sources juridiques complètent cette copie**, dans tous les modes, si vous les avez activées et autorisées (page Sources juridiques) : arrêts inédits, cours d'appel, tribunaux. Seule la question de droit part, sans nom ni fait du dossier.
+  Les articles que les décisions appliquent sont lus à leur tour. Sans copie ni source active, une ligne dit que la jurisprudence n'a pas été consultée.
+
 ## Une liste de contrôle pour chaque type d'acte
 
 - Vingt et un actes ont leur liste : assignation, conclusions, injonction de payer, contrat à durée déterminée ou à temps partiel, rupture conventionnelle, accord des parents, statuts, procès-verbal, congé, commandement de payer…
@@ -208,7 +217,8 @@ Si la connexion s'interrompait juste après le dépôt d'un nouveau document, un
 
 ## Limites connues
 
-- Les codes installés ne contiennent ni la jurisprudence, ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.
+- Les codes installés ne contiennent ni le droit européen, ni les conventions collectives : ces sources restent lues par vos connecteurs.
+- La jurisprudence installée ne contient pas les arrêts inédits, ni ceux des cours d'appel, des tribunaux ou du Conseil d'État. Qu'un arrêt n'y soit pas ne prouve pas qu'il n'existe pas. Le programme ne sait pas dire si un arrêt a été abandonné depuis : vérifiez qu'il fait toujours autorité.
 - Une loi parue depuis moins d'une semaine peut manquer.
 - **L'IA se trompe encore souvent.** Sur vingt dossiers fictifs neufs, notés à l'aveugle le 1er janvier 2027, neuf réponses sur vingt étaient sans erreur grave. Neuf des onze réponses fautives n'en prévenaient pas.
   Les causes : un article décisif jamais lu, un article mal appliqué, une instruction du client oubliée.

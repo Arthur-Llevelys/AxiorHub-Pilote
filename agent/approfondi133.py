@@ -51,6 +51,10 @@ MESSAGES = {
     'droit_panne': 'La recherche juridique n’a pas abouti : travail fondé sur les pièces seulement.',
     'droit_vide': 'Aucun texte ni décision trouvé dans les bases interrogées.',
     'droit_absent': 'Aucune base juridique n’est connectée ou autorisée pour ce travail.',
+    'decisions_absentes': 'Jurisprudence non consultée : ni arrêts sur ce poste, ni source active et autorisée pour les analyses (page Sources juridiques).',
+    'decisions_sans': 'Aucun arrêt publié au Bulletin ne répond à ces questions dans la copie de votre poste. Les arrêts inédits et ceux des cours d’appel n’y sont pas.',
+    'decisions_vides': 'Aucune décision lue en entier pour ce dossier dans les sources interrogées : jurisprudence à rechercher.',
+    'decisions_panne': 'La recherche de jurisprudence n’a pas abouti : elle reste à faire.',
     'sans_texte': 'Aucun texte de loi n’a été lu pour ce travail. Si une règle de droit y figure, elle vient de la mémoire de l’IA et peut être fausse : vérifiez-la avant tout usage.',
     'incomplet': 'Contrôle incomplet : %s.',
     'non_controle': 'Pas de contrôle point par point : %s.',
@@ -357,6 +361,9 @@ def rediger(desk, modele, question, sources, index, matter, numeros=None, grille
             droit, suite_droit, douteux = textes_de_loi(desk, modele, question, lues, matter, libre, travail['droit'])
     elif travail['droit']:
         droit, suite_droit, douteux = [*travail['droit']], [tr('Textes et décisions lus :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in travail['droit']) + '.'], [d['reference'] for d in travail['droit'] if not d['sur']]
+    if travail['questions'] and appelle_du_droit(question):      # 5.6.135 : les arrêts publiés copiés sur le poste, puis les sources juridiques du cabinet, dans tous les modes
+        decisions, lignes_decisions = jurisprudence(desk, modele, question, travail['questions'], lues, matter, droit, libre, appeler)
+        droit, suite_droit, douteux = droit + decisions, suite_droit + lignes_decisions, douteux + [d['reference'] or d['titre'] for d in decisions if not d['sur']]
     if droit or travail['trame']:
         pris = sum(len(d['texte']) + len(d['titre']) for d in droit) + len(travail['trame'])
         if pris and sum(len(p['texte']) for p in lues) + pris > libre:      # les textes de loi prennent leur place aux pièces les plus longues, rendues alors par extraits
@@ -442,6 +449,87 @@ def textes_de_loi(desk, modele, question, lues, matter, libre, fixes=()):
     lignes += [tr('Non trouvé dans les bases interrogées : %s.') % x for x in [str(n.get('reference') if isinstance(n, dict) else n) for n in trace['non_trouvees']][:4]]
     lignes += [tr('Trop long pour être lu ici : %s.') % x for x in trop[:3]]
     return gardes, lignes, [d['reference'] or d['titre'] for d in gardes if not d['sur']]
+
+
+DECISIONS_QUESTIONS, DECISIONS_LUES, PART_DECISIONS, APPELS_DECISIONS, SECONDES_DECISIONS = 3, 4, .15, 12, 45.0
+
+
+def arrets_du_poste(desk, question, questions, lues, droit, place, appeler):
+    """Arrêts publiés, cherchés et lus sur le poste (``juris135``) ; l'IA choisit ceux qui tranchent. Une panne n'arrête pas le travail."""
+    from . import droit135, juris135, travail133 as T
+    from .arret5643 import STOP_CODES
+    from .fiabilite135 import _aujourdhui
+    refs = [(m[2], m[1]) for m in (re.match(r"article (\S+?),? (?:du |de la |de l['’])?(.+)", str(d.get('reference') or ''), re.I) for d in droit) if m]
+    try:
+        retenus = juris135.pour_le_dossier(desk.c, T._cadre(question, lues), questions, refs, appeler, T.SYSTEME, _aujourdhui(), droit135.Sens(desk.c, 8))
+    except Exception as ex:   # noqa: BLE001 — la jurisprudence aide ; une pause ou un arrêt demandé, eux, remontent
+        if isinstance(ex, Stop) and str(ex).split(':')[0] in STOP_CODES:
+            raise
+        desk.audit('jurisprudence135_echec', {'motif': str(ex).split(':')[0][:60] if isinstance(ex, Stop) else type(ex).__name__})
+        return []
+    part = place // max(1, len(retenus))
+    return [s for s in (juris135.en_source(d, part) for d in retenus) if s]
+
+
+def jurisprudence(desk, modele, question, questions, lues, matter, droit, libre, appeler=None):
+    """5.6.135 : ([décision lue], lignes pour l'avocat). Les arrêts publiés copiés sur le poste d'abord (``arrets_du_poste``), sans rien envoyer.
+    Puis les premières questions de droit du dossier, dites sans aucun fait, vont aux sources juridiques que le cabinet a autorisées ; les noms
+    des pièces sont encore retirés avant l'envoi. Des décisions déjà lues par la recherche complète suffisent. Sans source active : une ligne le dit, et rien ne part."""
+    from .recherche134 import Budget, preparer
+    from .references56108 import controle
+    if any('article' not in str(d.get('reference') or '').lower() and re.search(r'pourvoi|n° ?\d{2}|cass|cour |conseil d', str(d.get('reference') or d.get('titre') or ''), re.I) for d in droit):
+        return [], []
+    from .juris135 import cherchable
+    place = int(libre * PART_DECISIONS)
+    out = [{**d, 'id': 'D%d' % (len(droit) + n)} for n, d in enumerate(arrets_du_poste(desk, question, questions, lues, droit, place, appeler), 1)]
+    place -= sum(len(d['texte']) for d in out)
+    formulaire = {'questions': [q['question'] for q in questions if q['question']][:DECISIONS_QUESTIONS], 'textes': [], 'decisions': [], 'juridictions': [], 'these': '', 'these_contraire': '', 'origine': 'questions135'}
+    try:
+        r = preparer(desk, modele, question, [{k: p[k] for k in ('id', 'titre', 'texte')} for p in lues], matter, formulaire=formulaire, budget=Budget(APPELS_DECISIONS, SECONDES_DECISIONS))
+    except Stop as ex:
+        if controle(ex):
+            raise
+        r = None
+    except Exception as ex:   # noqa: BLE001 — la jurisprudence aide ; une source en panne n'arrête pas le travail
+        desk.audit('jurisprudence135_echec', {'motif': type(ex).__name__})
+        r = None
+    muette = r is not None and bool(r['trace'].get('motif') or not r['trace'].get('requetes'))
+    connus = {m for d in out for m in _POURVOI.findall(d['reference'])}
+    for s in () if r is None or muette else r['sources']:
+        if connus & set(_POURVOI.findall('%s %s' % (s['reference'], s['titre']))):      # le même arrêt, déjà lu sur le poste
+            continue
+        if s['sorte'] == 'decision' and s['lu_en_entier'] and len(s['texte']) <= place and len(out) < DECISIONS_LUES:
+            place -= len(s['texte'])
+            out.append({'id': 'D%d' % (len(droit) + len(out) + 1), 'titre': s['titre'] or s['reference'], 'texte': s['texte'], 'reference': s['reference'], 'url': s['url'], 'sur': True, 'message': s['message']})
+    if not out:
+        return [], [tr(MESSAGES['decisions_panne' if r is None else 'decisions_vides' if not muette else 'decisions_sans' if cherchable(desk.c) else 'decisions_absentes'])]
+    lignes = [tr('Jurisprudence lue :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in out) + '.']
+    textes = articles_des_decisions(desk, question, lues, out, droit, place)      # le juge nomme les textes qu'il applique : ceux que personne n'a lus sont ouverts
+    if textes:
+        lignes.append(tr('Articles appliqués par ces décisions, lus aussi :') + ' ' + ' ; '.join('%s = %s' % (d['id'], d['titre']) for d in textes) + '.')
+    return out + textes, lignes
+
+
+CITES_FOIS, CITES_LUS = 2, 4
+_POURVOI = re.compile(r'\b\d{2}-\d{2}\.?\d{3}\b')
+_ACCESSOIRES = re.compile(r'(?i)^(?:code de procédure civile:(?:4|5|12|16|45[0-9]|62[0-9]|70[0-9]|9[78]\d|10\d\d)|code de justice administrative:|code de l.organisation judiciaire:|code de procédure pénale:5[69]\d)')
+
+
+def articles_des_decisions(desk, question, lues, decisions, droit, place):
+    """Les articles que les décisions lues citent plusieurs fois et que personne n'a lus, pris dans la copie officielle du poste (un ancien numéro n'y est plus : il est laissé)."""
+    from collections import Counter
+
+    from . import travaux135
+    from .references56108 import extraire
+    vus = Counter()
+    for d in decisions:
+        vus.update((r['code'], r['numero']) for r in extraire(d['texte']) if r['type'] == 'article' and r['code'] and not _ACCESSOIRES.match('%s:%s' % (r['code'], r['numero'])))
+    refs = [x for x, n in vus.most_common() if n >= CITES_FOIS][:CITES_LUS * 2]
+    if not refs or place <= 0:
+        return []
+    connus = travaux135.reunir(droit, ())
+    trouves = travaux135.reunir(droit, travaux135.lire(desk, refs, question, lues, place))[len(connus):][:CITES_LUS]
+    return [{**d, 'id': 'D%d' % (len(droit) + len(decisions) + n)} for n, d in enumerate(trouves, 1)]
 
 
 def textes_cites(desk, modele, question, refs, lues, matter, deja):

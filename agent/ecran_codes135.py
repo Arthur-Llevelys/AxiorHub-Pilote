@@ -7,6 +7,7 @@ from html import escape as e
 
 from .common import Stop
 
+ARRETS, CORPUS = 'jurisprudence56128_telecharger', ('CASS', 'CONSTIT')
 TRAVAIL, AUTO, VERIFIE = 'legi56126_telecharger', 'legi135:auto', 'legi135:verifie'
 FRAIS = 7        # jours : au-delà, la date des données est signalée
 
@@ -43,6 +44,23 @@ def lancer(desk, role):
     return {'message': 'Téléchargement lancé. Vous pouvez continuer à travailler.'}
 
 
+def arrets_en_cours(desk):
+    return bool(desk.db.execute("SELECT 1 FROM jobs WHERE kind=? AND status IN ('pending','running')", (ARRETS,)).fetchone())
+
+
+def lancer_arrets(desk, role):
+    from .bunker56126 import actif
+    if role != 'administrateur':
+        raise Stop('droit_insuffisant')
+    if actif(desk.c.get('state_dir')):
+        raise Stop('mode_bunker')
+    if arrets_en_cours(desk):
+        raise Stop('import_legi_deja_en_cours')
+    for c in CORPUS:
+        desk.enqueue(ARRETS, {'corpus': c}, priority=0, origin='user')
+    return {'message': 'Téléchargement lancé. Vous pouvez continuer à travailler.'}
+
+
 def regler(desk, role, auto):
     if role != 'administrateur':
         raise Stop('droit_insuffisant')
@@ -71,6 +89,10 @@ def tick(desk, maintenant=None):
         return False
     desk.setting(VERIFIE, maintenant.isoformat())
     desk.enqueue(TRAVAIL, {}, priority=9, origin='auto')
+    from .juris135 import cherchable
+    if cherchable(desk.c) and not arrets_en_cours(desk):
+        for c in CORPUS:
+            desk.enqueue(ARRETS, {'corpus': c}, priority=9, origin='auto')
     return True
 
 
@@ -107,4 +129,25 @@ def html(desk, role):
         out += '<p role="status"><b>Installation en cours.</b> <span>Vous pouvez continuer à travailler.</span></p>'
     elif gestes and actif(desk.c.get('state_dir')):
         gestes = '<p>Le mode Bunker est actif : aucun téléchargement n’est possible.</p>'
-    return out + ('<p class="codes135-gestes">%s</p>' % gestes if gestes else '') + '</section>'
+    return out + ('<p class="codes135-gestes">%s</p>' % gestes if gestes else '') + _arrets(desk, admin, actif(desk.c.get('state_dir'))) + '</section>'
+
+
+def _arrets(desk, admin, bunker):
+    """Les arrêts officiels, à côté des codes : là ou pas, combien, que faire."""
+    from . import jurisprudence56128 as J
+    from .juris135 import cherchable
+    try:
+        la, etat = cherchable(desk.c), J.etat(desk.c)['corpus']
+    except Exception:   # noqa: BLE001 — copie illisible : traitée comme absente
+        la, etat = False, {}
+    out, occupe = '<h3>Jurisprudence officielle</h3>', arrets_en_cours(desk)
+    if la:
+        nombre = sum((etat.get(c) or {}).get('nombre', 0) for c in CORPUS)
+        out += '<p><b>Installée.</b> <span>Décisions :</span> %s</p><p>L’IA y cherche les arrêts qui tranchent votre question, même sans Internet.</p>' % format(nombre, ',').replace(',', ' ')
+        out += '<p>Cette copie contient les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel. Un arrêt absent peut exister : inédits et cours d’appel viennent de vos sources juridiques.</p>'
+    else:
+        out += ('<p>Installez les arrêts publiés de la Cour de cassation et les décisions du Conseil constitutionnel : l’IA les lira avant de répondre, sans clé ni abonnement.</p>'
+                '<p>Téléchargement d’environ 300 Mo, gratuit, depuis la source officielle (DILA). Il faut 2 Go libres.</p>')
+    if occupe:
+        return out + '<p role="status"><b>Installation en cours.</b> <span>Vous pouvez continuer à travailler.</span></p>'
+    return out + ('<p class="codes135-gestes">%s</p>' % _bouton('Mettre à jour' if la else 'Installer la jurisprudence', {'geste': 'jurisprudence'}) if admin and not bunker else '')

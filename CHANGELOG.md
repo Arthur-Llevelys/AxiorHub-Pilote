@@ -10,6 +10,9 @@ reprises ici ; seules les grandes étapes le sont.
 - Écrits à un tiers : confidences retirées d'office et montrées à l'avocat ; instructions du client et rôles des parties contrôlés (agent/mandat135) ; document Word seulement pour le texte contrôlé.
 - Dictée par TinyASR, par défaut et dans la page (agent/tinyasr135, static/v56135-dictee, static/tinyasr-10) : aucun son envoyé, noms et articles du dossier connus du moteur ; Whisper et le service du
   navigateur restent au choix, sous leur nom. Réunions, messages vocaux et fichiers son inchangés (Whisper).
+- Textes lus avant d'écrire : recherche par le sens étendue aux lois générales et à onze codes de plus (agent/sens135), seconde lecture autour des articles choisis (agent/questions135), dérogations signalées
+  (agent/droit135, travaux135, relecture135), bail meublé et bail mobilité d'office, jurisprudence et articles qu'elle applique dans tous les modes (agent/approfondi133).
+  Arrêts publiés et décisions constitutionnelles cherchés sur le poste par question, article appliqué et sens (agent/juris135, jurisprudence56128) ; encadré « Jurisprudence officielle ».
 - Routines livrées (agent/audiences_semaine135, documents_entrants135) : audiences de la semaine prochaine, nouveaux documents du cabinet, avec choix du dossier à analyser (static/v56135-routine-dossier).
 - Relecture contradictoire avant remise (agent/relecture135), à la place du contradicteur du travail complet : article cherché par le programme, critique gardée seulement si la source est recopiée.
 - Comptes et échéances refaits par le programme (agent/comptes135, delais135). Gemma pour le simple, Muse pour le droit et les actes (agent/ia_travaux134).

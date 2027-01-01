@@ -103,6 +103,9 @@ def articles(config, demande, objections, jour=''):
         for o, g in zip(droit, groupes):
             for n in g['tous'][:par]:
                 poser(o, trouves[n])
+                for x in D.derogations(config, trouves[n]['legitext'], trouves[n]['num'], jour) if trouves[n].get('legitext') else ():      # « un mois » est la règle du logement vide : l'article du meublé qui y déroge se lit avec elle
+                    poser(o, x)
+                    o.setdefault('exceptions', {}).setdefault(_numero(trouves[n]['num']), x['num'])
     return lus
 
 
@@ -126,8 +129,15 @@ def lire_tri(reponse, objections, lus, corpus, simple, fondee):
         preuve = {'INTERNE': o['passage_ok'], 'CLIENT': piece, 'FAIT': piece}.get(o['sorte'], fondee(c[1], dits) and (o['passage_ok'] or piece))
         correction = c[5][:400]
         o['etablie'] = bool(c[4].upper().startswith(('CONTRAIRE', 'MUET')) and preuve and len(correction) > 12 and not correction.lower().startswith('aucun'))
+        m = re.search(r'(?:[LRDA]\.? ?\*?)?\d+(?:-\d+)*', c[2])
+        o['exception'] = (o.get('exceptions') or {}).get(_numero(m[0]) if m else '', '') if o['sorte'] in DROIT else ''
         o.update(article=c[1][:300] if o['sorte'] in DROIT else '', reference=c[2][:120] if o['sorte'] in DROIT else '', correction=correction)
     return [o for o in objections if o.get('etablie')]
+
+
+def _numero(num):
+    from .legi56126 import cle_numero
+    return cle_numero(num)
 
 
 def _nombres(texte):
@@ -184,6 +194,7 @@ def suivre(objections, avant, apres, simple):
 
 
 MESSAGES = {'ouverte': 'À corriger avant envoi : %s À écrire : %s', 'article': ' Texte lu : %s.', 'corrigee': 'Corrigé à la relecture : %s Vérifiez : %s',
+            'exception': ' L’article %s déroge à ce texte : vérifiez lequel s’applique à ce dossier.',
             'date': ' Date calculée par l’IA, non vérifiée : refaites le calcul.'}
 
 
@@ -192,5 +203,5 @@ def lignes(objections, tr=lambda x: x):
     out = []
     for etat, o in sorted(((('corrigee' if o.get('corrigee') else 'ouverte'), o) for o in objections or ()), key=lambda x: x[0] != 'ouverte'):
         out.append(tr(MESSAGES[etat]) % (o['probleme'].rstrip('. ') + '.', o['correction']) + (tr(MESSAGES['article']) % o['reference'] if o.get('reference') else '') +
-                   (tr(MESSAGES['date']) if o.get('date_neuve') and etat == 'ouverte' else ''))
+                   (tr(MESSAGES['exception']) % o['exception'] if o.get('exception') and etat == 'ouverte' else '') + (tr(MESSAGES['date']) if o.get('date_neuve') and etat == 'ouverte' else ''))
     return out

@@ -122,7 +122,7 @@ def api(env, desk, auth, prefix, name, args, method):
     if route == 'codes':   # 5.6.135 (LOI-1) : codes officiels, depuis Paramètres › Recherche (administrateur)
         from . import ecran_codes135 as K
         geste = data.get('geste')
-        return json_out(K.regler(desk, role, data.get('auto') is True) if geste == 'auto' else K.revenir(desk, role) if geste == 'revenir' else K.lancer(desk, role))
+        return json_out(K.regler(desk, role, data.get('auto') is True) if geste == 'auto' else K.revenir(desk, role) if geste == 'revenir' else K.lancer_arrets(desk, role) if geste == 'jurisprudence' else K.lancer(desk, role))
     if route == 'travaux':   # 5.6.135 : consignes du cabinet pour un travail fréquent (Rédiger › Modèles)
         from . import ecran_travaux135
         return json_out(ecran_travaux135.regler(desk, role, data))

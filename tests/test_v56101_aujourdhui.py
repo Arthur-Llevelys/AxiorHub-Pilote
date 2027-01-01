@@ -273,7 +273,13 @@ class Calculs(Cabinet):
         self.assertIsNotNone(essentiel)
         self.assertLess(len(essentiel.group(0).encode('utf-8')), 12 * 1024)
         propre = propre[:essentiel.start()] + propre[essentiel.end():]
-        self.assertLess(len(propre.encode('utf-8')), 80 * 1024)
+        # 5.6.135 : les cartes des routines (environ 2,5 ko chacune) suivent le nombre de routines, pas celui des dossiers : bornées à part ; la limite
+        # du reste est abaissée d'autant
+        routines = re.search(r'<section class="c5614-routines.*?</section>', propre, re.S)
+        self.assertIsNotNone(routines)
+        self.assertLess(len(routines.group(0).encode('utf-8')), 28 * 1024)
+        propre = propre[:routines.start()] + propre[routines.end():]
+        self.assertLess(len(propre.encode('utf-8')), 66 * 1024)
 
 
 # =========================================================================================== P03, P04

@@ -268,6 +268,23 @@ def reunir(fixes, autres):
     return out
 
 
+def exceptions(config, droit, jour=''):
+    """Les mêmes textes ; le titre d'une règle générale nomme l'article qui y déroge, qu'il ait été lu ou non. Le texte officiel n'est jamais modifié."""
+    from . import droit135 as D, legi56126 as L
+    if not droit or not L.etat(config)['cherchable']:
+        return droit
+    db, out = L.ouvrir(config), []
+    try:
+        for d in droit:
+            m = re.match(r"article (\S+?),? (?:du |de la |de l['’])?(.+)", str(d.get('reference') or ''), re.I)
+            ident = L.texte_de(db, m[2]) if m and 'exception :' not in d['titre'] else None
+            autres = [a['num'] for a in D.derogations(config, ident, m[1], jour, db=db)] if ident else []
+            out.append({**d, 'titre': d['titre'] + ' [exception : voir article %s du même texte]' % ', '.join(autres)} if autres else d)
+    finally:
+        db.close()
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ calculs de l'approbation des comptes
 _SOMME = r'(\d[\d \u00a0\u202f.]*(?:,\d{1,2})?) ?(?:€|euros?)'
 
@@ -510,11 +527,12 @@ def cherches(desk, question, fixes, place, modele, pieces=()):
     return reunir(fixes, [d for d in trouves if not _hors_regime(d, nom)])
 
 
-def poser_questions(desk, question, pieces, appeler):
-    """Les questions de droit du dossier et leurs articles (``questions135``). Une panne ici n'arrête pas le travail : il se fait avec les listes préparées, comme avant."""
+def poser_questions(desk, question, pieces, appeler, refs=None):
+    """Les questions de droit du dossier et leurs articles (``questions135``) ; avec ``refs``, la seconde lecture, autour des articles déjà choisis.
+    Une panne ici n'arrête pas le travail : il se fait avec les listes préparées, comme avant."""
     from . import questions135
     try:
-        return questions135.preparer(desk, question, pieces, appeler)
+        return questions135.preparer(desk, question, pieces, appeler) if refs is None else questions135.autour(desk, question, pieces, refs, appeler)
     except Exception as ex:   # noqa: BLE001 — aide à la recherche ; une pause ou un arrêt demandé, eux, remontent
         from .arret5643 import STOP_CODES
         from .common import Stop
@@ -558,9 +576,14 @@ def preparer(desk, question, pieces, matter=None, place=0, rapide=False, modele=
         cherchees = references(questions)
         premiers = list(dict.fromkeys(q['articles'][0] for q in questions if q['articles']))
         refs = list(dict.fromkeys(echeances135.articles(question, pieces) + premiers + imposes + decisifs[:REFLEXES_LUS] + cherchees + refs))[:ARTICLES_MAX + len(questions)]
+        suite = poser_questions(desk, question, pieces, appeler, refs)      # la sanction, l'exception, le régime propre : autour de ce qui vient d'être choisi
+        questions = questions + [q for q in suite if q['question']]
+        refs = list(dict.fromkeys(echeances135.articles(question, pieces) + premiers + [a for q in suite for a in q['articles']] + refs))[:ARTICLES_MAX + len(questions) + 14]
     lus = lire(desk, refs, question, pieces, int(place * (PART if not questions else PART_QUESTIONS if not rapide else 1)), (f or {}).get('date') or 'contrat')
     if rapide and francais and not questions and (f is None or f['id'] in RECHERCHE):
         lus = cherches(desk, question, lus, int(place * PART), modele, pieces)
+    if francais:
+        lus = exceptions(desk.c, lus)
     if not f:
         return {'fiche': None, 'droit': lus, 'avis': '', 'trame': '', 'modele': None, 'points': [], 'calculs': [], 'manque': [], 'reflexes': reflexes, 'questions': questions, 'mentions': francais}
     attendus, modele_suivi = points(f, contexte, lus), trame(f, question, contexte, trame_du_cabinet(desk, f['id']), lus) if francais else ''

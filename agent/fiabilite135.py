@@ -539,8 +539,8 @@ def textes_utiles(config, question, jour='', place=24_000, limite=6, modele=None
         modele = proposeur(config, modele)
     source, out, vus = L.ConnecteurLocal(config), [], set()
     nommes = [source.article({'code': r['code'], 'num': r['numero'], 'date': jour}) for r in extraire(question) if r['type'] == 'article' and r['code']]
-    for a in [x for x in nommes if x and not x.get('erreur')] + D.chercher(config, question, jour, limite * 2, sens=D.Sens(config, delai) if delai else None,
-                                                                                          proposes=D.proposer(modele, question) if modele is not None else ()):
+    for a in _avec_derogations(config, jour, [x for x in nommes if x and not x.get('erreur')] + D.chercher(config, question, jour, limite * 2, sens=D.Sens(config, delai) if delai else None,
+                                                                                          proposes=D.proposer(modele, question) if modele is not None else ())):
         cle = (a['legitext'], a['num'])
         if a.get('avance') is False and not D.general(a['code']):      # un décret propre à une profession, ramené par ressemblance, n'est pas la règle de ce dossier
             continue
@@ -551,7 +551,30 @@ def textes_utiles(config, question, jour='', place=24_000, limite=6, modele=None
         titre = 'Article %s, %s' % (a['num'], a['code'])
         fin = '' if a['date_fin'] >= L.FIN_OUVERTE else a['date_fin']
         out.append({'id': 'L%d' % (len(out) + 1), 'titre': titre, 'reference': titre, 'texte': a['texte'], 'url': a['source_url'], 'sur': True, 'identifiant': a['legiarti'],
-                    'version': 'en vigueur depuis le %s%s' % (a['date_debut'], ', jusqu’au ' + fin if fin else '')})
+                    'version': 'en vigueur depuis le %s%s' % (a['date_debut'], ', jusqu’au ' + fin if fin else ''), 'cle': (a['code'], a['num'])})
+    return out + (_arret(config, question, out, jour, place) if delai else [])
+
+
+def _arret(config, question, textes, jour, place):
+    """Le sommaire officiel d'un arrêt publié qui applique l'un de ces articles et répond de près à la question ; sinon rien (``juris135``, copie du poste)."""
+    from . import droit135 as D, juris135
+    try:
+        trouves = juris135.pour_un_ecrit(config, question, [d['cle'] for d in textes], jour, min(place, 1800), sens=D.Sens(config, 4))
+    except Exception:   # noqa: BLE001 — copie absente ou illisible : les articles restent
+        return []
+    return [{'id': 'L%d' % (len(textes) + n), 'titre': d['reference'] + ' (sommaire officiel)', 'reference': d['reference'], 'texte': d['sommaire'], 'url': d['url'], 'sur': True, 'identifiant': d['id'],
+             'version': 'arrêt publié au Bulletin'} for n, d in enumerate(trouves, 1)]
+
+
+def _avec_derogations(config, jour, articles):
+    """Chaque article suivi de celui qui y déroge : « un mois de loyer » ne se lit pas sans l'article du logement meublé, qui en permet deux."""
+    from . import droit135 as D
+    out, rang = [], 0
+    for a in articles:
+        out.append(a)
+        if rang < 3 and a.get('legitext') and a.get('num'):      # les premiers seulement : ceux que l'écrit utilisera
+            out += D.derogations(config, a['legitext'], a['num'], jour, limite=1)
+        rang += 1
     return out
 
 

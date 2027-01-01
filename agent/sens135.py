@@ -10,10 +10,21 @@ import time
 from . import droit135 as D, legi56126 as L
 
 CODES = ('Code civil', 'Code de procédure civile', 'Code du travail', 'Code de commerce', 'Code de la consommation', "Code de l'organisation judiciaire", "Code des procédures civiles d'exécution",
-         'Code de la propriété intellectuelle', 'Code pénal', 'Code de procédure pénale', 'Code monétaire et financier', 'Code général des impôts', 'Livre des procédures fiscales')
+         'Code de la propriété intellectuelle', 'Code pénal', 'Code de procédure pénale', 'Code monétaire et financier', 'Code général des impôts', 'Livre des procédures fiscales',
+         # 2027-01-01 : sur quarante dossiers, 38 articles nécessaires étaient dans un texte jamais ouvert
+         'Code de la commande publique', 'Code de justice administrative', 'Code des assurances', "Code de la construction et de l'habitation", 'Code de la route', "Code de l'urbanisme", 'Code du tourisme',
+         "Code de l'artisanat", "Code des relations entre le public et l'administration", "Code de l'entrée et du séjour des étrangers et du droit d'asile", 'Code de la sécurité sociale')
 LOT, PART_PRETE, TRAVAIL, VU = 24, .97, 'sens135_codes', 'sens135_vu'       # articles par appel ; part du code qui doit être prête : en dessous, un article absent serait oublié sans que rien le dise
 PREFERENCE = .03                       # mesuré sur vingt dossiers : 103 articles utiles proposés sur 200, contre 89 en restant dans le code nommé et 79 par les mots
 _somme = getattr(math, 'sumprod', None) or (lambda a, b: sum(x * y for x, y in zip(a, b)))
+
+
+def textes(db):
+    """[(identifiant, nom)] : les codes, puis les lois et décrets que tout le monde applique (logement, sous-traitance, copropriété, données personnelles…). Sans eux, « dépôt de garantie d'un
+    logement meublé » ramenait le Code civil : la loi de 1989 n'était jamais proposée, et la règle du logement vide était écrite à sa place."""
+    out = [(L.texte_de(db, c), c) for c in CODES[:13]]
+    out += [(r[0], r[1]) for n in sorted(D.GENERAUX) for r in db.execute("SELECT id, court FROM textes WHERE num=?", (n,)).fetchall()]
+    return [(i, c) for i, c in out + [(L.texte_de(db, c), c) for c in CODES[13:]] if i]
 
 
 def passage(code, num, plan, texte):
@@ -38,9 +49,8 @@ class Index:
         self.db, self.modele, self.prets, self.ids, self.textes, blocs = db, modele, set(), [], [], []
         sens = _ouvrir(config)
         try:
-            for code in CODES:
-                ident = L.texte_de(db, code)
-                ids = [r[0] for r in db.execute("SELECT id FROM articles WHERE legitext=? AND debut<=? AND fin>? AND texte<>''", (ident, jour, jour))] if ident else []
+            for ident, _ in textes(db):
+                ids = [r[0] for r in db.execute("SELECT id FROM articles WHERE legitext=? AND debut<=? AND fin>? AND texte<>''", (ident, jour, jour))]
                 connus = []
                 for i in range(0, len(ids), 500):
                     lot = ids[i:i + 500]
@@ -90,9 +100,8 @@ def manquantes(config, modele_nom, jour):
     db, sens, out = L.ouvrir(config), _ouvrir(config), []
     try:
         faits = {r[0] for r in sens.execute('SELECT id FROM sens WHERE modele=?', (modele_nom,))}
-        for code in CODES:
-            ident = L.texte_de(db, code)
-            for r in db.execute("SELECT a.id, a.num, a.texte, f.plan FROM articles a JOIN fiches f ON f.id=a.id WHERE a.legitext=? AND a.debut<=? AND a.fin>? AND a.texte<>''", (ident, jour, jour)) if ident else ():
+        for ident, code in textes(db):
+            for r in db.execute("SELECT a.id, a.num, a.texte, f.plan FROM articles a JOIN fiches f ON f.id=a.id WHERE a.legitext=? AND a.debut<=? AND a.fin>? AND a.texte<>''", (ident, jour, jour)):
                 if r['id'] not in faits:
                     out.append((r['id'], passage(code, r['num'], r['plan'], r['texte'])))
         return out
