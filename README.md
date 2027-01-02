@@ -54,8 +54,8 @@ Récemment, à noter que le comparatif entre Mistral nano et Muse glimmer n'a pa
 > y installe en un bouton le modèle Gemma 4 26B. Sans carte graphique, il propose un modèle plus léger (Gemma 4 E2B), nettement plus
 > lent. Quel modèle pour quel poste : [docs/CHOIX-MODELE-IA.md](docs/CHOIX-MODELE-IA.md).
 
-> **Sécurité, dite franchement.** Un serveur mal tenu est parfois pire qu'un SaaS. Sans prestataire, ou sans les compétences pour mettre
-> à jour et sécuriser un serveur Linux, prenez la version poste.
+> **Sécurité, dite franchement.** Un serveur mal tenu est parfois pire qu'un SaaS surtout avec les performances actuelles de l'IA en matière de cyber sécurité.
+> Sans prestataire, ou sans les compétences pour mettreà jour et sécuriser un serveur Linux, prenez la version poste.
 
 ## Ce que fait l'agent
 
