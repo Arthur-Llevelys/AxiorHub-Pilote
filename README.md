@@ -27,7 +27,11 @@ brouillon ou un projet que l'avocat relit, corrige et valide.
 **ATTENTION : VERSION EXPERIMENTALE**
 
 La maturité de chaque fonction (stable, à l'essai, expérimental) est détaillée dans **[docs/MATURITE.md](docs/MATURITE.md)**, tirée du
-registre du logiciel ; rien n'y est annoncé comme stable sans preuve dans les tests.
+registre du logiciel ; **Les erreurs (avec les LLM open-source - Muse Glimmer 1.5) diminuent à chaque version.**
+La prochaine version 5.6.136 devrait réduire ce taux. Il faut garder à l'esprit que la vérification de l'avocat est indispensable.
+La difficulté est d'obtenir un résultat pour des missions juridiques avec une IA open source (actuellement Muse glimmer 1.5) comparable aux IA frontieres (Opus, Astra...).
+Récemment, à noter que le comparatif entre Mistral nano et Muse glimmer n'a pas été déterminant - Mistral nano étant deux fois plus lent avec un taux d'erreur comparable à Muse glimmer.
+
 
 | | |
 |---|---|
